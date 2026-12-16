@@ -1,0 +1,10 @@
+penyakit,kelompok_umur,kematian,sisa_harapan_hidup,kasus,bobot_disabilitas,lama_sakit_tahun
+Stroke,30-59,120,30.5,900,0.316,8
+Stroke,60+,380,14.2,1500,0.316,5
+Diabetes melitus,30-59,60,30.5,5200,0.049,20
+Diabetes melitus,60+,210,14.2,4100,0.049,12
+Tuberkulosis,15-29,40,50.1,700,0.333,0.5
+Tuberkulosis,30-59,90,30.5,1300,0.333,0.5
+Depresi,15-29,0,50.1,3000,0.145,1
+Depresi,30-59,0,30.5,4200,0.145,1
+Kecelakaan lalu lintas,15-29,150,50.1,2200,0.05,0.3

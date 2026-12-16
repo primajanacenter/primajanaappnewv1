@@ -1,0 +1,138 @@
+<script>
+/*
+ * Primajana Stats: accounts, plans and the free-tier limit (website build).
+ *
+ * Identity: Google sign-in only (no usernames or passwords). The Google access token is sent once to the
+ * Primajana server (Google Apps Script), which checks it with Google and returns a signed session that lasts 30 days.
+ * Storage: datasets and analyses stay in the user's own Google Drive (see web/backend-web.js); the server keeps only
+ * the account, its activity history and the subscription status.
+ * Free tier: every test and map is free for datasets of at most FREE_ROWS rows and for all sample datasets.
+ * Larger datasets are analysed on their first FREE_ROWS rows until the account is upgraded.
+ */
+var PJS = (typeof PJS !== 'undefined') ? PJS : {};
+(function (P) {
+  'use strict';
+  var root = typeof window !== 'undefined' ? window : {};
+  var cfg = root.PRIMAJANA_CONFIG || {};
+  var FREE_ROWS = Math.max(1, Number(cfg.freeRows) || 30);
+  var KEY = 'pjs.session';
+
+  // default plans; the server sheet "paket" overrides these (prices, Mayar links)
+  var DEFAULT_PLANS = [
+    { code: 'm1', months: 1, price: 30000, was: 0, link: '', best: false },
+    { code: 'm3', months: 3, price: 79000, was: 90000, link: '', best: false },
+    { code: 'm6', months: 6, price: 149000, was: 180000, link: '', best: true },
+    { code: 'm12', months: 12, price: 249000, was: 360000, link: '', best: false }
+  ];
+  (cfg.plans || []).forEach(function (p) { DEFAULT_PLANS.forEach(function (d) { if (d.code === p.code) Object.keys(p).forEach(function (k) { d[k] = p[k]; }); }); });
+
+  function serverUrl() { var c = A.config || cfg; return c.serverUrl || c.statsUrl || ''; }
+  function load() { try { var s = JSON.parse(localStorage.getItem(KEY) || 'null'); return s && s.token ? s : null; } catch (e) { return null; } }
+  function save(s) { try { if (s) localStorage.setItem(KEY, JSON.stringify(s)); else localStorage.removeItem(KEY); } catch (e) { /* ignore */ } }
+  var session = load(), plansCache = null, listeners = [];
+  function changed() { listeners.forEach(function (fn) { try { fn(session); } catch (e) { /* ignore */ } }); }
+
+  function post(body) {
+    var url = serverUrl();
+    if (!url) return Promise.reject(new Error('NO_SERVER'));
+    // text/plain keeps the request "simple" (no CORS preflight), which Apps Script web apps need
+    return fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), redirect: 'follow' })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (!j || j.ok === false) {
+          var err = new Error((j && j.error) || 'SERVER');
+          if (j && /^(SESSION|AUTH)/.test(j.error)) { session = null; save(null); changed(); }
+          throw err;
+        }
+        return j;
+      });
+  }
+  function applyUser(u, token) {
+    session = { token: token || (session && session.token), email: u.email, name: u.name || '', picture: u.picture || '', plan: u.plan || 'free',
+      premiumUntil: u.premiumUntil || '', created: u.created || '', checkedAt: Date.now() };
+    save(session); changed(); return session;
+  }
+
+  // ---- sample datasets: free whatever their size, as long as they are unchanged
+  var sampleHashes = null;
+  function hashRows(rows) {
+    var h = 2166136261, s = JSON.stringify(rows);
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+    return rows.length + ':' + h.toString(36);
+  }
+  function samples() {
+    if (sampleHashes) return sampleHashes;
+    sampleHashes = {};
+    Object.keys(P.samples || {}).forEach(function (k) {
+      try { var p = P.importer.fromMatrix(P.importer.parseCSV(P.samples[k].csv).rows, true); sampleHashes[hashRows(p.rows)] = k; } catch (e) { /* ignore */ }
+    });
+    return sampleHashes;
+  }
+  // only datasets with exactly a sample's size are hashed, so large datasets cost nothing here
+  function isSample(ds) {
+    if (!ds || !ds.rows) return false;
+    var h = samples(), n = ds.rows.length + ':';
+    if (!Object.keys(h).some(function (k) { return k.indexOf(n) === 0; })) return false;
+    return !!h[hashRows(ds.rows)];
+  }
+
+  var A = {
+    FREE_ROWS: FREE_ROWS,
+    config: cfg,
+    // the account system is active when the site has a Google client ID and a server URL
+    enabled: function () { return !!serverUrl() && !!(P.api && P.api.auth && P.api.auth.available); },
+    loginAvailable: function () { return !!(P.api && P.api.auth && P.api.auth.available); },
+    session: function () { return session; },
+    signedIn: function () { return !!session; },
+    email: function () { return session ? session.email : ''; },
+    isPremium: function () {
+      if (!session || session.plan !== 'premium' || !session.premiumUntil) return false;
+      return new Date(session.premiumUntil).getTime() > Date.now();
+    },
+    daysLeft: function () { if (!A.isPremium()) return 0; return Math.max(0, Math.ceil((new Date(session.premiumUntil).getTime() - Date.now()) / 864e5)); },
+    isSample: isSample,
+    // the free-tier limit applies to the user's own data above FREE_ROWS rows when the account system is active
+    limitApplies: function (ds) { return A.enabled() && !!ds && ds.rows && ds.rows.length > FREE_ROWS && !A.isPremium() && !isSample(ds); },
+    limitedView: function (ds) {
+      if (!A.limitApplies(ds)) return ds;
+      var v = {}; Object.keys(ds).forEach(function (k) { v[k] = ds[k]; });
+      v.rows = ds.rows.slice(0, FREE_ROWS); v.limited = { shown: FREE_ROWS, total: ds.rows.length };
+      return v;
+    },
+    onChange: function (fn) { listeners.push(fn); },
+    // exchange a Google access token for a Primajana session
+    login: function (accessToken) {
+      return post({ a: 'login', accessToken: accessToken, lang: P.i18n ? P.i18n.lang : 'id', v: P.about ? P.about.version : '' })
+        .then(function (j) { return applyUser(j.user, j.session); });
+    },
+    refresh: function () {
+      if (!session) return Promise.resolve(null);
+      return post({ a: 'me', session: session.token }).then(function (j) { return applyUser(j.user); });
+    },
+    logout: function () { session = null; save(null); changed(); },
+    history: function () { if (!session) return Promise.resolve([]); return post({ a: 'history', session: session.token }).then(function (j) { return j.items || []; }); },
+    // activity log (fire and forget): upload, analysis, export, login
+    log: function (type, detail) {
+      if (!session || !serverUrl()) return;
+      post({ a: 'log', session: session.token, type: String(type).slice(0, 30), detail: String(detail || '').slice(0, 200) }).catch(function () { /* ignore */ });
+    },
+    plans: function () {
+      if (plansCache) return Promise.resolve(plansCache);
+      if (!serverUrl()) return Promise.resolve(DEFAULT_PLANS);
+      return post({ a: 'plans' }).then(function (j) { plansCache = (j.plans && j.plans.length) ? j.plans : DEFAULT_PLANS; return plansCache; })
+        .catch(function () { return DEFAULT_PLANS; });
+    },
+    defaultPlans: DEFAULT_PLANS,
+    setSessionForTest: function (x) { session = x; },
+    // payment page for a plan; the e-mail is passed along so the payment matches the account
+    payUrl: function (plan) {
+      if (!plan || !plan.link) return '';
+      var u = plan.link, e = A.email();
+      if (e && !/[?&]email=/.test(u)) u += (u.indexOf('?') < 0 ? '?' : '&') + 'email=' + encodeURIComponent(e);
+      return u;
+    }
+  };
+  P.account = A;
+})(PJS);
+if (typeof module !== 'undefined' && module.exports) module.exports = PJS;
+</script>

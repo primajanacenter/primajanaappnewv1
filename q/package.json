@@ -1,0 +1,17 @@
+{
+  "name": "primajana-q",
+  "version": "1.0.1",
+  "description": "Primajana Q: qualitative data analysis for health research — coding, queries, matrices, inter-coder reliability, visualisations, reports, REFI-QDA (Bahasa Indonesia & English).",
+  "private": true,
+  "license": "SEE LICENSE IN LICENSE.txt",
+  "scripts": {
+    "test": "node --test \"test/*.test.js\"",
+    "build": "node web/build-web.js",
+    "build:samples": "node web/build-samples.js",
+    "serve": "npx --yes http-server -p 8080 -c-1 .",
+    "reference": "python3 test/make_reference.py"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <script src="/assets/pj/net-indicator.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Rencana belajar — Siap CPNS</title>
+  <meta name="robots" content="noindex">
+  <meta name="description" content="Siap CPNS oleh Primajana: aplikasi latihan independen untuk persiapan SKD dan SKB CPNS.">
+  <meta property="og:title" content="Rencana belajar — Siap CPNS">
+  <meta property="og:description" content="Siap CPNS oleh Primajana: aplikasi latihan independen untuk persiapan SKD dan SKB CPNS.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="../assets/img/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#0f2d55">
+  <link rel="icon" href="../assets/img/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="icon" href="../assets/img/favicon-64.png" sizes="64x64" type="image/png">
+  <link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="preconnect" href="https://script.google.com" crossorigin>
+  <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap">
+  <link rel="stylesheet" href="../assets/css/base.css">
+  <link rel="stylesheet" href="../assets/css/components.css">
+  <link rel="stylesheet" href="../assets/css/pages/app.css">
+  <link rel="modulepreload" href="../assets/js/core/config.js">
+  <link rel="modulepreload" href="../assets/js/core/store.js">
+  <link rel="modulepreload" href="../assets/js/core/auth.js">
+  <link rel="modulepreload" href="../assets/js/core/ui.js">
+  <link rel="modulepreload" href="../assets/js/core/api.js">
+  <link rel="modulepreload" href="../assets/js/features/rencana.js">
+  <link rel="stylesheet" href="../assets/css/pages/belajar.css">
+</head>
+<body>
+<div class="notice-bar" role="note">
+  <div class="container"><span><strong>Aplikasi latihan independen.</strong> Bukan situs resmi BKN atau KemenPANRB. Pendaftaran CPNS hanya melalui <a data-link="sscasn" href="https://sscasn.bkn.go.id" target="_blank" rel="noopener">SSCASN</a>.</span></div>
+</div>
+<header class="site-header">
+  <div class="container">
+    <a class="brand" href="../"><span class="brand-mark"><img src="../assets/img/primajana-mark-96.png" alt="" width="30" height="30"></span><span class="brand-text"><b data-app-name>Siap CPNS</b><small>oleh <span data-org-name>Primajana</span></small></span></a>
+    <nav class="nav" aria-label="Navigasi utama"><a class="hide-sm" href="../">Beranda</a><a class="hide-sm" href="rapot.html">Rapot</a><a class="nav-cta" href="masuk.html" data-nav-auth="akun.html" data-nav-label="Akun">Masuk</a></nav>
+  </div>
+</header>
+<section class="page-band">
+  <div class="container stack" style="gap:10px">
+    <nav class="crumbs" aria-label="Lokasi halaman"><a href="../">Beranda</a> / <span>Rencana belajar</span></nav>
+    <h1>Rencana belajar minggu ini</h1>
+    <p class="lead" id="r-lead">Disusun dari target, komitmen waktu, dan topik terlemahmu.</p>
+  </div>
+</section>
+
+<main class="app-main">
+  <div class="container stack-lg">
+    <p id="r-status" class="status-msg" role="status" hidden></p>
+
+    <div class="stats3" id="r-stats">
+      <div><span class="xsmall muted">Komitmen</span><b id="st-commit">–</b><span class="xsmall muted" id="st-commit-sub"></span></div>
+      <div><span class="xsmall muted">Menuju tes</span><b id="st-days">–</b><span class="xsmall muted" id="st-days-sub"></span></div>
+      <div><span class="xsmall muted">Latihan beruntun</span><b id="st-streak">–</b><span class="xsmall muted">hari berturut-turut</span></div>
+    </div>
+
+    <section class="panel adaptive" id="r-adaptive" hidden>
+      <div class="panel-head"><h2>Analisis rencana adaptif</h2><span class="chip chip-accent">Premium</span></div>
+      <ul class="adapt-notes" id="r-notes"></ul>
+      <div class="gap-grid" id="r-gaps"></div>
+      <p class="xsmall muted" id="r-adherence"></p>
+    </section>
+
+    <section class="stack">
+      <div class="row" style="justify-content:space-between">
+        <h2 style="font-size:var(--fs-xl)">Jadwal minggu ini</h2>
+        <a class="small" href="onboarding.html?next=rencana.html"><strong>Ubah komitmen</strong></a>
+      </div>
+      <div class="week" id="r-week"></div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h2 id="r-focus-title">Topik fokus</h2><span class="xsmall muted" id="r-focus-sub">dari tryout & latihan terakhir</span></div>
+      <div class="row" id="r-focus"></div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h2>Peta level 21 topik</h2><span class="xsmall muted">Lv 1 Kenal · Lv 2 Paham · Lv 3 Mahir · Lv 4 Siap tes</span></div>
+      <div class="level-map" id="r-levels"></div>
+      <p class="xsmall muted">Level dihitung dari tryout terakhir dan 60 jawaban latihan terakhir. Topik "belum diukur" akan terisi setelah kamu berlatih.</p>
+    </section>
+
+    <div class="callout" id="r-upsell" hidden>
+      <div><strong>Rencana adaptif (Premium)</strong>Rencana dasar ini memakai pola tetap. Rencana adaptif memprioritaskan topik dari selisih skor tryout terhadap ambang batas, menyesuaikan target latihan dengan kepatuhan minggu lalu, dan menautkan materi level yang tepat. <a href="premium.html"><strong>Lihat Premium →</strong></a></div>
+    </div>
+  </div>
+</main>
+
+<footer class="site-footer"><div class="container"><div class="footer-org"><img src="../assets/img/primajana-logo-112.png" alt="Logo Primajana" width="56" height="57"><p class="small"><strong><span data-app-name>Siap CPNS</span></strong> adalah layanan persiapan belajar dari <strong data-org-name>Primajana</strong>.</p></div><div class="footer-links"><a href="panduan.html">Panduan CPNS</a><a href="/#/privasi">Kebijakan Privasi</a><a href="/#/syarat">Syarat &amp; Ketentuan</a></div><p class="xsmall">© <span data-year>2026</span> <span data-org-name>Primajana</span>. Tidak berafiliasi dengan BKN, KemenPANRB, maupun instansi pemerintah mana pun.</p></div></footer>
+<script type="module">
+  import { hydrateCommon } from "../assets/js/core/ui.js";
+  hydrateCommon();
+  import("../assets/js/features/rencana.js").then((m) => m.initRencana());
+</script>
+</body>
+</html>

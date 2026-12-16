@@ -1,0 +1,7 @@
+Kasus,Umur,Jenis kelamin,Pendidikan,Lama hipertensi (tahun),Wilayah,Kepatuhan
+P01,58,Perempuan,SD,6,Desa,Tidak patuh
+P02,47,Laki-laki,SMA,3,Kota,Patuh
+P03,66,Laki-laki,Tidak sekolah,12,Desa,Tidak patuh
+P04,52,Perempuan,Sarjana,5,Kota,Patuh
+P05,61,Perempuan,SMP,8,Desa,Patuh
+P06,39,Laki-laki,SMA,1,Kota,Tidak patuh

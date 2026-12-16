@@ -1,0 +1,14 @@
+Pewawancara: Bapak sudah berapa lama didiagnosis hipertensi?
+P02: Kira-kira tiga tahun. Ketahuan waktu medical check up di kantor. Tensi saya 160 per 100, padahal saya tidak merasa apa-apa.
+Pewawancara: Bagaimana perasaan Bapak waktu itu?
+P02: Kaget dan agak takut. Ayah saya meninggal karena stroke umur lima puluh lima. Jadi saya langsung serius, tidak mau seperti ayah.
+Pewawancara: Bagaimana Bapak menjalani pengobatan?
+P02: Saya kontrol rutin tiap bulan di puskesmas pakai BPJS, gratis. Obat saya minum pagi setelah sarapan, saya pasang alarm di HP supaya tidak lupa. Di rumah juga ada tensimeter digital, saya catat hasilnya di aplikasi.
+Pewawancara: Apakah ada kesulitan?
+P02: Kadang obat di puskesmas kosong, disuruh beli sendiri di apotek. Untungnya harganya masih terjangkau buat saya. Tapi kasihan yang ekonominya kurang.
+Pewawancara: Bagaimana dengan pola makan dan olahraga?
+P02: Istri saya yang paling mendukung. Dia masak dengan sedikit garam dan banyak sayur. Awalnya saya protes karena hambar, lama-lama terbiasa. Olahraga saya jalan pagi tiga kali seminggu, kadang bersepeda.
+Pewawancara: Bagaimana pengalaman Bapak dengan petugas kesehatan?
+P02: Dokternya informatif, menjelaskan target tensi dan risikonya. Saya merasa dihargai karena boleh bertanya. Hanya saja waktu konsultasi singkat, kadang cuma lima menit karena pasiennya banyak.
+Pewawancara: Apa yang menurut Bapak perlu diperbaiki?
+P02: Ketersediaan obat itu penting. Lalu mungkin ada pengingat lewat WhatsApp dari puskesmas untuk jadwal kontrol. Banyak teman saya yang lupa.

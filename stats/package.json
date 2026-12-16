@@ -1,0 +1,27 @@
+{
+  "name": "primajana-stats",
+  "version": "4.3.0",
+  "description": "Primajana Stats: statistical analysis, health modelling, health economics and maps for health research (Bahasa Indonesia & English).",
+  "private": true,
+  "license": "SEE LICENSE IN LICENSE.txt",
+  "scripts": {
+    "test": "node --test \"test/*.test.js\"",
+    "preview": "node dev/build-preview.js",
+    "login": "clasp login",
+    "push": "clasp push --force",
+    "deploy": "clasp create-deployment --description \"Primajana Stats\"",
+    "redeploy": "clasp update-deployment",
+    "open": "clasp open-script",
+    "build:web": "node web/build-web.js",
+    "serve": "npx --yes http-server -p 8080 -c-1 .",
+    "build:gas": "node web/build-gas-simple.js",
+    "build": "node web/build-web.js && node web/build-gas-simple.js",
+    "validate": "PJS_VALIDATION=1 node --test --test-concurrency=1 test/stats.test.js test/stats-adv.test.js test/geo.test.js && node test/make_validation.js"
+  },
+  "devDependencies": {
+    "@google/clasp": "^3.0.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

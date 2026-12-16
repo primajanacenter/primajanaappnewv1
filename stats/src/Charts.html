@@ -1,0 +1,579 @@
+<script>
+/*
+ * Primajana Stats: dependency-free, customisable SVG charts.
+ *   PJS.charts.render(spec, style) -> self-contained SVG markup (all text escaped)
+ *   PJS.charts.elements(type)      -> list of toggleable elements for the chart editor
+ * `style` (all optional): title, subtitle, caption, xLabel, yLabel, palette, size, fontScale,
+ *   yMin, yMax, refLines: [{ axis: 'x'|'y', value, label }], and boolean element toggles.
+ */
+var PJS = (typeof PJS !== 'undefined') ? PJS : {};
+(function (P) {
+  'use strict';
+  var PALETTES = {
+    sas: ['#2f5d8a', '#c0504d', '#4e8a3e', '#d49a2a', '#7a5aa6', '#3a9ab0', '#7f7f7f', '#a5642a'],
+    teal: ['#0b7a75', '#e07a3f', '#5b6abf', '#c2417a', '#3f9d4a', '#b8912b', '#6b7a80', '#8a4fbf'],
+    blue: ['#1f4e8c', '#4f8fd6', '#9cc3ef', '#16324f', '#6a7f99', '#c8d9ee', '#2c6fb7', '#8fa8c8'],
+    vivid: ['#e6194b', '#3cb44b', '#4363d8', '#f58231', '#911eb4', '#42d4f4', '#f032e6', '#9a6324'],
+    warm: ['#b2182b', '#ef8a62', '#e9a23b', '#7f3b08', '#d6604d', '#fdb863', '#8c510a', '#f4a582'],
+    gray: ['#222222', '#777777', '#aaaaaa', '#444444', '#999999', '#cccccc', '#555555', '#bbbbbb']
+  };
+  var ELEMENTS = {
+    hist: ['grid', 'normalCurve', 'meanLine', 'dataLabels'],
+    box: ['grid', 'meanMarker', 'outliers', 'points', 'nLabels'],
+    bar: ['grid', 'dataLabels', 'percentLabels'],
+    groupedBar: ['grid', 'legend', 'dataLabels'],
+    scatter: ['grid', 'regLine', 'equation'],
+    roc: ['grid', 'legend', 'diagonal', 'bestPoint'],
+    km: ['grid', 'legend', 'ciBand', 'censorMarks', 'medianLine'],
+    line: ['grid', 'legend', 'markers', 'dataLabels'],
+    forest: ['grid', 'dataLabels', 'logScale'],
+    ceplane: ['grid', 'legend', 'wtpLine', 'dataLabels'],
+    tornado: ['grid', 'dataLabels'],
+    calib: ['grid', 'diagonal', 'dataLabels'],
+    path: ['dataLabels'],
+    map: ['legend', 'labels', 'scaleBar', 'frame']
+  };
+  var DEFAULTS = { grid: true, legend: true, dataLabels: false, percentLabels: false, normalCurve: true, meanLine: false, meanMarker: true, outliers: true, points: false,
+    nLabels: false, regLine: true, equation: false, diagonal: true, bestPoint: true, ciBand: false, censorMarks: true, medianLine: false, markers: true, logScale: true, wtpLine: true, labels: true, scaleBar: true, frame: false };
+  var REF_AXES = { hist: ['x'], box: ['y'], bar: ['y'], groupedBar: ['y'], scatter: ['x', 'y'], roc: [], km: ['x', 'y'], line: ['x', 'y'], forest: [], ceplane: [], tornado: [], calib: [], path: [], map: [] };
+  var Y_RANGE = { box: 1, bar: 1, groupedBar: 1, scatter: 1, line: 1 };
+  var W = 600, CLIP = 0;
+
+  function esc(s) { return String(s === undefined || s === null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function fmt(v) {
+    var id = P.fmt && P.fmt.dec === ',', a = Math.abs(v), s, suf = '';
+    if (a >= 1e5 && a < 1e15) { var u = a >= 1e12 ? [1e12, id ? ' T' : 'T'] : a >= 1e9 ? [1e9, id ? ' M' : 'B'] : a >= 1e6 ? [1e6, id ? ' jt' : 'M'] : [1e3, id ? ' rb' : 'k']; s = String(+(v / u[0]).toFixed(2)); suf = u[1]; }
+    else s = (a < 1e-3 && v !== 0) || a >= 1e15 ? v.toExponential(1) : String(+v.toFixed(6));
+    s = s.replace('-', '−');
+    return (id ? s.replace('.', ',') : s) + suf;
+  }
+  function fmtN(v, d) { var s = v.toFixed(d); return P.fmt && P.fmt.dec === ',' ? s.replace('.', ',') : s; }
+  function tr(k) { return P.i18n ? P.i18n.t(k) : k; }
+  function niceStep(range, n) { var raw = range / Math.max(1, n), mag = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / mag; return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * mag; }
+  function ticks(min, max, n) {
+    if (!isFinite(min) || !isFinite(max)) { min = 0; max = 1; }
+    if (min === max) { min -= 1; max += 1; }
+    var step = niceStep(max - min, n || 5), lo = Math.floor(min / step + 1e-9) * step, hi = Math.ceil(max / step - 1e-9) * step, out = [];
+    for (var v = lo; v <= hi + step / 2; v += step) out.push(+v.toFixed(10));
+    return { lo: lo, hi: hi, ticks: out };
+  }
+  function withRange(t, st) {
+    if (st.yMin === undefined && st.yMax === undefined) return t;
+    var lo = isFinite(st.yMin) ? st.yMin : t.lo, hi = isFinite(st.yMax) ? st.yMax : t.hi;
+    if (hi <= lo) return t;
+    var r = ticks(lo, hi, 5); r.lo = lo; r.hi = hi; r.ticks = r.ticks.filter(function (x) { return x >= lo - 1e-9 && x <= hi + 1e-9; });
+    return r;
+  }
+  function num(x) { var v = typeof x === 'number' ? x : (P.data ? P.data.toNum(x) : parseFloat(x)); return isFinite(v) ? v : undefined; }
+
+  function resolveStyle(spec, style) {
+    var st = {}, k;
+    for (k in DEFAULTS) st[k] = DEFAULTS[k];
+    if (spec.type === 'km') st.ciBand = !!spec.ci;
+    st.title = spec.title; st.xLabel = spec.xLabel; st.yLabel = spec.yLabel; st.subtitle = ''; st.caption = '';
+    st.palette = 'sas'; st.size = 'm'; st.fontScale = 1; st.refLines = [];
+    style = style || {};
+    var TEXT = ['title', 'subtitle', 'caption', 'xLabel', 'yLabel'];
+    for (k in style) {
+      if (style[k] === undefined || style[k] === null) continue;
+      if (style[k] === '' && TEXT.indexOf(k) < 0) continue;
+      st[k] = style[k];
+    }
+    st.yMin = num(style.yMin); st.yMax = num(style.yMax);
+    st.colors = PALETTES[st.palette] || PALETTES.sas;
+    st.refLines = (st.refLines || []).map(function (r) { return { axis: r.axis === 'x' ? 'x' : 'y', value: num(r.value), label: r.label || '' }; }).filter(function (r) { return r.value !== undefined; });
+    return st;
+  }
+
+  // frame: background, title, subtitle, caption, axes, grid
+  function frame(spec, st, xs, ys, opts) {
+    opts = opts || {};
+    var fs = Math.max(0.7, Math.min(1.6, Number(st.fontScale) || 1));
+    var top = 16 + (st.title ? 22 * fs : 0) + (st.subtitle ? 16 * fs : 0) + 8;
+    var bottom = 44 + (st.xLabel ? 14 * fs : 0) + (st.caption ? 18 * fs : 0);
+    var H = Math.round(top + 250 + bottom), M = { l: opts.left ? Math.max(64, Math.min(260, opts.left * fs)) : 64, r: 20, t: top, b: bottom };
+    var pw = W - M.l - M.r, ph = H - M.t - M.b, s = [], font = "'Segoe UI', Roboto, Arial, sans-serif";
+    s.push('<svg class="pjs-chart" viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="' + esc(st.title || spec.type) + '">');
+    s.push('<style>.ct{font:600 ' + (15 * fs) + 'px ' + font + ';fill:#1f2d33}.cs{font:' + (12 * fs) + 'px ' + font + ';fill:#55666b}.cl{font:' + (11 * fs) + 'px ' + font + ';fill:#55666b}.cx{font:' + (12 * fs) + 'px ' + font + ';fill:#1f2d33}.cv{font:600 ' + (10.5 * fs) + 'px ' + font + ';fill:#1f2d33}.cc{font:italic ' + (11 * fs) + 'px ' + font + ';fill:#55666b}.cg{stroke:#e6ecee}.ca{stroke:#7d9095}</style>');
+    s.push('<rect x="0" y="0" width="' + W + '" height="' + H + '" fill="#fff"/>');
+    var y = 16;
+    if (st.title) { y += 16 * fs; s.push('<text x="' + (W / 2) + '" y="' + y + '" text-anchor="middle" class="ct">' + esc(st.title) + '</text>'); y += 6 * fs; }
+    if (st.subtitle) { y += 13 * fs; s.push('<text x="' + (W / 2) + '" y="' + y + '" text-anchor="middle" class="cs">' + esc(st.subtitle) + '</text>'); }
+    var X = function (v) { return M.l + (v - xs.lo) / (xs.hi - xs.lo) * pw; };
+    var Y = function (v) { return M.t + ph - (v - ys.lo) / (ys.hi - ys.lo) * ph; };
+    ys.ticks.forEach(function (tv) {
+      if (st.grid) s.push('<line x1="' + M.l + '" x2="' + (M.l + pw) + '" y1="' + Y(tv) + '" y2="' + Y(tv) + '" class="cg"/>');
+      s.push('<text x="' + (M.l - 6) + '" y="' + (Y(tv) + 4) + '" text-anchor="end" class="cl">' + esc(opts.yPct ? Math.round(tv * 100) + '%' : fmt(tv)) + '</text>');
+    });
+    if (xs.ticks) xs.ticks.forEach(function (tv) {
+      if (st.grid && opts.xGrid) s.push('<line x1="' + X(tv) + '" x2="' + X(tv) + '" y1="' + M.t + '" y2="' + (M.t + ph) + '" class="cg"/>');
+      s.push('<text x="' + X(tv) + '" y="' + (M.t + ph + 16) + '" text-anchor="middle" class="cl">' + esc(opts.xPct ? Math.round(tv * 100) + '%' : fmt(tv)) + '</text>');
+    });
+    s.push('<line x1="' + M.l + '" x2="' + (M.l + pw) + '" y1="' + (M.t + ph) + '" y2="' + (M.t + ph) + '" class="ca"/>');
+    s.push('<line x1="' + M.l + '" x2="' + M.l + '" y1="' + M.t + '" y2="' + (M.t + ph) + '" class="ca"/>');
+    if (st.xLabel) s.push('<text x="' + (M.l + pw / 2) + '" y="' + (M.t + ph + 36 + 4 * fs) + '" text-anchor="middle" class="cx">' + esc(st.xLabel) + '</text>');
+    if (st.yLabel) s.push('<text transform="translate(16,' + (M.t + ph / 2) + ') rotate(-90)" text-anchor="middle" class="cx">' + esc(st.yLabel) + '</text>');
+    if (st.caption) s.push('<text x="' + M.l + '" y="' + (H - 8) + '" class="cc">' + esc(st.caption) + '</text>');
+    var cid = 'pjsclip' + (++CLIP);
+    s.push('<clipPath id="' + cid + '"><rect x="' + M.l + '" y="' + M.t + '" width="' + pw + '" height="' + ph + '"/></clipPath>');
+    return { s: s, X: X, Y: Y, pw: pw, ph: ph, M: M, H: H, clip: cid, st: st, xs: xs, ys: ys };
+  }
+  function refLines(f, axes) {
+    f.st.refLines.forEach(function (r) {
+      if (axes.indexOf(r.axis) < 0) return;
+      var col = '#b3261e';
+      if (r.axis === 'y' && r.value >= f.ys.lo && r.value <= f.ys.hi) {
+        var y = f.Y(r.value);
+        f.s.push('<line x1="' + f.M.l + '" x2="' + (f.M.l + f.pw) + '" y1="' + y + '" y2="' + y + '" stroke="' + col + '" stroke-width="1.5" stroke-dasharray="6 4"/>');
+        if (r.label) f.s.push('<text x="' + (f.M.l + f.pw - 4) + '" y="' + (y - 5) + '" text-anchor="end" class="cl" style="fill:' + col + '">' + esc(r.label) + '</text>');
+      } else if (r.axis === 'x' && r.value >= f.xs.lo && r.value <= f.xs.hi) {
+        var x = f.X(r.value);
+        f.s.push('<line x1="' + x + '" x2="' + x + '" y1="' + f.M.t + '" y2="' + (f.M.t + f.ph) + '" stroke="' + col + '" stroke-width="1.5" stroke-dasharray="6 4"/>');
+        if (r.label) f.s.push('<text x="' + (x + 4) + '" y="' + (f.M.t + 12) + '" class="cl" style="fill:' + col + '">' + esc(r.label) + '</text>');
+      }
+    });
+  }
+  function legend(f, names, x0, y0) {
+    var colors = f.st.colors, w = 0;
+    names.forEach(function (n) { w = Math.max(w, String(n).length * 6.2 + 26); });
+    x0 = Math.min(x0, f.M.l + f.pw - w - 4);
+    f.s.push('<rect x="' + (x0 - 6) + '" y="' + (y0 - 14) + '" width="' + (w + 8) + '" height="' + (names.length * 16 + 6) + '" fill="#fff" fill-opacity=".85" stroke="#e6ecee"/>');
+    names.forEach(function (n, i) {
+      var y = y0 + i * 16;
+      f.s.push('<rect x="' + x0 + '" y="' + (y - 8) + '" width="14" height="4" fill="' + colors[i % colors.length] + '"/>');
+      f.s.push('<text x="' + (x0 + 19) + '" y="' + (y - 3) + '" class="cl">' + esc(n) + '</text>');
+    });
+  }
+  function end(f) { f.s.push('</svg>'); return f.s.join(''); }
+
+  var R = {};
+
+  R.hist = function (c, st) {
+    var v = c.values, mn = Math.min.apply(null, v), mx = Math.max.apply(null, v), n = v.length;
+    var k = Math.max(5, Math.min(30, Math.ceil(Math.log2(n) + 1))), xs = ticks(mn, mx, 6), bw = (mx - mn) / k || 1, bins = new Array(k).fill(0);
+    v.forEach(function (x) { bins[Math.min(k - 1, Math.floor((x - mn) / bw))]++; });
+    var dens = bins.map(function (b) { return b / (n * bw); }), m = P.stats.mean(v), sdv = P.stats.sd(v);
+    var peak = sdv > 0 && st.normalCurve ? 1 / (sdv * Math.sqrt(2 * Math.PI)) : 0, ys = ticks(0, Math.max(Math.max.apply(null, dens), peak) * 1.08, 5);
+    if (st.yLabel === undefined) st.yLabel = tr('lbl.density');
+    var f = frame(c, st, xs, ys);
+    dens.forEach(function (d, i) {
+      var x0 = f.X(mn + i * bw), x1 = f.X(mn + (i + 1) * bw);
+      f.s.push('<rect x="' + x0 + '" y="' + f.Y(d) + '" width="' + Math.max(0, x1 - x0 - 1) + '" height="' + (f.Y(0) - f.Y(d)) + '" fill="' + st.colors[0] + '" fill-opacity=".6"/>');
+      if (st.dataLabels && bins[i]) f.s.push('<text x="' + ((x0 + x1) / 2) + '" y="' + (f.Y(d) - 3) + '" text-anchor="middle" class="cv">' + bins[i] + '</text>');
+    });
+    if (st.normalCurve && sdv > 0) {
+      var pts = []; for (var i = 0; i <= 80; i++) { var x = xs.lo + (xs.hi - xs.lo) * i / 80; pts.push(f.X(x) + ',' + f.Y(Math.exp(-0.5 * Math.pow((x - m) / sdv, 2)) / (sdv * Math.sqrt(2 * Math.PI)))); }
+      f.s.push('<polyline clip-path="url(#' + f.clip + ')" points="' + pts.join(' ') + '" fill="none" stroke="' + st.colors[1] + '" stroke-width="2"/>');
+    }
+    if (st.meanLine) { f.s.push('<line x1="' + f.X(m) + '" x2="' + f.X(m) + '" y1="' + f.M.t + '" y2="' + (f.M.t + f.ph) + '" stroke="' + st.colors[2] + '" stroke-width="2"/>'); f.s.push('<text x="' + (f.X(m) + 4) + '" y="' + (f.M.t + 12) + '" class="cl">x̄ = ' + esc(fmtN(m, 2)) + '</text>'); }
+    refLines(f, REF_AXES.hist);
+    return end(f);
+  };
+
+  R.box = function (c, st) {
+    var all = []; c.groups.forEach(function (g) { all = all.concat(g.values); });
+    if (!all.length) return '';
+    var ys = withRange(ticks(Math.min.apply(null, all), Math.max.apply(null, all), 5), st), k = c.groups.length, S = P.stats;
+    var f = frame(c, st, { lo: 0, hi: k, ticks: null }, ys);
+    c.groups.forEach(function (g, i) {
+      if (!g.values.length) return;
+      var s = S.sorted(g.values), q1 = S.quantile(s, 0.25), q3 = S.quantile(s, 0.75), md = S.quantile(s, 0.5), iqr = q3 - q1;
+      var lo = s.filter(function (v) { return v >= q1 - 1.5 * iqr; })[0], hi = s.filter(function (v) { return v <= q3 + 1.5 * iqr; }).pop();
+      var cx = f.X(i + 0.5), bw = Math.min(64, f.pw / k * 0.5), col = st.colors[i % st.colors.length];
+      f.s.push('<g clip-path="url(#' + f.clip + ')">');
+      if (st.points) s.forEach(function (v, j) { var hs = Math.sin((j + 1) * 12.9898 + i * 78.233) * 43758.5453, jit = hs - Math.floor(hs) - 0.5; f.s.push('<circle cx="' + (cx + jit * bw * 0.8) + '" cy="' + f.Y(v) + '" r="2" fill="' + col + '" fill-opacity=".35"/>'); });
+      f.s.push('<line x1="' + cx + '" x2="' + cx + '" y1="' + f.Y(lo) + '" y2="' + f.Y(hi) + '" stroke="#555"/>');
+      f.s.push('<line x1="' + (cx - bw / 4) + '" x2="' + (cx + bw / 4) + '" y1="' + f.Y(lo) + '" y2="' + f.Y(lo) + '" stroke="#555"/><line x1="' + (cx - bw / 4) + '" x2="' + (cx + bw / 4) + '" y1="' + f.Y(hi) + '" y2="' + f.Y(hi) + '" stroke="#555"/>');
+      f.s.push('<rect x="' + (cx - bw / 2) + '" y="' + f.Y(q3) + '" width="' + bw + '" height="' + Math.max(1, f.Y(q1) - f.Y(q3)) + '" fill="' + col + '" fill-opacity=".35" stroke="' + col + '"/>');
+      f.s.push('<line x1="' + (cx - bw / 2) + '" x2="' + (cx + bw / 2) + '" y1="' + f.Y(md) + '" y2="' + f.Y(md) + '" stroke="' + col + '" stroke-width="2.5"/>');
+      if (st.outliers) s.forEach(function (v) { if (v < lo || v > hi) f.s.push('<circle cx="' + cx + '" cy="' + f.Y(v) + '" r="2.5" fill="none" stroke="#555"/>'); });
+      if (st.meanMarker) f.s.push('<path d="M' + (cx - 4) + ' ' + f.Y(S.mean(s)) + 'l4 -4l4 4l-4 4z" fill="#fff" stroke="#222"/>');
+      f.s.push('</g>');
+      f.s.push('<text x="' + cx + '" y="' + (f.M.t + f.ph + 16) + '" text-anchor="middle" class="cl">' + esc(String(g.name).slice(0, 18)) + (st.nLabels ? ' (n=' + s.length + ')' : '') + '</text>');
+    });
+    refLines(f, REF_AXES.box);
+    return end(f);
+  };
+
+  R.bar = function (c, st) {
+    var k = c.categories.length, total = c.values.reduce(function (a, b) { return a + b; }, 0);
+    var ys = withRange(ticks(0, Math.max.apply(null, c.values.concat([1])) * (st.dataLabels || st.percentLabels ? 1.1 : 1), 5), st);
+    var f = frame(c, st, { lo: 0, hi: k }, ys);
+    c.values.forEach(function (v, i) {
+      var w = f.pw / k * 0.7, x = f.X(i + 0.5) - w / 2, y = f.Y(Math.min(v, ys.hi));
+      f.s.push('<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + Math.max(0, f.Y(Math.max(ys.lo, 0)) - y) + '" fill="' + st.colors[0] + '"/>');
+      var lab = []; if (st.dataLabels) lab.push(v); if (st.percentLabels && total) lab.push(fmtN(100 * v / total, 1) + '%');
+      if (lab.length) f.s.push('<text x="' + f.X(i + 0.5) + '" y="' + (y - 4) + '" text-anchor="middle" class="cv">' + esc(lab.join(' · ')) + '</text>');
+      f.s.push('<text x="' + f.X(i + 0.5) + '" y="' + (f.M.t + f.ph + 16) + '" text-anchor="middle" class="cl">' + esc(String(c.categories[i]).slice(0, 16)) + '</text>');
+    });
+    refLines(f, REF_AXES.bar);
+    return end(f);
+  };
+
+  R.groupedBar = function (c, st) {
+    var k = c.categories.length, m = c.series.length, max = 1;
+    c.series.forEach(function (s) { max = Math.max(max, Math.max.apply(null, s.values)); });
+    var ys = withRange(ticks(0, max * (st.dataLabels ? 1.1 : 1), 5), st), f = frame(c, st, { lo: 0, hi: k }, ys);
+    c.categories.forEach(function (cat, i) {
+      var gw = f.pw / k * 0.8, w = gw / m, x0 = f.X(i + 0.5) - gw / 2;
+      c.series.forEach(function (s, j) {
+        var v = s.values[i], y = f.Y(Math.min(v, ys.hi));
+        f.s.push('<rect x="' + (x0 + j * w) + '" y="' + y + '" width="' + Math.max(1, w - 2) + '" height="' + Math.max(0, f.Y(0) - y) + '" fill="' + st.colors[j % st.colors.length] + '"/>');
+        if (st.dataLabels) f.s.push('<text x="' + (x0 + j * w + w / 2) + '" y="' + (y - 3) + '" text-anchor="middle" class="cv">' + v + '</text>');
+      });
+      f.s.push('<text x="' + f.X(i + 0.5) + '" y="' + (f.M.t + f.ph + 16) + '" text-anchor="middle" class="cl">' + esc(String(cat).slice(0, 16)) + '</text>');
+    });
+    if (st.legend) legend(f, c.series.map(function (s) { return s.name; }), W - 150, f.M.t + 14);
+    refLines(f, REF_AXES.groupedBar);
+    return end(f);
+  };
+
+  R.scatter = function (c, st) {
+    var xsV = c.points.map(function (p) { return p[0]; }), ysV = c.points.map(function (p) { return p[1]; });
+    var xs = ticks(Math.min.apply(null, xsV), Math.max.apply(null, xsV), 6), ys = withRange(ticks(Math.min.apply(null, ysV), Math.max.apply(null, ysV), 5), st);
+    var f = frame(c, st, xs, ys, { xGrid: true });
+    f.s.push('<g clip-path="url(#' + f.clip + ')">');
+    c.points.forEach(function (p) { f.s.push('<circle cx="' + f.X(p[0]) + '" cy="' + f.Y(p[1]) + '" r="3" fill="' + st.colors[0] + '" fill-opacity=".55"/>'); });
+    if (c.line && st.regLine) f.s.push('<line x1="' + f.X(xs.lo) + '" y1="' + f.Y(c.line.a + c.line.b * xs.lo) + '" x2="' + f.X(xs.hi) + '" y2="' + f.Y(c.line.a + c.line.b * xs.hi) + '" stroke="' + st.colors[1] + '" stroke-width="2"/>');
+    if (c.hline !== undefined && c.hline >= ys.lo && c.hline <= ys.hi) f.s.push('<line x1="' + f.M.l + '" x2="' + (f.M.l + f.pw) + '" y1="' + f.Y(c.hline) + '" y2="' + f.Y(c.hline) + '" stroke="' + st.colors[1] + '" stroke-dasharray="4 3"/>');
+    f.s.push('</g>');
+    if (c.line && st.equation) {
+      var eq = 'y = ' + fmtN(c.line.a, 2) + (c.line.b < 0 ? ' − ' : ' + ') + fmtN(Math.abs(c.line.b), 3) + 'x' + (c.r2 !== undefined ? '   R² = ' + fmtN(c.r2, 3) : '');
+      f.s.push('<text x="' + (f.M.l + 8) + '" y="' + (f.M.t + 14) + '" class="cv">' + esc(eq) + '</text>');
+    }
+    refLines(f, REF_AXES.scatter);
+    return end(f);
+  };
+
+  R.roc = function (c, st) {
+    var ax = { lo: 0, hi: 1, ticks: [0, 0.2, 0.4, 0.6, 0.8, 1] };
+    if (st.xLabel === undefined) st.xLabel = tr('lbl.oneMinusSpec');
+    if (st.yLabel === undefined) st.yLabel = tr('lbl.sens');
+    var f = frame(c, st, ax, ax, { xPct: true, yPct: true, xGrid: true });
+    if (st.diagonal) f.s.push('<line x1="' + f.X(0) + '" y1="' + f.Y(0) + '" x2="' + f.X(1) + '" y2="' + f.Y(1) + '" stroke="#aaa" stroke-dasharray="4 3"/>');
+    c.curves.forEach(function (cv, i) {
+      var col = st.colors[i % st.colors.length], pts = cv.points.slice().sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; });
+      f.s.push('<polyline points="' + pts.map(function (p) { return f.X(p[0]) + ',' + f.Y(p[1]); }).join(' ') + '" fill="none" stroke="' + col + '" stroke-width="2"/>');
+      if (st.bestPoint && cv.best) {
+        f.s.push('<circle cx="' + f.X(cv.best[0]) + '" cy="' + f.Y(cv.best[1]) + '" r="5" fill="#fff" stroke="' + col + '" stroke-width="2"/>');
+        if (cv.bestLabel) f.s.push('<text x="' + (f.X(cv.best[0]) + 8) + '" y="' + (f.Y(cv.best[1]) + 14) + '" class="cl">' + esc(cv.bestLabel) + '</text>');
+      }
+    });
+    if (st.legend) legend(f, c.curves.map(function (cv) { return cv.name; }), f.M.l + f.pw * 0.42, f.M.t + f.ph - 14 - 16 * (c.curves.length - 1));
+    return end(f);
+  };
+
+  R.km = function (c, st) {
+    var maxT = 0; c.curves.forEach(function (cv) { cv.rows.forEach(function (r) { maxT = Math.max(maxT, r.time); }); cv.censorTimes.forEach(function (x) { maxT = Math.max(maxT, x); }); });
+    var xs = ticks(0, maxT || 1, 6), ys = { lo: 0, hi: 1, ticks: [0, 0.25, 0.5, 0.75, 1] };
+    var f = frame(c, st, xs, ys, { yPct: true });
+    if (st.medianLine) f.s.push('<line x1="' + f.M.l + '" x2="' + (f.M.l + f.pw) + '" y1="' + f.Y(0.5) + '" y2="' + f.Y(0.5) + '" stroke="#888" stroke-dasharray="4 3"/>');
+    c.curves.forEach(function (cv, i) {
+      var col = st.colors[i % st.colors.length], pts = [[0, 1]], s = 1;
+      cv.rows.forEach(function (r) { pts.push([r.time, s]); s = r.surv; pts.push([r.time, s]); });
+      var lastT = Math.max(cv.rows.length ? cv.rows[cv.rows.length - 1].time : 0, cv.censorTimes.length ? Math.max.apply(null, cv.censorTimes) : 0);
+      pts.push([lastT, s]);
+      if (st.ciBand) {
+        var up = [[0, 1]], lo = [[0, 1]], su = 1, sl = 1;
+        cv.rows.forEach(function (r) { up.push([r.time, su]); lo.push([r.time, sl]); su = r.ciHigh; sl = r.ciLow; up.push([r.time, su]); lo.push([r.time, sl]); });
+        up.push([lastT, su]); lo.push([lastT, sl]);
+        f.s.push('<polygon points="' + up.concat(lo.reverse()).map(function (p) { return f.X(p[0]) + ',' + f.Y(p[1]); }).join(' ') + '" fill="' + col + '" fill-opacity=".13" stroke="none"/>');
+      }
+      f.s.push('<polyline points="' + pts.map(function (p) { return f.X(p[0]) + ',' + f.Y(p[1]); }).join(' ') + '" fill="none" stroke="' + col + '" stroke-width="2"/>');
+      if (st.censorMarks) cv.censorTimes.forEach(function (ct) {
+        var sv = 1; cv.rows.forEach(function (r) { if (r.time <= ct) sv = r.surv; });
+        f.s.push('<line x1="' + f.X(ct) + '" x2="' + f.X(ct) + '" y1="' + (f.Y(sv) - 4) + '" y2="' + (f.Y(sv) + 4) + '" stroke="' + col + '" stroke-width="1.5"/>');
+      });
+    });
+    if (st.legend && c.curves.length > 1) legend(f, c.curves.map(function (cv) { return cv.name; }), W - 150, f.M.t + 14);
+    refLines(f, REF_AXES.km);
+    return end(f);
+  };
+
+  // line chart: x numeric (c.x) or categorical (c.categories); series [{ name, values, dashed, points }]
+  R.line = function (c, st) {
+    var cat = !!c.categories, xsArr = cat ? c.categories.map(function (_, i) { return i; }) : c.x, all = [];
+    c.series.forEach(function (s) { s.values.forEach(function (v) { if (isFinite(v)) all.push(v); }); if (s.lo) s.lo.forEach(function (v) { if (isFinite(v)) all.push(v); }); if (s.hi) s.hi.forEach(function (v) { if (isFinite(v)) all.push(v); }); });
+    var ymin = c.yMinZero ? Math.min(0, Math.min.apply(null, all)) : Math.min.apply(null, all), ymax = Math.max.apply(null, all);
+    var ys = withRange(c.yPct ? { lo: 0, hi: 1, ticks: [0, 0.25, 0.5, 0.75, 1] } : ticks(ymin, ymax * (st.dataLabels ? 1.06 : 1), 5), st);
+    var xs = cat ? { lo: -0.5, hi: c.categories.length - 0.5, ticks: null } : ticks(Math.min.apply(null, xsArr), Math.max.apply(null, xsArr), 7);
+    var f = frame(c, st, xs, ys, { yPct: c.yPct });
+    if (cat) c.categories.forEach(function (lab, i) { f.s.push('<text x="' + f.X(i) + '" y="' + (f.M.t + f.ph + 16) + '" text-anchor="middle" class="cl">' + esc(String(lab).slice(0, 16)) + '</text>'); });
+    f.s.push('<g clip-path="url(#' + f.clip + ')">');
+    c.series.forEach(function (s, k) {
+      var col = st.colors[k % st.colors.length], pts = [];
+      xsArr.forEach(function (x, i) { if (isFinite(s.values[i])) pts.push([f.X(x), f.Y(s.values[i])]); });
+      if (s.lo && s.hi) { var band = []; xsArr.forEach(function (x, i) { band.push(f.X(x) + ',' + f.Y(s.hi[i])); }); for (var i = xsArr.length - 1; i >= 0; i--) band.push(f.X(xsArr[i]) + ',' + f.Y(s.lo[i])); f.s.push('<polygon points="' + band.join(' ') + '" fill="' + col + '" fill-opacity=".12"/>'); }
+      if (!s.pointsOnly) f.s.push('<polyline points="' + pts.map(function (p) { return p[0] + ',' + p[1]; }).join(' ') + '" fill="none" stroke="' + col + '" stroke-width="2"' + (s.dashed ? ' stroke-dasharray="6 4"' : '') + '/>');
+      if (st.markers || s.pointsOnly) pts.forEach(function (p) { f.s.push('<circle cx="' + p[0] + '" cy="' + p[1] + '" r="' + (s.pointsOnly ? 3 : 2.6) + '" fill="' + col + '"/>'); });
+      if (st.dataLabels && pts.length <= 20) xsArr.forEach(function (x, i) { if (isFinite(s.values[i])) f.s.push('<text x="' + f.X(x) + '" y="' + (f.Y(s.values[i]) - 6) + '" text-anchor="middle" class="cv">' + esc(c.yPct ? Math.round(s.values[i] * 100) + '%' : fmtN(s.values[i], Math.abs(s.values[i]) >= 100 ? 0 : 2)) + '</text>'); });
+    });
+    if (c.hline !== undefined && isFinite(c.hline)) f.s.push('<line x1="' + f.M.l + '" x2="' + (f.M.l + f.pw) + '" y1="' + f.Y(c.hline) + '" y2="' + f.Y(c.hline) + '" stroke="#888" stroke-dasharray="4 3"/>');
+    if (c.vline !== undefined && isFinite(c.vline) && !cat) f.s.push('<line x1="' + f.X(c.vline) + '" x2="' + f.X(c.vline) + '" y1="' + f.M.t + '" y2="' + (f.M.t + f.ph) + '" stroke="#888" stroke-dasharray="4 3"/>');
+    f.s.push('</g>');
+    if (st.legend && c.series.length > 1) legend(f, c.series.map(function (s) { return s.name; }), W - 160, f.M.t + 14);
+    refLines(f, REF_AXES.line);
+    return end(f);
+  };
+
+  // forest plot: rows [{ label, est, lo, hi, bold }], ref = 1 (ratio) or 0 (difference)
+  R.forest = function (c, st) {
+    var ratio = c.ref === 1, logs = ratio && st.logScale, tf = function (v) { return logs ? Math.log(v) : v; }, vals = [];
+    c.rows.forEach(function (r) { [r.lo, r.hi, r.est].forEach(function (v) { if (isFinite(v) && (!logs || v > 0)) vals.push(tf(v)); }); });
+    vals.push(tf(c.ref));
+    var lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals), pad = (hi - lo) * 0.08 || 0.5, xs = { lo: lo - pad, hi: hi + pad };
+    var t0 = ticks(xs.lo, xs.hi, 5); xs.ticks = t0.ticks.filter(function (v) { return v >= xs.lo && v <= xs.hi; });
+    var nR = c.rows.length, st2 = Object.assign({}, st); st2.yLabel = '';
+    var maxLab = Math.max.apply(null, c.rows.map(function (r) { return String(r.label || '').length; }).concat([4]));
+    var f = frame(c, st2, xs, { lo: 0, hi: nR, ticks: [] }, { left: 16 + maxLab * 6.4 });
+    var rowY = function (i) { return f.M.t + (i + 0.5) * f.ph / nR; };
+    if (logs) { f.s = f.s.filter(function (x) { return x.indexOf('class="cl"') < 0 || x.indexOf('text-anchor="middle"') < 0; }); xs.ticks.forEach(function (tv) { f.s.push('<text x="' + f.X(tv) + '" y="' + (f.M.t + f.ph + 16) + '" text-anchor="middle" class="cl">' + esc(fmtN(Math.exp(tv), Math.exp(tv) < 10 ? 2 : 0)) + '</text>'); }); }
+    var x0 = f.X(tf(c.ref)); f.s.push('<line x1="' + x0 + '" x2="' + x0 + '" y1="' + f.M.t + '" y2="' + (f.M.t + f.ph) + '" stroke="#888" stroke-dasharray="4 3"/>');
+    c.rows.forEach(function (r, i) {
+      var y = rowY(i), col = r.bold ? '#1f2d33' : st.colors[0];
+      if (isFinite(r.lo) && isFinite(r.hi) && (!logs || (r.lo > 0 && r.hi > 0))) f.s.push('<line x1="' + f.X(Math.max(xs.lo, tf(r.lo))) + '" x2="' + f.X(Math.min(xs.hi, tf(r.hi))) + '" y1="' + y + '" y2="' + y + '" stroke="' + col + '" stroke-width="2"/>');
+      if (isFinite(r.est) && (!logs || r.est > 0)) f.s.push(r.bold ? '<path d="M' + (f.X(tf(r.est)) - 7) + ' ' + y + 'l7 -6l7 6l-7 6z" fill="' + col + '"/>' : '<rect x="' + (f.X(tf(r.est)) - 4) + '" y="' + (y - 4) + '" width="8" height="8" fill="' + col + '"/>');
+      f.s.push('<text x="' + (f.M.l - 6) + '" y="' + (y + 4) + '" text-anchor="end" class="cl"' + (r.bold ? ' style="font-weight:700"' : '') + '>' + esc(String(r.label).slice(0, 22)) + '</text>');
+      if (st.dataLabels && isFinite(r.est)) f.s.push('<text x="' + (f.M.l + f.pw - 2) + '" y="' + (y - 6) + '" text-anchor="end" class="cv">' + esc(fmtN(r.est, 2) + ' [' + fmtN(r.lo, 2) + '; ' + fmtN(r.hi, 2) + ']') + '</text>');
+    });
+    return end(f);
+  };
+
+  // cost-effectiveness plane: points [{ name, x: dEffect, y: dCost }], wtp slope
+  R.ceplane = function (c, st) {
+    var xv = c.points.map(function (p) { return p.x; }).concat([0]), yv = c.points.map(function (p) { return p.y; }).concat([0]);
+    if (c.cloud) c.cloud.forEach(function (p) { xv.push(p.x); yv.push(p.y); });
+    var xs = ticks(Math.min.apply(null, xv), Math.max.apply(null, xv), 6), ys = ticks(Math.min.apply(null, yv), Math.max.apply(null, yv), 5), f = frame(c, st, xs, ys, { xGrid: true });
+    f.s.push('<g clip-path="url(#' + f.clip + ')">');
+    if (xs.lo < 0 && xs.hi > 0) f.s.push('<line x1="' + f.X(0) + '" x2="' + f.X(0) + '" y1="' + f.M.t + '" y2="' + (f.M.t + f.ph) + '" stroke="#555"/>');
+    if (ys.lo < 0 && ys.hi > 0) f.s.push('<line x1="' + f.M.l + '" x2="' + (f.M.l + f.pw) + '" y1="' + f.Y(0) + '" y2="' + f.Y(0) + '" stroke="#555"/>');
+    if (c.cloud) c.cloud.forEach(function (p) { f.s.push('<circle cx="' + f.X(p.x) + '" cy="' + f.Y(p.y) + '" r="1.6" fill="' + st.colors[p.k % st.colors.length] + '" fill-opacity=".25"/>'); });
+    if (st.wtpLine && isFinite(c.wtp) && c.wtp > 0) f.s.push('<line x1="' + f.X(xs.lo) + '" y1="' + f.Y(c.wtp * xs.lo) + '" x2="' + f.X(xs.hi) + '" y2="' + f.Y(c.wtp * xs.hi) + '" stroke="#b3261e" stroke-width="1.5" stroke-dasharray="6 4"/>');
+    if (c.frontier && c.frontier.length > 1) f.s.push('<polyline points="' + c.frontier.map(function (p) { return f.X(p.x) + ',' + f.Y(p.y); }).join(' ') + '" fill="none" stroke="' + st.colors[2] + '" stroke-width="1.5"/>');
+    c.points.forEach(function (p, i) {
+      f.s.push('<circle cx="' + f.X(p.x) + '" cy="' + f.Y(p.y) + '" r="5.5" fill="' + st.colors[i % st.colors.length] + '" stroke="#fff" stroke-width="1.5"/>');
+      if (st.dataLabels || st.legend) f.s.push('<text x="' + (f.X(p.x) + 8) + '" y="' + (f.Y(p.y) - 6) + '" class="cv">' + esc(p.name) + '</text>');
+    });
+    f.s.push('</g>');
+    if (st.wtpLine && isFinite(c.wtp) && c.wtp > 0 && c.wtpLabel) f.s.push('<text x="' + (f.M.l + f.pw - 4) + '" y="' + (f.M.t + 12) + '" text-anchor="end" class="cl" style="fill:#b3261e">' + esc(c.wtpLabel) + '</text>');
+    return end(f);
+  };
+
+  // tornado: bars [{ label, low, high }] relative to base value
+  R.tornado = function (c, st) {
+    var bars = c.bars.slice().sort(function (a, b) { return Math.abs(b.high - b.low) - Math.abs(a.high - a.low); }).slice(0, 15), vals = [c.base];
+    bars.forEach(function (b) { vals.push(b.low, b.high); });
+    var xs = ticks(Math.min.apply(null, vals), Math.max.apply(null, vals), 6), n = bars.length, st2 = Object.assign({}, st); st2.yLabel = st.yLabel || '';
+    var maxLab = Math.max.apply(null, bars.map(function (b) { return Math.min(40, String(b.label).length); }).concat([4]));
+    var f = frame(c, st2, xs, { lo: 0, hi: n, ticks: [] }, { xGrid: true, left: 14 + maxLab * 6.1 });
+    var x0 = f.X(c.base);
+    bars.forEach(function (b, i) {
+      var y = f.M.t + (i + 0.15) * f.ph / n, h = 0.7 * f.ph / n;
+      [[b.low, st.colors[0]], [b.high, st.colors[1]]].forEach(function (pair) { var x1 = f.X(pair[0]); f.s.push('<rect x="' + Math.min(x0, x1) + '" y="' + y + '" width="' + Math.abs(x1 - x0) + '" height="' + h + '" fill="' + pair[1] + '" fill-opacity=".85"/>'); });
+      f.s.push('<text x="' + (f.M.l - 6) + '" y="' + (y + h / 2 + 4) + '" text-anchor="end" class="cl">' + esc(String(b.label).length > 40 ? String(b.label).slice(0, 38) + '..' : String(b.label)) + '</text>');
+      if (st.dataLabels) { f.s.push('<text x="' + (f.X(Math.min(b.low, b.high)) - 3) + '" y="' + (y + h / 2 + 4) + '" text-anchor="end" class="cv">' + esc(fmtN(Math.min(b.low, b.high), 0)) + '</text>'); f.s.push('<text x="' + (f.X(Math.max(b.low, b.high)) + 3) + '" y="' + (y + h / 2 + 4) + '" class="cv">' + esc(fmtN(Math.max(b.low, b.high), 0)) + '</text>'); }
+    });
+    f.s.push('<line x1="' + x0 + '" x2="' + x0 + '" y1="' + f.M.t + '" y2="' + (f.M.t + f.ph) + '" stroke="#222"/>');
+    if (c.lowLabel) legend(f, [c.lowLabel, c.highLabel], W - 170, f.M.t + f.ph - 22);
+    return end(f);
+  };
+
+  // calibration plot: groups [{ pred, obs, n }]
+  R.calib = function (c, st) {
+    var ax = { lo: 0, hi: 1, ticks: [0, 0.2, 0.4, 0.6, 0.8, 1] }, f = frame(c, st, ax, ax, { xPct: true, yPct: true, xGrid: true });
+    if (st.diagonal) f.s.push('<line x1="' + f.X(0) + '" y1="' + f.Y(0) + '" x2="' + f.X(1) + '" y2="' + f.Y(1) + '" stroke="#aaa" stroke-dasharray="4 3"/>');
+    f.s.push('<polyline points="' + c.groups.map(function (g) { return f.X(g.pred) + ',' + f.Y(g.obs); }).join(' ') + '" fill="none" stroke="' + st.colors[0] + '" stroke-width="1.5"/>');
+    c.groups.forEach(function (g) { f.s.push('<circle cx="' + f.X(g.pred) + '" cy="' + f.Y(g.obs) + '" r="4.5" fill="' + st.colors[0] + '"/>'); if (st.dataLabels) f.s.push('<text x="' + (f.X(g.pred) + 6) + '" y="' + (f.Y(g.obs) - 6) + '" class="cv">n=' + g.n + '</text>'); });
+    return end(f);
+  };
+
+  // mediation path diagram
+  R.path = function (c, st) {
+    var H = 300, s = [], font = "'Segoe UI', Roboto, Arial, sans-serif", col = st.colors[0];
+    s.push('<svg class="pjs-chart" viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="' + esc(st.title || 'path') + '">');
+    s.push('<style>.ct{font:600 15px ' + font + ';fill:#1f2d33}.cl{font:12px ' + font + ';fill:#1f2d33}.cv{font:600 12px ' + font + ';fill:' + col + '}.cs{font:11px ' + font + ';fill:#55666b}</style><rect width="' + W + '" height="' + H + '" fill="#fff"/>');
+    s.push('<defs><marker id="pjsArrow" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto"><path d="M0,0 L9,3 L0,6 z" fill="#333"/></marker></defs>');
+    if (st.title) s.push('<text x="' + W / 2 + '" y="22" text-anchor="middle" class="ct">' + esc(st.title) + '</text>');
+    function box(x, y, label) { s.push('<rect x="' + (x - 75) + '" y="' + (y - 20) + '" width="150" height="40" rx="8" fill="#f1f7f6" stroke="' + col + '" stroke-width="1.5"/><text x="' + x + '" y="' + (y + 5) + '" text-anchor="middle" class="cl">' + esc(String(label).slice(0, 22)) + '</text>'); }
+    function arrow(x1, y1, x2, y2) { s.push('<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="#333" stroke-width="1.6" marker-end="url(#pjsArrow)"/>'); }
+    box(110, 220, c.x); box(W / 2, 80, c.m); box(W - 110, 220, c.y);
+    arrow(150, 200, W / 2 - 60, 100); arrow(W / 2 + 60, 100, W - 150, 200); arrow(185, 220, W - 185, 220);
+    if (st.dataLabels !== false) {
+      s.push('<text x="' + (W / 4 - 10) + '" y="140" text-anchor="middle" class="cv">a = ' + esc(c.aLabel) + '</text>');
+      s.push('<text x="' + (3 * W / 4 + 10) + '" y="140" text-anchor="middle" class="cv">b = ' + esc(c.bLabel) + '</text>');
+      s.push('<text x="' + W / 2 + '" y="242" text-anchor="middle" class="cv">c\u2032 = ' + esc(c.cpLabel) + '</text>');
+      s.push('<text x="' + W / 2 + '" y="270" text-anchor="middle" class="cs">' + esc(c.indLabel) + '</text>');
+    }
+    s.push('</svg>'); return s.join('');
+  };
+
+
+  // ------------------------------------------------------------------
+  // Thematic maps (Web Mercator, no basemap; the interactive viewer adds public basemaps)
+  //   spec: { type:'map', geo, kind:'choro'|'cat'|'bubble'|'point'|'heat'|'cluster'|'dot', fill:{fi:class}, colors, legend:{title, labels, kind},
+  //           focus:[fi], points:[[lon,lat,size,cat,label]], bubbles:[{fi,v}], heat:{bbox,nx,ny,values,max,colors}, labels:[{fi|lonlat,text}], outline, credit }
+  // ------------------------------------------------------------------
+  var MW = 760;
+  function featBox(entry, i) {
+    if (!entry.fb) entry.fb = [];
+    if (!entry.fb[i]) entry.fb[i] = P.geo.bbox([entry.features[i]]);
+    return entry.fb[i];
+  }
+  R.map = function (c, st) {
+    var G = P.geo, entry = c.geo ? G.get(c.geo) : null, outline = c.outline ? G.get(c.outline) : null;
+    var fs = Math.max(0.7, Math.min(1.6, Number(st.fontScale) || 1)), font = "'Segoe UI', Roboto, Arial, sans-serif";
+    // extent: focus features, else points, else the whole boundary
+    var b = [Infinity, Infinity, -Infinity, -Infinity];
+    function grow(x, y) { if (x < b[0]) b[0] = x; if (y < b[1]) b[1] = y; if (x > b[2]) b[2] = x; if (y > b[3]) b[3] = y; }
+    if (entry && c.focus && c.focus.length) c.focus.forEach(function (i) { var fb = featBox(entry, i); grow(fb[0], fb[1]); grow(fb[2], fb[3]); });
+    else if (c.points && c.points.length) c.points.forEach(function (p) { grow(p[0], p[1]); });
+    else if (c.heat) { grow(c.heat.bbox[0], c.heat.bbox[1]); grow(c.heat.bbox[2], c.heat.bbox[3]); }
+    else if (entry) { var eb = G.bbox(entry.features); grow(eb[0], eb[1]); grow(eb[2], eb[3]); }
+    if (!isFinite(b[0])) b = [94, -11, 141, 6];
+    if (!(entry && c.focus && c.focus.length) && (c.points || c.heat)) { var gx = (b[2] - b[0]) * 0.06 + 0.01, gy = (b[3] - b[1]) * 0.06 + 0.01; b = [b[0] - gx, b[1] - gy, b[2] + gx, b[3] + gy]; }
+    if (b[2] - b[0] < 0.02) { b[0] -= 0.05; b[2] += 0.05; }
+    if (b[3] - b[1] < 0.02) { b[1] -= 0.05; b[3] += 0.05; }
+    var m0 = G.merc([b[0], b[3]]), m1 = G.merc([b[2], b[1]]);
+    var top = 14 + (st.title ? 24 * fs : 0) + (st.subtitle ? 17 * fs : 0) + 6, pad = 14;
+    var pw = MW - 2 * pad, scale = pw / Math.max(1e-9, m1[0] - m0[0]), ph = (m1[1] - m0[1]) * scale;
+    if (ph > 470) { scale = 470 / (m1[1] - m0[1]); ph = 470; }
+    if (ph < 160) ph = 160;
+    var ox = pad + (pw - (m1[0] - m0[0]) * scale) / 2, oy = top + (ph - (m1[1] - m0[1]) * scale) / 2;
+    function px(p) { var m = G.merc(p); return [ox + (m[0] - m0[0]) * scale, oy + (m[1] - m0[1]) * scale]; }
+    var legendH = st.legend && c.legend ? (c.legend.kind === 'cat' ? 22 + Math.ceil((c.legend.labels.length) / 4) * 18 : c.legend.kind === 'size' ? 78 : 50) : 0;
+    var credit = c.credit || '';
+    var H = Math.round(top + ph + 12 + legendH + (st.caption ? 18 * fs : 0) + (credit ? 14 : 0) + 8);
+    var s = [], cid = 'pjsmap' + (++CLIP);
+    s.push('<svg class="pjs-chart pjs-map" viewBox="0 0 ' + MW + ' ' + H + '" width="' + MW + '" height="' + H + '" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="' + esc(st.title || 'map') + '">');
+    s.push('<style>.ct{font:600 ' + (15 * fs) + 'px ' + font + ';fill:#1b2a3a}.cs{font:' + (12 * fs) + 'px ' + font + ';fill:#55666b}.cl{font:' + (10.5 * fs) + 'px ' + font + ';fill:#36454f}.cc{font:italic ' + (10.5 * fs) + 'px ' + font + ';fill:#55666b}.ml{font:600 ' + (9.5 * fs) + 'px ' + font + ';fill:#1b2a3a;paint-order:stroke;stroke:#fff;stroke-width:2.6px;stroke-linejoin:round}.mc{font:600 ' + (9 * fs) + 'px ' + font + ';fill:#fff}</style>');
+    s.push('<rect width="' + MW + '" height="' + H + '" fill="#fff"/>');
+    var y = 14;
+    if (st.title) { y += 17 * fs; s.push('<text x="' + pad + '" y="' + y + '" class="ct">' + esc(st.title) + '</text>'); y += 7 * fs; }
+    if (st.subtitle) { y += 13 * fs; s.push('<text x="' + pad + '" y="' + y + '" class="cs">' + esc(st.subtitle) + '</text>'); }
+    s.push('<clipPath id="' + cid + '"><rect x="0" y="' + top + '" width="' + MW + '" height="' + ph + '"/></clipPath><g clip-path="url(#' + cid + ')">');
+    s.push('<rect x="0" y="' + top + '" width="' + MW + '" height="' + ph + '" fill="#f4f7fa"/>');
+    var lonL = G.unmerc(m0[0] - ox / scale, 0)[0], lonR = G.unmerc(m0[0] + (MW - ox) / scale, 0)[0];
+    var latT = G.unmerc(0, m0[1] - (oy - top) / scale)[1], latB = G.unmerc(0, m0[1] + (top + ph - oy) / scale)[1];
+    function visible(e, i) { var fb = featBox(e, i); return !(fb[2] < lonL || fb[0] > lonR || fb[3] < latB || fb[1] > latT); }
+    function pathOf(f) {
+      var d = [];
+      G.polys(f.geometry).forEach(function (poly) { poly.forEach(function (ring) {
+        var last = '';
+        ring.forEach(function (p, k) { var q = px(p), t = Math.round(q[0] * 10) / 10 + ',' + Math.round(q[1] * 10) / 10; if (t !== last) { d.push((k ? 'L' : 'M') + t); last = t; } });
+        d.push('Z');
+      }); });
+      return d.join('');
+    }
+    function drawLayer(e, fillFn, stroke, sw) {
+      e.features.forEach(function (f, i) {
+        if (!visible(e, i)) return;
+        var fill = fillFn(i); if (!fill && fill !== '') return;
+        s.push('<path d="' + pathOf(f) + '" fill="' + (fill || 'none') + '" stroke="' + stroke + '" stroke-width="' + sw + '" stroke-linejoin="round"/>');
+      });
+    }
+    var colors = c.colors || [];
+    if (entry && (c.kind === 'choro' || c.kind === 'cat')) {
+      drawLayer(entry, function (i) { var k = c.fill[i]; return k === undefined || k < 0 ? '#e3e7ec' : colors[k]; }, '#ffffff', entry.features.length > 100 ? 0.35 : 0.7);
+      if (c.geo === 'idn_kab') drawLayer(G.get('idn_prov'), function () { return ''; }, '#6f7d8c', 0.7);
+      if (c.hatch) Object.keys(c.hatch).forEach(function (i) { if (!visible(entry, +i)) return; s.push('<path d="' + pathOf(entry.features[+i]) + '" fill="none" stroke="#1b2a3a" stroke-width="1.4"/>'); });
+    } else if (entry) {
+      drawLayer(entry, function (i) { return c.focusSet && !c.focusSet[i] ? '#eef1f4' : '#e3e7ec'; }, '#ffffff', 0.5);
+      if (c.geo === 'idn_kab') drawLayer(G.get('idn_prov'), function () { return ''; }, '#9aa6b2', 0.6);
+    }
+    if (outline && outline !== entry) drawLayer(outline, function () { return '#e9edf1'; }, '#ffffff', 0.6);
+    if (c.heat) {
+      var hb = c.heat.bbox, hx = (hb[2] - hb[0]) / c.heat.nx, hy = (hb[3] - hb[1]) / c.heat.ny, hc = c.heat.colors;
+      for (var j = 0; j < c.heat.ny; j++) for (var i2 = 0; i2 < c.heat.nx; i2++) {
+        var v = c.heat.values[j * c.heat.nx + i2] / c.heat.max; if (!(v > 0.04)) continue;
+        var a = px([hb[0] + i2 * hx, hb[1] + (j + 1) * hy]), z = px([hb[0] + (i2 + 1) * hx, hb[1] + j * hy]);
+        var ci = Math.min(hc.length - 1, Math.floor(v * hc.length));
+        s.push('<rect x="' + a[0].toFixed(1) + '" y="' + a[1].toFixed(1) + '" width="' + (z[0] - a[0] + 0.6).toFixed(1) + '" height="' + (z[1] - a[1] + 0.6).toFixed(1) + '" fill="' + hc[ci] + '" fill-opacity="' + (0.35 + 0.55 * v).toFixed(2) + '"/>');
+      }
+    }
+    if (c.bubbles) {
+      var bmax = Math.max.apply(null, c.bubbles.map(function (q) { return Math.abs(q.v); }).concat([1e-12])), rmax = c.rmax || 24;
+      c.bubbles.slice().sort(function (p, q) { return Math.abs(q.v) - Math.abs(p.v); }).forEach(function (q) {
+        var lp = G.labelPoint(entry.features[q.fi]); if (!lp) return; var xy = px(lp), r = Math.max(1.5, rmax * Math.sqrt(Math.abs(q.v) / bmax));
+        s.push('<circle cx="' + xy[0].toFixed(1) + '" cy="' + xy[1].toFixed(1) + '" r="' + r.toFixed(1) + '" fill="' + (q.col !== undefined ? colors[q.col] : (colors[0] || '#2f5d8a')) + '" fill-opacity=".7" stroke="#fff" stroke-width="0.8"/>');
+      });
+    }
+    if (c.kind === 'cluster' && c.points) {
+      var cell = 34, cells = {};
+      c.points.forEach(function (p) { var q = px([p[0], p[1]]), k = Math.floor(q[0] / cell) + ',' + Math.floor(q[1] / cell); (cells[k] = cells[k] || { n: 0, x: 0, y: 0 }); cells[k].n++; cells[k].x += q[0]; cells[k].y += q[1]; });
+      var cmax = 1; Object.keys(cells).forEach(function (k) { if (cells[k].n > cmax) cmax = cells[k].n; });
+      Object.keys(cells).forEach(function (k) {
+        var cl = cells[k], cx = cl.x / cl.n, cy = cl.y / cl.n, r = cl.n === 1 ? 4 : 8 + 12 * Math.sqrt(cl.n / cmax);
+        var col = cl.n === 1 ? colors[0] : colors[Math.min(colors.length - 1, Math.floor(colors.length * Math.sqrt(cl.n / cmax)))] || colors[0];
+        s.push('<circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="' + r.toFixed(1) + '" fill="' + col + '" fill-opacity=".85" stroke="#fff" stroke-width="1"/>');
+        if (cl.n > 1) s.push('<text x="' + cx.toFixed(1) + '" y="' + (cy + 3).toFixed(1) + '" text-anchor="middle" class="mc">' + cl.n + '</text>');
+      });
+    } else if (c.points) {
+      var smax = Math.max.apply(null, c.points.map(function (p) { return isFinite(p[2]) ? Math.abs(p[2]) : 0; }).concat([1e-12]));
+      c.points.forEach(function (p) {
+        var q = px([p[0], p[1]]), r = isFinite(p[2]) && c.sized ? Math.max(2, 14 * Math.sqrt(Math.abs(p[2]) / smax)) : (c.kind === 'dot' ? 1.3 : 3.6);
+        var col = colors[p[3] >= 0 ? p[3] : 0] || '#2f5d8a';
+        s.push('<circle cx="' + q[0].toFixed(1) + '" cy="' + q[1].toFixed(1) + '" r="' + r.toFixed(1) + '" fill="' + col + '" fill-opacity="' + (c.kind === 'dot' ? '.8' : '.75') + '"' + (c.kind === 'dot' ? '' : ' stroke="#fff" stroke-width="0.6"') + '/>');
+      });
+    }
+    var placed = [];
+    if (st.labels && c.labels) c.labels.forEach(function (l) {
+      var lp = l.fi !== undefined ? G.labelPoint(entry.features[l.fi]) : l.at; if (!lp) return; var q = px(lp), tw = Math.min(28, String(l.text).length) * 5.6 * fs + 4, th = 12 * fs;
+      var box = [q[0] - tw / 2, q[1] - th / 2, q[0] + tw / 2, q[1] + th / 2];
+      if (placed.some(function (p) { return !(box[2] < p[0] || box[0] > p[2] || box[3] < p[1] || box[1] > p[3]); })) return;
+      placed.push(box);
+      s.push('<text x="' + q[0].toFixed(1) + '" y="' + (q[1] + 3).toFixed(1) + '" text-anchor="middle" class="ml">' + esc(String(l.text).slice(0, 28)) + '</text>');
+    });
+    s.push('</g>');
+    if (st.frame) s.push('<rect x="0.5" y="' + (top + 0.5) + '" width="' + (MW - 1) + '" height="' + (ph - 1) + '" fill="none" stroke="#9aa6b2"/>');
+    // scale bar
+    if (st.scaleBar) {
+      var midLat = (latT + latB) / 2, kmPerPx = (lonR - lonL) * 111.32 * Math.cos(midLat * Math.PI / 180) / MW;
+      var target = 110 * kmPerPx, mag = Math.pow(10, Math.floor(Math.log10(target))), nice = [1, 2, 5, 10].map(function (f) { return f * mag; }).filter(function (v) { return v <= target; }).pop() || mag;
+      var len = nice / kmPerPx, sx = MW - pad - len, sy = top + ph - 12;
+      s.push('<rect x="' + (sx - 6) + '" y="' + (sy - 16) + '" width="' + (len + 12) + '" height="24" fill="#fff" fill-opacity=".8"/>');
+      s.push('<path d="M' + sx + ' ' + (sy - 4) + 'V' + sy + 'H' + (sx + len) + 'V' + (sy - 4) + '" fill="none" stroke="#36454f" stroke-width="1.2"/>');
+      s.push('<text x="' + (sx + len / 2) + '" y="' + (sy - 6) + '" text-anchor="middle" class="cl">' + esc(fmt(nice) + ' km') + '</text>');
+    }
+    var ly = top + ph + 14;
+    if (st.legend && c.legend) {
+      var L = c.legend;
+      if (L.title) s.push('<text x="' + pad + '" y="' + (ly + 9) + '" class="cl" style="font-weight:600">' + esc(L.title) + '</text>');
+      if (L.kind === 'cat') {
+        L.labels.forEach(function (lab, k) { var cx = pad + (k % 4) * 185, cy = ly + 18 + Math.floor(k / 4) * 18; s.push('<rect x="' + cx + '" y="' + (cy - 1) + '" width="12" height="12" fill="' + (L.colors || colors)[k] + '" stroke="#9aa6b2" stroke-width=".5"/><text x="' + (cx + 17) + '" y="' + (cy + 9) + '" class="cl">' + esc(String(lab).slice(0, 30)) + '</text>'); });
+      } else if (L.kind === 'size') {
+        var vals = L.values || [], rm = c.rmax || 24, mx = L.max || 1, cxs = pad + rm;
+        vals.forEach(function (v, k) { var r = Math.max(1.5, rm * Math.sqrt(Math.abs(v) / mx)), cx = cxs + k * (2 * rm + 40); s.push('<circle cx="' + cx + '" cy="' + (ly + 22 + 2 * rm - r) + '" r="' + r + '" fill="none" stroke="#36454f"/><text x="' + (cx + rm + 4) + '" y="' + (ly + 26 + 2 * rm) + '" class="cl">' + esc(fmt(v)) + '</text>'); });
+      } else {
+        var n = L.labels.length, bw = Math.min(110, (MW - 2 * pad) / Math.max(1, n));
+        L.labels.forEach(function (lab, k) {
+          var cx = pad + k * bw;
+          s.push('<rect x="' + cx + '" y="' + (ly + 16) + '" width="' + (bw - 2) + '" height="12" fill="' + (L.colors || colors)[k] + '" stroke="#9aa6b2" stroke-width=".5"/>');
+          s.push('<text x="' + (cx + (bw - 2) / 2) + '" y="' + (ly + 41) + '" text-anchor="middle" class="cl">' + esc(lab) + '</text>');
+        });
+        if (L.noData) s.push('<rect x="' + (pad + n * bw + 12) + '" y="' + (ly + 16) + '" width="22" height="12" fill="#e3e7ec" stroke="#9aa6b2" stroke-width=".5"/><text x="' + (pad + n * bw + 38) + '" y="' + (ly + 26) + '" class="cl">' + esc(L.noData) + '</text>');
+      }
+      ly += legendH;
+    }
+    if (st.caption) { s.push('<text x="' + pad + '" y="' + (ly + 10 * fs) + '" class="cc">' + esc(st.caption) + '</text>'); ly += 18 * fs; }
+    if (credit) s.push('<text x="' + pad + '" y="' + (ly + 10) + '" class="cc" style="font-size:9px">' + esc(credit) + '</text>');
+    s.push('</svg>');
+    return s.join('');
+  };
+
+  P.charts = {
+    render: function (spec, style) {
+      try { return R[spec.type] ? R[spec.type](spec, resolveStyle(spec, style)) : ''; }
+      catch (e) { return '<div class="warn">Chart error: ' + esc(e.message) + '</div>'; }
+    },
+    resolveStyle: resolveStyle,
+    elements: function (type) { return ELEMENTS[type] || ['grid']; },
+    refAxes: function (type) { return REF_AXES[type] || []; },
+    hasYRange: function (type) { return !!Y_RANGE[type]; },
+    palettes: Object.keys(PALETTES),
+    paletteColors: function (p) { return PALETTES[p] || PALETTES.sas; },
+    defaults: DEFAULTS,
+    esc: esc
+  };
+})(PJS);
+if (typeof module !== 'undefined' && module.exports) module.exports = PJS;
+</script>

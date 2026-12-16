@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Primajana Stats</title>
+  <?!= include('Styles'); ?>
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <linearGradient id="pjsg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2f6fae"/><stop offset="1" stop-color="#163f6b"/></linearGradient>
+    </defs>
+  </svg>
+  <template id="logoSvg"><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><circle cx="32" cy="32" r="30.5" fill="url(#pjsg)"/><rect x="15" y="34" width="6" height="12" rx="1.5" fill="#fff" fill-opacity=".35"/><rect x="29" y="27" width="6" height="19" rx="1.5" fill="#fff" fill-opacity=".35"/><rect x="43" y="20" width="6" height="26" rx="1.5" fill="#fff" fill-opacity=".35"/><path d="M9 33H19L23 25L28 41L34 16L39 36L42 30H55" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></template>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo" id="topLogo"></span>
+      <span class="brand-name">Primajana Stats</span>
+    </div>
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-tab="data" role="tab" data-i18n="tab.data">Data</button>
+      <button class="tab" data-tab="analyses" role="tab" data-i18n="tab.analyses">Analisis</button>
+    </nav>
+    <div class="spacer"></div>
+    <span class="ds-name" id="dsName"></span>
+    <button class="nav-btn" id="navBtn" type="button" data-i18n-title="nav.tip">
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.5 8.5l-2 5-5 2 2-5z" fill="currentColor"/></svg>
+      <span data-i18n="nav.btn">Navigator</span>
+    </button>
+    <button class="top-btn" id="citeBtn" type="button" data-i18n-title="cite.tip">
+      <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M10 7H5v6h4c0 2-1 3-3 4M20 7h-5v6h4c0 2-1 3-3 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span data-i18n="cite.btn">Kutip</span>
+    </button>
+    <button class="top-btn" id="shareBtn" type="button" data-i18n-title="share.tip">
+      <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><circle cx="18" cy="5" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="6" cy="12" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="18" cy="19" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4" stroke="currentColor" stroke-width="2"/></svg>
+      <span data-i18n="share.btn">Bagikan</span>
+    </button>
+    <select id="langSelect" class="lang" aria-label="Language / Bahasa" data-i18n-title="tip.lang">
+      <option value="id">Indonesia</option>
+      <option value="en">English</option>
+    </select>
+    <span class="user" id="userEmail"></span>
+    <div class="account" id="accountArea"></div>
+    <button class="icon-btn light" id="aboutBtn" type="button" data-i18n-title="about.tip">
+      <svg viewBox="0 0 24 24" width="20" height="20"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 11v6M12 7.5v.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <button class="icon-btn light" id="helpBtn" data-i18n-title="tour.start">
+      <svg viewBox="0 0 24 24" width="20" height="20"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5V14M12 17.2v.1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+    </button>
+    <button class="icon-btn light" id="settingsBtn" data-i18n-title="set.title">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 15a3 3 0 100-6 3 3 0 000 6zm7.4-3a7.4 7.4 0 00-.1-1.2l2-1.6-2-3.4-2.4 1a7.6 7.6 0 00-2-1.2L14.5 3h-5l-.4 2.6a7.6 7.6 0 00-2 1.2l-2.4-1-2 3.4 2 1.6a7.4 7.4 0 000 2.4l-2 1.6 2 3.4 2.4-1a7.6 7.6 0 002 1.2l.4 2.6h5l.4-2.6a7.6 7.6 0 002-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+    </button>
+    <button class="icon-btn light more-btn" id="moreBtn" type="button" data-i18n-title="more.tip" aria-label="Menu">
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="5" r="1.8" fill="currentColor"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><circle cx="12" cy="19" r="1.8" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="ribbon" id="ribbon" role="toolbar"></div>
+  <div class="pane-switch" id="paneSwitch" role="tablist">
+    <button type="button" data-pane="left" class="on" role="tab"><span data-i18n="pane.left">Data dan pengaturan</span></button>
+    <button type="button" data-pane="right" role="tab"><span data-i18n="pane.right">Hasil</span><span class="count" id="paneCount"></span></button>
+  </div>
+
+  <main class="main" id="main">
+    <section class="left" aria-label="Data">
+      <div id="dataLimit" class="limit-host noprint" hidden></div>
+      <div id="dataView"></div>
+      <div id="optionsView" hidden></div>
+    </section>
+    <div class="splitter noprint" id="splitter" role="separator" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" tabindex="0" data-i18n-title="split.tip">
+      <button type="button" class="split-btn" id="splitLeftBtn" tabindex="-1"><svg viewBox="0 0 12 12"><path d="M7.5 2.5L4 6l3.5 3.5"/></svg></button>
+      <span class="split-grip"></span>
+      <button type="button" class="split-btn" id="splitRightBtn" tabindex="-1"><svg viewBox="0 0 12 12"><path d="M4.5 2.5L8 6l-3.5 3.5"/></svg></button>
+    </div>
+    <section class="right" aria-label="Results">
+      <div class="results-tools noprint" id="resultsTools" hidden>
+        <div class="order-switch" id="orderSwitch"></div>
+        <button class="btn small strong" id="docxBtn" data-i18n-title="tip.docx"><span class="ico"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3" fill="#2b579a"/><path d="M7 8l1.6 8L12 9l3.4 7L17 8" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/></svg></span><span data-i18n="btn.docx">Unduh Word</span></button>
+        <button class="btn small strong" id="printBtn" data-i18n-title="tip.pdf"><span class="ico"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3" fill="#c62828"/><text x="12" y="15.5" font-size="7" font-family="Arial" font-weight="700" text-anchor="middle" fill="#fff">PDF</text></svg></span><span data-i18n="btn.print">Unduh PDF</span></button>
+        <button class="btn small strong" id="rBtn" data-i18n-title="rx.tip"><span class="ico"><svg viewBox="0 0 24 24"><ellipse cx="11" cy="10.5" rx="9" ry="6.5" fill="#9aa3ad"/><ellipse cx="11.5" cy="10.5" rx="6" ry="4" fill="#fff"/><path d="M9 7.5h5.2c1.6 0 2.6.9 2.6 2.2 0 1-.6 1.7-1.6 2l2.3 4.8h-2.7l-2-4.4h-1.3v4.4H9z" fill="#2266b8"/><path d="M11.5 9.3v1.9h2.3c.6 0 1-.4 1-.95s-.4-.95-1-.95z" fill="#fff"/></svg></span><span data-i18n="rx.btn">Migrasi ke RStudio</span></button>
+        <button class="btn small" id="htmlBtn" data-i18n-title="tip.html"><span data-i18n="btn.exportHtml">Unduh HTML</span></button>
+        <button class="btn small" id="copyAllBtn" data-i18n-title="tip.copyAll"><span data-i18n="btn.copyAll">Salin semua</span></button>
+        <button class="btn small danger-text" id="clearBtn" data-i18n-title="tip.clearAll"><span data-i18n="btn.clearAll">Hapus semua</span></button>
+      </div>
+      <div id="resultsLimit" class="limit-host noprint" hidden></div>
+      <div id="resultsList" class="results-list"></div>
+    </section>
+  </main>
+
+  <div id="navRoot" class="nav-root"></div>
+  <div id="modalRoot"></div>
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+  <div id="busy" class="busy" hidden>
+    <div class="busy-box">
+      <div class="spinner"></div>
+      <div id="busyMsg"></div>
+      <div class="progress"><div id="busyBar"></div></div>
+    </div>
+  </div>
+
+  <script>document.getElementById('topLogo').innerHTML = document.getElementById('logoSvg').innerHTML;</script>
+  <?!= include('StatsCore'); ?>
+  <?!= include('StatsAdv'); ?>
+  <?!= include('Analyses'); ?>
+  <?!= include('Analyses2'); ?>
+  <?!= include('I18n'); ?>
+  <?!= include('I18n2'); ?>
+  <?!= include('I18n3'); ?>
+  <?!= include('I18n4'); ?>
+  <?!= include('About'); ?>
+  <?!= include('Account'); ?>
+  <?!= include('Validation'); ?>
+  <?!= include('GeoIdn'); ?>
+  <?!= include('Geo'); ?>
+  <?!= include('Analyses3'); ?>
+  <?!= include('Guide'); ?>
+  <?!= include('Samples'); ?>
+  <?!= include('Charts'); ?>
+  <?!= include('Import'); ?>
+  <?!= include('Docx'); ?>
+  <?!= include('RExport'); ?>
+  <?!= include('Api'); ?>
+  <?!= include('App'); ?>
+</body>
+</html>

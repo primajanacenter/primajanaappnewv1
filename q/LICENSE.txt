@@ -1,0 +1,102 @@
+PRIMAJANA Q FREEWARE LICENSE, VERSION 1.0
+Lisensi Freeware Primajana Q, Versi 1.0
+
+Copyright (c) 2026 Ngakan Putu Anom Harjana, Udayana University (Universitas Udayana), Indonesia.
+All rights reserved. Seluruh hak dilindungi.
+
+Developer / Pengembang: Ngakan Putu Anom Harjana, lecturer and researcher, Udayana University
+  (dosen dan peneliti, Universitas Udayana).
+Hosting and management / Hosting dan pengelolaan: PT Primajana Bagia Mesari, in collaboration
+  with the developer (bekerja sama dengan pengembang).
+DOI: to be assigned on Zenodo (diisi setelah rilis Zenodo; lihat CITATION.cff)
+
+Primajana Q ("the Software") is proprietary freeware. It is licensed, not sold.
+By using the Software you agree to the terms below. The English text prevails; the
+Indonesian summary at the end is provided for convenience.
+
+1. GRANT OF LICENCE
+   The copyright holder grants you a free, non-exclusive, worldwide, non-transferable
+   licence to access and use the Software, for any number of users, for research,
+   teaching, learning, health services, public administration and commercial work,
+   as an individual or on behalf of an organisation.
+
+2. RESTRICTIONS
+   You may not, and may not permit others to:
+   a. sell, rent, lease, sublicense or otherwise charge for the Software;
+   b. copy the Software for redistribution, mirror or host it under another name or
+      address, or bundle it with other products, without written permission;
+   c. modify, adapt, translate, decompile, disassemble or reverse-engineer the
+      Software, or create derivative works from it, except to the extent permitted by
+      applicable law;
+   d. remove, alter or obscure the name "Primajana Q", its logo, version
+      information, copyright notices, citation notices or licence notices;
+   e. claim authorship of the Software or represent it as your own product.
+   Sharing links to the official address (https://primajana.com/q/) is permitted
+   and encouraged.
+
+3. YOUR DATA AND YOUR RESULTS
+   a. Data you analyse remain yours. The Software processes data in your browser and
+      stores it either in your browser or in your own Google account. Research data are
+      not transmitted to servers controlled by the copyright holder. Anonymous usage
+      counts (visits, shares, citations) may be collected as described in privacy.html.
+   b. Codebooks, tables, charts, maps, interpretations and reports generated with the Software
+      ("Results") belong to you and may be published, printed and shared without
+      further permission. When Results are used in theses, reports, presentations or
+      publications, you are requested to cite the Software as shown in CITATION.cff or
+      in the application's "Cite" menu.
+
+4. VALIDATION AND RESPONSIBILITY
+   The quantitative procedures of the Software (inter-coder agreement, clustering,
+   correlation) are tested automatically against established reference implementations
+   (scikit-learn, the krippendorff package, SciPy and NumPy) and against R; the
+   validation report is published in docs/VALIDASI.md. Automatic interpretations,
+   automatic coding (themes, sentiment, patterns) and AI suggestions are aids that
+   must be reviewed by the user. The user remains responsible for study design, choice
+   of methods, data quality, interpretation, and for any data sent to third-party AI
+   services with the user's own API key.
+
+5. DISCLAIMER OF WARRANTY
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
+   INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+   PARTICULAR PURPOSE AND NON-INFRINGEMENT.
+
+6. LIMITATION OF LIABILITY
+   IN NO EVENT SHALL THE COPYRIGHT HOLDER, UDAYANA UNIVERSITY OR PT PRIMAJANA BAGIA MESARI
+   BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+   TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR ITS USE.
+
+7. THIRD-PARTY COMPONENTS
+   Third-party components and data are licensed under their own terms, listed in
+   NOTICE.txt. Nothing in this licence restricts rights granted by those terms.
+
+8. TERMINATION
+   This licence ends automatically if you breach its terms. Sections 3 to 6 survive
+   termination. Results created before termination remain yours.
+
+9. GOVERNING LAW
+   This licence is governed by the laws of the Republic of Indonesia, including Law
+   No. 28 of 2014 on Copyright (Undang-Undang Nomor 28 Tahun 2014 tentang Hak Cipta).
+
+10. CONTACT
+   Permission requests (redistribution, institutional hosting, integration):
+   contact the copyright holder or PT Primajana Bagia Mesari through https://primajana.com.
+
+------------------------------------------------------------------------------------
+RINGKASAN BAHASA INDONESIA
+
+Primajana Q adalah perangkat lunak gratis (freeware) dengan kode tertutup, dikembangkan oleh
+Ngakan Putu Anom Harjana (dosen dan peneliti Universitas Udayana) yang bekerja sama dengan
+PT Primajana Bagia Mesari dalam penyediaan hosting dan pengelolaan aplikasi.
+- Boleh: memakai gratis tanpa batas jumlah pengguna untuk penelitian, pendidikan,
+  pelayanan kesehatan, pemerintahan, dan pekerjaan komersial; membagikan tautan resmi.
+- Tidak boleh: menjual, menyewakan, mendistribusikan ulang, meng-hosting ulang dengan
+  nama lain, mengubah, merekayasa balik, membuat produk turunan, menghapus nama atau
+  pemberitahuan hak cipta, atau mengaku sebagai pembuatnya.
+- Data penelitian tetap milik pengguna dan tidak dikirim ke server pengembang. Hasil
+  analisis boleh dipublikasikan dengan mengutip Primajana Q.
+- Perhitungan kuantitatif divalidasi terhadap perangkat lunak rujukan (lihat docs/VALIDASI.md).
+  Coding otomatis dan saran AI adalah alat bantu yang wajib ditinjau; pengguna bertanggung
+  jawab atas desain, metode, mutu data, penafsiran, dan data yang dikirim ke layanan AI
+  pihak ketiga dengan kunci API miliknya sendiri.
+- Disediakan apa adanya, tanpa jaminan. Tunduk pada hukum Republik Indonesia
+  (UU No. 28 Tahun 2014 tentang Hak Cipta).

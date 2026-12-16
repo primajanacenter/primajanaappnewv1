@@ -1,0 +1,376 @@
+<script>
+/*
+ * Primajana Stats: maps and spatial analysis (choropleth, proportional symbols, points, heat, clusters,
+ * dot density, Moran's I with LISA, Getis-Ord Gi* hot spots). Uses PJS.geo (Geo.html).
+ */
+var PJS = (typeof PJS !== 'undefined') ? PJS : {};
+(function (P) {
+  'use strict';
+  var H = P.ahelp, F = P.fmt, G = P.geo;
+  var fVar = H.fVar, fVars = H.fVars, fCheck = H.fCheck, fNum = H.fNum, fSelect = H.fSelect, withIf = H.withIf, need = H.need, col = H.col, Interp = H.Interp;
+  var n2 = H.n2, n3 = H.n3, pTxt = H.pTxt, apaP = H.apaP, complete = H.complete, numsAt = H.numsAt, strsAt = H.strsAt, toNum = H.toNum, levelsOf = H.levelsOf;
+  var AN = P.analyses;
+
+  function fGeo(def, allowNone, label) { return { key: allowNone ? 'outline' : 'geo', type: 'geo', def: def, label: label || (allowNone ? 'opt.outline' : 'opt.boundary'), allowNone: !!allowNone }; }
+  var MEASURES = [['count', 'lbl.m.count'], ['sum', 'lbl.m.sum'], ['mean', 'lbl.m.mean'], ['rate', 'lbl.m.rate']];
+  var PER = [['100', 'per 100'], ['1000', 'per 1.000'], ['10000', 'per 10.000'], ['100000', 'per 100.000']];
+  var SCHEME_OPTS = ['Blues', 'Greens', 'Reds', 'Oranges', 'Purples', 'YlOrRd', 'YlGnBu', 'RdPu', 'Greys', 'RdBu', 'RdYlGn', 'BrBG', 'PiYG', 'Spectral'].map(function (s) { return [s, 'lbl.sch.' + s]; });
+  function measureFields() {
+    return [fSelect('measure', MEASURES, 'sum', 'opt.measure'),
+      withIf(fVar('value', 'continuous', true, 'opt.mapValue'), { field: 'measure', in: ['sum', 'mean', 'rate'] }),
+      withIf(fVar('denom', 'continuous', true, 'opt.mapDenom'), { field: 'measure', eq: 'rate' }),
+      withIf(fSelect('per', PER, '100000', 'opt.ratePer'), { field: 'measure', eq: 'rate' })];
+  }
+  function newRes(t, key) { return { title: t(key), tables: [], charts: [], warnings: [] }; }
+  function credit(t, id) { return id === 'idn_prov' || id === 'idn_kab' ? t('map.credit.idn') : ''; }
+  function geoName(t, entry) { return entry.builtin ? t('geo.' + entry.id) : entry.name; }
+
+  // aggregate dataset rows to the features of a boundary
+  function regionData(ds, o, t) {
+    var entry = G.get(o.geo); need(entry, 'err.geoMissing');
+    var specs = [{ name: o.region }];
+    if (o.measure !== 'count') specs.push({ name: o.value, num: true });
+    if (o.measure === 'rate') specs.push({ name: o.denom, num: true });
+    var rows = complete(ds, specs); need(rows.length > 0, 'err.tooFew');
+    var names = strsAt(ds, o.region, rows), v = o.measure !== 'count' ? numsAt(ds, o.value, rows) : null, d = o.measure === 'rate' ? numsAt(ds, o.denom, rows) : null;
+    var agg = {}, unmatched = {}, ambiguous = {}, cache = {};
+    names.forEach(function (nm, i) {
+      var fi = cache[nm] !== undefined ? cache[nm] : (cache[nm] = G.match(entry, nm));
+      if (fi === -2) { ambiguous[nm] = 1; return; }
+      if (fi < 0) { unmatched[nm] = 1; return; }
+      var a = agg[fi] || (agg[fi] = { n: 0, s: 0, d: 0 });
+      a.n++; if (v) a.s += v[i]; if (d) a.d += d[i];
+    });
+    var per = +o.per || 100000, fis = Object.keys(agg).map(Number), vals = {};
+    fis.forEach(function (fi) {
+      var a = agg[fi];
+      vals[fi] = o.measure === 'count' ? a.n : o.measure === 'sum' ? a.s : o.measure === 'mean' ? a.s / a.n : (a.d > 0 ? a.s / a.d * per : NaN);
+    });
+    fis = fis.filter(function (fi) { return isFinite(vals[fi]); });
+    need(fis.length > 0, 'err.geoNoMatch', { name: o.region });
+    var res = { entry: entry, fis: fis, vals: vals, agg: agg, unmatched: Object.keys(unmatched), ambiguous: Object.keys(ambiguous) };
+    res.what = o.measure === 'count' ? t('lbl.m.countOf') : t('lbl.m.' + o.measure) + ' ' + o.value + (o.measure === 'rate' ? ' / ' + o.denom + ' ' + F.num(per, 0).replace(/[.,]0+$/, '') : '');
+    return res;
+  }
+  function matchWarnings(res, rd, t) {
+    if (rd.unmatched.length) res.warnings.push(t('warn.geoUnmatched', { n: rd.unmatched.length, list: rd.unmatched.slice(0, 12).join(', ') + (rd.unmatched.length > 12 ? ', ...' : '') }));
+    if (rd.ambiguous.length) res.warnings.push(t('warn.geoAmbiguous', { list: rd.ambiguous.slice(0, 8).join(', ') }));
+  }
+  function fmtV(x) { return Math.abs(x) >= 1000 ? F.money(x) : F.num(x, Math.abs(x) >= 100 ? 1 : Math.abs(x) >= 1 ? 2 : 3); }
+  function rangeLabels(br) { var out = []; for (var i = 1; i < br.length; i++) out.push(fmtV(br[i - 1]) + '–' + fmtV(br[i])); return out; }
+  function summary(vals, fis) {
+    var x = fis.map(function (fi) { return vals[fi]; }), s = P.stats.describe(x);
+    return { n: x.length, min: s.min, max: s.max, mean: s.mean, median: s.median, sd: s.sd, cv: s.mean ? s.sd / Math.abs(s.mean) : NaN };
+  }
+  function ranked(rd) { return rd.fis.slice().sort(function (a, b) { return rd.vals[b] - rd.vals[a]; }); }
+  function labelsFor(rd, mode) {
+    if (mode === 'none') return [];
+    var r = ranked(rd), pick = mode === 'all' ? r : r.slice(0, 5).concat(r.slice(-3));
+    if (mode !== 'all' && rd.fis.length <= 12) pick = r;
+    var seen = {};
+    return pick.filter(function (fi) { if (seen[fi]) return false; seen[fi] = 1; return true; }).map(function (fi) { return { fi: fi, text: G.label(rd.entry, fi) }; });
+  }
+  function regionTable(t, rd, title, extraCols, extraRow) {
+    return { title: title, cols: [col('r', t('col.region'), 'txt'), col('n', t('col.nRows'), 'int'), col('v', t('col.mapValue'))].concat(extraCols || []),
+      rows: ranked(rd).map(function (fi) { var row = { r: G.label(rd.entry, fi), n: rd.agg[fi].n, v: rd.vals[fi] }; if (extraRow) extraRow(row, fi); return row; }) };
+  }
+  function describeInterp(ip, t, rd, o, s) {
+    var r = ranked(rd), top = r.slice(0, 3).map(function (fi) { return G.label(rd.entry, fi) + ' (' + fmtV(rd.vals[fi]) + ')'; }).join(', ');
+    var low = r.slice(-3).reverse().map(function (fi) { return G.label(rd.entry, fi) + ' (' + fmtV(rd.vals[fi]) + ')'; }).join(', ');
+    ip.text('ip.map.desc', { what: rd.what, k: s.n, total: rd.entry.features.length, geo: geoName(t, rd.entry), top: top, low: low, mean: fmtV(s.mean), med: fmtV(s.median) });
+    var ratio = s.min > 0 ? s.max / s.min : NaN;
+    ip.text(s.cv < 0.25 ? 'ip.map.cv.low' : s.cv < 0.6 ? 'ip.map.cv.mid' : 'ip.map.cv.high', { cv: F.pct(s.cv), ratio: isFinite(ratio) ? n2(ratio) : '-' });
+    if (rd.unmatched.length) ip.note('ip.map.unmatched', { n: rd.unmatched.length });
+  }
+
+  // 1. Choropleth -------------------------------------------------------
+  AN.push({
+    id: 'mapChoro', cat: 'map', title: 'an.mapChoro',
+    fields: [fGeo('idn_prov'), fVar('region', 'any', true, 'opt.regionVar')].concat(measureFields(), [
+      fSelect('method', [['quantile', 'lbl.cls.quantile'], ['jenks', 'lbl.cls.jenks'], ['equal', 'lbl.cls.equal'], ['manual', 'lbl.cls.manual']], 'quantile', 'opt.classMethod'),
+      fNum('classes', 5, 'opt.classes'),
+      withIf({ key: 'breaks', type: 'text', def: '', label: 'opt.breaks', rows: 1 }, { field: 'method', eq: 'manual' }),
+      fSelect('scheme', SCHEME_OPTS, 'Blues', 'opt.scheme'), fCheck('reverse', false, 'opt.reverseScheme'),
+      fSelect('labelMode', [['top', 'lbl.lab.top'], ['all', 'lbl.lab.all'], ['none', 'lbl.lab.none']], 'top', 'opt.mapLabels'), fCheck('rtable', true, 'opt.regionTable')]),
+    run: function (ds, o, t) {
+      var rd = regionData(ds, o, t), res = newRes(t, 'an.mapChoro'), ip = Interp(t), s = summary(rd.vals, rd.fis);
+      var manual = String(o.breaks || '').split(/[;\s]+/).map(toNum).filter(function (x) { return isFinite(x); });
+      need(o.method !== 'manual' || manual.length, 'err.breaks');
+      var br = G.classify(rd.fis.map(function (fi) { return rd.vals[fi]; }), o.method, toNum(o.classes), manual);
+      var k = br.length - 1, colors = G.schemeColors(o.scheme, k, o.reverse), fill = {};
+      rd.fis.forEach(function (fi) { fill[fi] = G.classOf(rd.vals[fi], br); });
+      matchWarnings(res, rd, t);
+      res.tables.push({ title: t('tbl.mapSummary'), cols: [col('m', t('col.measure'), 'txt'), col('v', t('col.value'), 'txt')],
+        rows: [{ m: t('lbl.mapWhat'), v: rd.what }, { m: t('lbl.boundary'), v: geoName(t, rd.entry) }, { m: t('lbl.regionsWithData'), v: s.n + ' / ' + rd.entry.features.length },
+          { m: t('col.min'), v: fmtV(s.min) }, { m: t('col.median'), v: fmtV(s.median) }, { m: t('col.mean'), v: fmtV(s.mean) }, { m: t('col.max'), v: fmtV(s.max) }, { m: t('lbl.cv'), v: F.pct(s.cv) },
+          { m: t('lbl.classMethod'), v: t('lbl.cls.' + o.method) + ' (' + k + ')' }] });
+      if (o.rtable) res.tables.push(regionTable(t, rd, t('tbl.regionValues'), [col('c', t('col.class'), 'txt')], function (row, fi) { row.c = rangeLabels(br)[fill[fi]]; }));
+      res.charts.push({ type: 'map', kind: 'choro', geo: o.geo, title: rd.what, fill: fill, colors: colors, values: rd.vals, focus: rd.entry.builtin && o.geo === 'idn_prov' ? null : rd.fis,
+        legend: { kind: 'class', title: rd.what, labels: rangeLabels(br), noData: rd.fis.length < rd.entry.features.length ? t('lbl.noData') : '' }, labels: labelsFor(rd, o.labelMode), credit: credit(t, o.geo), valueLabel: rd.what });
+      describeInterp(ip, t, rd, o, s);
+      ip.note('ip.map.method.' + o.method);
+      ip.note('ip.map.next');
+      res.interp = ip.done();
+      return res;
+    }
+  });
+
+  // 2. Proportional symbols --------------------------------------------
+  AN.push({
+    id: 'mapBubble', cat: 'map', title: 'an.mapBubble',
+    fields: [fGeo('idn_prov'), fVar('region', 'any', true, 'opt.regionVar')].concat(measureFields(), [fSelect('labelMode', [['top', 'lbl.lab.top'], ['all', 'lbl.lab.all'], ['none', 'lbl.lab.none']], 'top', 'opt.mapLabels'), fCheck('rtable', true, 'opt.regionTable')]),
+    run: function (ds, o, t) {
+      var rd = regionData(ds, o, t), res = newRes(t, 'an.mapBubble'), ip = Interp(t), s = summary(rd.vals, rd.fis);
+      matchWarnings(res, rd, t);
+      var mx = Math.max.apply(null, rd.fis.map(function (fi) { return Math.abs(rd.vals[fi]); }));
+      var nice = [mx, mx / 2, mx / 8].map(function (v) { var m = Math.pow(10, Math.floor(Math.log10(Math.max(v, 1e-12)))); return Math.round(v / m) * m; });
+      if (o.rtable) res.tables.push(regionTable(t, rd, t('tbl.regionValues')));
+      res.charts.push({ type: 'map', kind: 'bubble', geo: o.geo, title: rd.what, bubbles: rd.fis.map(function (fi) { return { fi: fi, v: rd.vals[fi] }; }), colors: ['#2f5d8a'], values: rd.vals,
+        focus: o.geo === 'idn_prov' ? null : rd.fis, legend: { kind: 'size', title: rd.what, values: nice, max: mx }, labels: labelsFor(rd, o.labelMode), credit: credit(t, o.geo), valueLabel: rd.what });
+      describeInterp(ip, t, rd, o, s);
+      ip.note('ip.map.bubbleNote');
+      res.interp = ip.done();
+      return res;
+    }
+  });
+
+  // point helpers --------------------------------------------------------
+  function pointRows(ds, o, extra) {
+    var specs = [{ name: o.lat, num: true }, { name: o.lon, num: true }].concat(extra || []);
+    var rows = complete(ds, specs), lat = numsAt(ds, o.lat, rows), lon = numsAt(ds, o.lon, rows);
+    need(rows.length > 0, 'err.tooFew');
+    var bad = lat.filter(function (v) { return Math.abs(v) > 90; }).length + lon.filter(function (v) { return Math.abs(v) > 180; }).length;
+    if (bad) {
+      var swapOk = lon.every(function (v) { return Math.abs(v) <= 90; }) && lat.every(function (v) { return Math.abs(v) <= 180; });
+      need(false, swapOk ? 'err.latlonSwap' : 'err.latlonRange');
+    }
+    return { rows: rows, lat: lat, lon: lon };
+  }
+  function pointExtentInterp(ip, t, pr, regionNote) {
+    var la = pr.lat.slice().sort(function (a, b) { return a - b; }), lo = pr.lon.slice().sort(function (a, b) { return a - b; });
+    ip.text('ip.map.points', { n: pr.rows.length, lat0: n3(la[0]), lat1: n3(la[la.length - 1]), lon0: n3(lo[0]), lon1: n3(lo[lo.length - 1]) });
+    if (regionNote) ip.text('ip.map.pointsRegion', regionNote);
+  }
+  function countInRegions(pts, entry) {
+    if (!entry) return null;
+    var cnt = {}, boxes = entry.features.map(function (f) { return G.bbox([f]); });
+    pts.forEach(function (p) {
+      for (var i = 0; i < entry.features.length; i++) {
+        var b = boxes[i]; if (p[0] < b[0] || p[0] > b[2] || p[1] < b[1] || p[1] > b[3]) continue;
+        if (G.inFeature(p, entry.features[i])) { cnt[i] = (cnt[i] || 0) + 1; break; }
+      }
+    });
+    return cnt;
+  }
+  function topRegions(cnt, entry, k) { return Object.keys(cnt).map(Number).sort(function (a, b) { return cnt[b] - cnt[a]; }).slice(0, k).map(function (i) { return G.label(entry, i) + ' (' + cnt[i] + ')'; }).join(', '); }
+
+  // 3. Point / locator map ------------------------------------------------
+  AN.push({
+    id: 'mapPoint', cat: 'map', title: 'an.mapPoint',
+    fields: [fVar('lat', 'continuous', true, 'opt.lat'), fVar('lon', 'continuous', true, 'opt.lon'), fVar('color', 'factor', false, 'opt.colorBy'), fVar('size', 'continuous', false, 'opt.sizeBy'),
+      fVar('label', 'any', false, 'opt.pointLabel'), fGeo('idn_kab', true), fCheck('rtable', true, 'opt.regionTable')],
+    run: function (ds, o, t) {
+      var pr = pointRows(ds, o), res = newRes(t, 'an.mapPoint'), ip = Interp(t);
+      var cats = o.color ? strsAt(ds, o.color, pr.rows) : null, lv = o.color ? levelsOf(ds, o.color).filter(function (l) { return cats.indexOf(l) >= 0; }) : [];
+      var sz = o.size ? pr.rows.map(function (r, i) { return numsAt(ds, o.size, [r])[0]; }) : null, lb = o.label ? strsAt(ds, o.label, pr.rows) : null;
+      var pts = pr.rows.map(function (_, i) { return [pr.lon[i], pr.lat[i], sz ? sz[i] : NaN, cats ? lv.indexOf(cats[i]) : 0, lb ? lb[i] : '']; });
+      var colors = lv.length ? lv.map(function (_, i) { return G.categorical[i % G.categorical.length]; }) : ['#2f5d8a'];
+      var entry = o.outline ? G.get(o.outline) : null, cnt = countInRegions(pts, entry);
+      if (lv.length) res.tables.push({ title: t('tbl.pointCats'), cols: [col('c', o.color, 'txt'), col('n', t('col.n'), 'int'), col('p', '%', 'pct')],
+        rows: lv.map(function (l, i) { var n = pts.filter(function (p) { return p[3] === i; }).length; return { c: l, n: n, p: n / pts.length }; }) });
+      if (o.rtable && cnt) res.tables.push({ title: t('tbl.pointsPerRegion'), cols: [col('r', t('col.region'), 'txt'), col('n', t('col.nPoints'), 'int'), col('p', '%', 'pct')],
+        rows: Object.keys(cnt).map(Number).sort(function (a, b) { return cnt[b] - cnt[a]; }).map(function (i) { return { r: G.label(entry, i), n: cnt[i], p: cnt[i] / pts.length }; }) });
+      res.charts.push({ type: 'map', kind: 'point', geo: o.outline || null, focusSet: null, points: pts, sized: !!sz, colors: colors, title: t('an.mapPoint'),
+        legend: lv.length ? { kind: 'cat', title: o.color, labels: lv, colors: colors } : null, labels: lb && pts.length <= 40 ? pts.map(function (p) { return { at: [p[0], p[1]], text: p[4] }; }) : null, credit: credit(t, o.outline) });
+      pointExtentInterp(ip, t, pr, cnt && Object.keys(cnt).length ? { top: topRegions(cnt, entry, 3), k: Object.keys(cnt).length, out: pts.length - Object.keys(cnt).reduce(function (a, k) { return a + cnt[k]; }, 0) } : null);
+      if (lv.length) ip.text('ip.map.pointCats', { v: o.color, list: lv.map(function (l, i) { return l + ' ' + pts.filter(function (p) { return p[3] === i; }).length; }).join(', ') });
+      ip.note('ip.map.privacy');
+      res.interp = ip.done();
+      return res;
+    }
+  });
+
+  // 4. Heat map (kernel density) -----------------------------------------
+  AN.push({
+    id: 'mapHeat', cat: 'map', title: 'an.mapHeat',
+    fields: [fVar('lat', 'continuous', true, 'opt.lat'), fVar('lon', 'continuous', true, 'opt.lon'), fVar('weight', 'continuous', false, 'opt.weightVar'), fNum('radius', '', 'opt.kdeRadius'),
+      fSelect('scheme', SCHEME_OPTS, 'YlOrRd', 'opt.scheme'), fGeo('idn_kab', true)],
+    run: function (ds, o, t) {
+      var pr = pointRows(ds, o, o.weight ? [{ name: o.weight, num: true }] : []), res = newRes(t, 'an.mapHeat'), ip = Interp(t);
+      need(pr.rows.length >= 3, 'err.tooFew');
+      var w = o.weight ? numsAt(ds, o.weight, pr.rows) : null, pts = pr.rows.map(function (_, i) { return [pr.lon[i], pr.lat[i], w ? w[i] : 1]; });
+      var rad = toNum(o.radius), k = G.kde(pts, { radius: rad > 0 ? rad : 0, nx: 130 });
+      var colors = G.schemeColors(o.scheme, 7);
+      // location of the highest density cell
+      var mi = 0; k.values.forEach(function (v, i) { if (v > k.values[mi]) mi = i; });
+      var cx = k.bbox[0] + ((mi % k.nx) + 0.5) * (k.bbox[2] - k.bbox[0]) / k.nx, cy = k.bbox[1] + (Math.floor(mi / k.nx) + 0.5) * (k.bbox[3] - k.bbox[1]) / k.ny;
+      var entry = o.outline ? G.get(o.outline) : null, where = '';
+      if (entry) { for (var i = 0; i < entry.features.length; i++) if (G.inFeature([cx, cy], entry.features[i])) { where = G.label(entry, i); break; } }
+      res.tables.push({ title: t('tbl.kde'), cols: [col('m', t('col.measure'), 'txt'), col('v', t('col.value'), 'txt')],
+        rows: [{ m: t('lbl.nPoints'), v: String(pr.rows.length) }, { m: t('lbl.kdeRadius'), v: F.num(k.radius, 1) + ' km' }, { m: t('lbl.kdePeak'), v: n3(cy) + ', ' + n3(cx) + (where ? ' (' + where + ')' : '') },
+          { m: t('lbl.kdeMax'), v: F.num(k.max, 3) + ' / km²' }] });
+      res.charts.push({ type: 'map', kind: 'heat', geo: o.outline || null, heat: { bbox: k.bbox, nx: k.nx, ny: k.ny, values: k.values.map(function (v) { return Math.round(v * 1e6) / 1e6; }), max: k.max, colors: colors },
+        colors: colors, title: t('an.mapHeat'), legend: { kind: 'class', title: t('lbl.density'), labels: [t('lbl.low'), '', '', '', '', '', t('lbl.high')], colors: colors }, credit: credit(t, o.outline), focusPts: pts.length });
+      pointExtentInterp(ip, t, pr, null);
+      ip.text('ip.map.heat', { r: F.num(k.radius, 1), lat: n3(cy), lon: n3(cx), where: where ? t('ip.map.inRegion', { r: where }) : '' });
+      ip.note('ip.map.heatNote');
+      res.interp = ip.done();
+      return res;
+    }
+  });
+
+  // 5. Cluster map -----------------------------------------------------------
+  AN.push({
+    id: 'mapCluster', cat: 'map', title: 'an.mapCluster',
+    fields: [fVar('lat', 'continuous', true, 'opt.lat'), fVar('lon', 'continuous', true, 'opt.lon'), fGeo('idn_kab', true), fCheck('rtable', true, 'opt.regionTable')],
+    run: function (ds, o, t) {
+      var pr = pointRows(ds, o), res = newRes(t, 'an.mapCluster'), ip = Interp(t), pts = pr.rows.map(function (_, i) { return [pr.lon[i], pr.lat[i]]; });
+      var entry = o.outline ? G.get(o.outline) : null, cnt = countInRegions(pts, entry);
+      if (o.rtable && cnt) res.tables.push({ title: t('tbl.pointsPerRegion'), cols: [col('r', t('col.region'), 'txt'), col('n', t('col.nPoints'), 'int'), col('p', '%', 'pct')],
+        rows: Object.keys(cnt).map(Number).sort(function (a, b) { return cnt[b] - cnt[a]; }).map(function (i) { return { r: G.label(entry, i), n: cnt[i], p: cnt[i] / pts.length }; }) });
+      // nearest-neighbour index (Clark-Evans) as a simple test of clustering
+      var nn = pts.map(function (p, i) { var m = Infinity; pts.forEach(function (q, j) { if (i !== j) { var d = G.haversine(p, q); if (d < m) m = d; } }); return m; });
+      var la = pr.lat.slice().sort(function (a, b) { return a - b; }), lo = pr.lon.slice().sort(function (a, b) { return a - b; });
+      var area = Math.max(1e-6, (lo[lo.length - 1] - lo[0]) * 111.32 * Math.cos((la[0] + la[la.length - 1]) / 2 * Math.PI / 180) * (la[la.length - 1] - la[0]) * 110.57), n = pts.length;
+      var obs = nn.reduce(function (a, b) { return a + b; }, 0) / n, exp = 0.5 / Math.sqrt(n / area), R = obs / exp, se = 0.26136 / Math.sqrt(n * n / area), z = (obs - exp) / se, p = 2 * (1 - P.stats.pnorm(Math.abs(z)));
+      res.tables.push({ title: t('tbl.nni'), cols: [col('m', t('col.measure'), 'txt'), col('v', t('col.value'))],
+        rows: [{ m: t('lbl.nPoints'), v: n, _fmt_v: 'int' }, { m: t('lbl.nnObs'), v: obs }, { m: t('lbl.nnExp'), v: exp }, { m: t('lbl.nnR'), v: R }, { m: 'z', v: z }, { m: 'p', v: p, _fmt_v: 'p' }], notes: [t('note.nni')] });
+      res.charts.push({ type: 'map', kind: 'cluster', geo: o.outline || null, points: pts, colors: G.schemeColors('Blues', 5).slice(1).concat(['#08306b']), title: t('an.mapCluster'), legend: null, credit: credit(t, o.outline) });
+      pointExtentInterp(ip, t, pr, cnt && Object.keys(cnt).length ? { top: topRegions(cnt, entry, 3), k: Object.keys(cnt).length, out: n - Object.keys(cnt).reduce(function (a, k) { return a + cnt[k]; }, 0) } : null);
+      ip.text(p < 0.05 ? (R < 1 ? 'ip.map.nni.clustered' : 'ip.map.nni.dispersed') : 'ip.map.nni.random', { r: n3(R), z: n2(z), p: pTxt(p) });
+      ip.apa('Clark-Evans R = ' + n3(R) + ', z = ' + n2(z) + ', ' + apaP(p));
+      ip.note('ip.map.nniNote');
+      res.interp = ip.done();
+      return res;
+    }
+  });
+
+  // 6. Dot density ------------------------------------------------------------
+  AN.push({
+    id: 'mapDot', cat: 'map', title: 'an.mapDot',
+    fields: [fGeo('idn_prov'), fVar('region', 'any', true, 'opt.regionVar'), fVar('value', 'continuous', true, 'opt.dotCount'), fVar('group', 'factor', false, 'opt.dotGroup'), fNum('perDot', '', 'opt.perDot')],
+    run: function (ds, o, t) {
+      var entry = G.get(o.geo); need(entry, 'err.geoMissing');
+      var specs = [{ name: o.region }, { name: o.value, num: true }]; if (o.group) specs.push({ name: o.group });
+      var rows = complete(ds, specs), names = strsAt(ds, o.region, rows), vals = numsAt(ds, o.value, rows), grp = o.group ? strsAt(ds, o.group, rows) : null;
+      var lv = o.group ? levelsOf(ds, o.group).filter(function (l) { return grp.indexOf(l) >= 0; }) : [o.value];
+      var tot = {}, unmatched = {}, total = 0;
+      names.forEach(function (nm, i) { var fi = G.match(entry, nm); if (fi < 0) { unmatched[nm] = 1; return; } var g = grp ? lv.indexOf(grp[i]) : 0; tot[fi] = tot[fi] || {}; tot[fi][g] = (tot[fi][g] || 0) + Math.max(0, vals[i]); total += Math.max(0, vals[i]); });
+      need(total > 0, 'err.geoNoMatch', { name: o.region });
+      var per = toNum(o.perDot); if (!(per > 0)) { var raw = total / 2500, m = Math.pow(10, Math.floor(Math.log10(Math.max(raw, 1)))); per = Math.max(1, Math.ceil(raw / m) * m); }
+      var r = G.rng(11), pts = [], res = newRes(t, 'an.mapDot'), ip = Interp(t);
+      Object.keys(tot).forEach(function (fi) {
+        var f = entry.features[+fi], b = G.bbox([f]);
+        Object.keys(tot[fi]).forEach(function (g) {
+          var nd = Math.round(tot[fi][g] / per), tries = 0;
+          for (var k = 0; k < nd && tries < nd * 60; tries++) { var p = [b[0] + r() * (b[2] - b[0]), b[1] + r() * (b[3] - b[1])]; if (G.inFeature(p, f)) { pts.push([p[0], p[1], NaN, +g]); k++; } }
+        });
+      });
+      var colors = lv.map(function (_, i) { return G.categorical[i % G.categorical.length]; }), un = Object.keys(unmatched);
+      if (un.length) res.warnings.push(t('warn.geoUnmatched', { n: un.length, list: un.slice(0, 12).join(', ') }));
+      res.tables.push({ title: t('tbl.dotTotals'), cols: [col('r', t('col.region'), 'txt')].concat(lv.map(function (l, i) { return col('g' + i, l); })).concat([col('tot', t('lbl.total'))]),
+        rows: Object.keys(tot).map(Number).sort(function (a, b) { var sa = 0, sb = 0; Object.keys(tot[a]).forEach(function (g) { sa += tot[a][g]; }); Object.keys(tot[b]).forEach(function (g) { sb += tot[b][g]; }); return sb - sa; }).map(function (fi) {
+          var row = { r: G.label(entry, fi), tot: 0 }; lv.forEach(function (_, g) { row['g' + g] = tot[fi][g] || 0; row.tot += tot[fi][g] || 0; }); return row; }), notes: [t('note.dot', { per: F.money(per) })] });
+      res.charts.push({ type: 'map', kind: 'dot', geo: o.geo, points: pts, colors: colors, title: t('an.mapDot'), focus: o.geo === 'idn_prov' ? null : Object.keys(tot).map(Number),
+        legend: { kind: 'cat', title: t('note.dot', { per: F.money(per) }), labels: lv, colors: colors }, credit: credit(t, o.geo) });
+      var best = Object.keys(tot).map(Number).sort(function (a, b) { var sa = 0, sb = 0; Object.keys(tot[a]).forEach(function (g) { sa += tot[a][g]; }); Object.keys(tot[b]).forEach(function (g) { sb += tot[b][g]; }); return sb - sa; }).slice(0, 3);
+      ip.text('ip.map.dot', { total: F.money(total), per: F.money(per), dots: pts.length, top: best.map(function (fi) { return G.label(entry, fi); }).join(', ') });
+      ip.note('ip.map.dotNote');
+      res.interp = ip.done();
+      return res;
+    }
+  });
+
+  // spatial statistics on aggregated regions ------------------------------------
+  function spatialFields() {
+    return [fGeo('idn_kab'), fVar('region', 'any', true, 'opt.regionVar')].concat(measureFields(), [
+      fSelect('weights', [['queen', 'lbl.w.queen'], ['queenOnly', 'lbl.w.queenOnly'], ['knn', 'lbl.w.knn']], 'queen', 'opt.weights'),
+      withIf(fNum('k', 4, 'opt.knnK'), { field: 'weights', eq: 'knn' }), fNum('perms', 999, 'opt.perms')]);
+  }
+  function spatialPrep(ds, o, t, res) {
+    var rd = regionData(ds, o, t); matchWarnings(res, rd, t);
+    need(rd.fis.length >= 8, 'err.geoTooFew');
+    var fis = rd.fis.slice().sort(function (a, b) { return a - b; }), x = fis.map(function (fi) { return rd.vals[fi]; });
+    need(P.stats.sd(x) > 0, 'err.constantVar');
+    var w = G.weights(rd.entry, fis, o.weights, Math.round(toNum(o.k) || 4));
+    var empty = w.nb.filter(function (l) { return !l.length; }).length;
+    if (o.weights === 'queenOnly' && empty) res.warnings.push(t('warn.islands', { n: empty }));
+    var perms = Math.round(toNum(o.perms)); if (!(perms >= 99)) perms = 999; perms = Math.min(perms, 9999);
+    return { rd: rd, fis: fis, x: x, nb: w.nb, islands: w.islands, perms: perms };
+  }
+  function weightsNote(t, o, sp) {
+    var avg = sp.nb.reduce(function (a, l) { return a + l.length; }, 0) / sp.nb.length;
+    return t('note.weights.' + o.weights, { k: Math.round(toNum(o.k) || 4), avg: n2(avg), isl: sp.islands.length });
+  }
+
+  // 7. Moran's I and LISA ----------------------------------------------------------
+  var LISA_COL = ['#d7191c', '#2c7bb6', '#abd9e9', '#fdae61', '#eceff2'];
+  AN.push({
+    id: 'moran', cat: 'map', title: 'an.moran',
+    fields: spatialFields().concat([fCheck('scatter', true, 'opt.moranScatter'), fCheck('lisaMap', true, 'opt.lisaMap')]),
+    run: function (ds, o, t) {
+      var res = newRes(t, 'an.moran'), ip = Interp(t), sp = spatialPrep(ds, o, t, res), rd = sp.rd;
+      var m = G.moran(sp.x, sp.nb, sp.perms, 20261), loc = G.lisa(sp.x, sp.nb, sp.perms, 4242), alpha = H.ALPHA;
+      res.tables.push({ title: t('tbl.moranGlobal'), cols: [col('m', t('col.measure'), 'txt'), col('v', t('col.value'))],
+        rows: [{ m: t('lbl.nRegions'), v: m.n, _fmt_v: 'int' }, { m: "Moran's I", v: m.I }, { m: 'E[I]', v: m.EI }, { m: t('lbl.varNorm'), v: m.VI_norm, _fmt_v: 'd4' },
+          { m: 'z (' + t('lbl.normality') + ')', v: m.z_norm }, { m: 'p (' + t('lbl.normality') + ')', v: m.p_norm, _fmt_v: 'p' }, { m: 'z (' + t('lbl.randomization') + ')', v: m.z_rand },
+          { m: 'p (' + t('lbl.randomization') + ')', v: m.p_rand, _fmt_v: 'p' }, { m: 'p (' + t('lbl.permutation', { n: m.perms }) + ')', v: m.p_sim, _fmt_v: 'p' }], notes: [weightsNote(t, o, sp), t('note.moran')] });
+      var catKey = ['hh', 'lh', 'll', 'hl'], cats = loc.map(function (l) { return l.p < alpha && l.k ? l.q - 1 : 4; }), fill = {}, counts = [0, 0, 0, 0, 0];
+      sp.fis.forEach(function (fi, i) { fill[fi] = cats[i]; counts[cats[i]]++; });
+      var sigRows = sp.fis.map(function (fi, i) { return { fi: fi, i: i }; }).filter(function (x) { return cats[x.i] < 4; }).sort(function (a, b) { return cats[a.i] - cats[b.i] || loc[a.i].p - loc[b.i].p; });
+      res.tables.push({ title: t('tbl.lisa'), cols: [col('r', t('col.region'), 'txt'), col('v', t('col.mapValue')), col('ii', t('col.localI')), col('p', t('col.pPerm'), 'p'), col('c', t('col.lisaCat'), 'txt')],
+        rows: sigRows.map(function (x) { return { r: G.label(rd.entry, x.fi), v: sp.x[x.i], ii: loc[x.i].I, p: loc[x.i].p, c: t('lbl.lisa.' + catKey[cats[x.i]]) }; }), notes: [t('note.lisa', { a: F.num(alpha, 2), n: sp.perms })] });
+      if (o.scatter) {
+        var lr = P.stats.linearRegression(m.zStd.map(function (v) { return [1, v]; }), m.lagStd, ['const', 'z']);
+        res.charts.push({ type: 'scatter', title: t('chart.moranScatter'), xLabel: t('lbl.zValue'), yLabel: t('lbl.zLag'), points: m.zStd.map(function (v, i) { return [v, m.lagStd[i]]; }), line: lr && !lr.error ? { a: lr.coefs[0].b, b: lr.coefs[1].b } : null, hline: 0 });
+      }
+      if (o.lisaMap) res.charts.push({ type: 'map', kind: 'cat', geo: o.geo, title: t('chart.lisaMap'), fill: fill, colors: LISA_COL, focus: o.geo === 'idn_prov' ? null : sp.fis,
+        legend: { kind: 'cat', title: t('chart.lisaMap'), labels: catKey.concat(['ns']).map(function (k, i) { return t('lbl.lisa.' + k) + ' (' + counts[i] + ')'; }), colors: LISA_COL }, credit: credit(t, o.geo) });
+      var sig = m.p_sim < alpha;
+      ip.text(sig ? (m.I > 0 ? 'ip.moran.pos' : 'ip.moran.neg') : 'ip.moran.ns', { what: rd.what, i: n3(m.I), ei: n3(m.EI), z: n2(m.z_rand), p: pTxt(m.p_rand), ps: pTxt(m.p_sim), n: m.n });
+      var hh = sigRows.filter(function (x) { return cats[x.i] === 0; }).map(function (x) { return G.label(rd.entry, x.fi); }), ll = sigRows.filter(function (x) { return cats[x.i] === 2; }).map(function (x) { return G.label(rd.entry, x.fi); });
+      ip.text('ip.lisa.summary', { hh: counts[0], ll: counts[2], lh: counts[1], hl: counts[3] });
+      if (hh.length) ip.text('ip.lisa.hh', { list: hh.slice(0, 8).join(', ') + (hh.length > 8 ? ', ...' : '') });
+      if (ll.length) ip.text('ip.lisa.ll', { list: ll.slice(0, 8).join(', ') + (ll.length > 8 ? ', ...' : '') });
+      if (counts[1] + counts[3]) ip.text('ip.lisa.outliers');
+      ip.raw('conclusion', t(sig ? 'ip.h0.reject' : 'ip.h0.keep', { what: t(sig ? 'w.moranYes' : 'w.moranNo', { what: rd.what }) }));
+      ip.apa("Moran's I = " + n3(m.I) + ', E[I] = ' + n3(m.EI) + ', z = ' + n2(m.z_rand) + ', ' + apaP(m.p_rand) + ' (' + t('lbl.permutation', { n: m.perms }) + ': ' + apaP(m.p_sim) + ')');
+      ip.note('ip.lisa.note');
+      ip.alpha(); res.interp = ip.done();
+      return res;
+    }
+  });
+
+  // 8. Getis-Ord Gi* hot spots ---------------------------------------------------------
+  var HOT_COL = ['#b2182b', '#ef8a62', '#fddbc7', '#eceff2', '#d1e5f0', '#67a9cf', '#2166ac'];
+  var HOT_KEY = ['hot99', 'hot95', 'hot90', 'ns', 'cold90', 'cold95', 'cold99'];
+  AN.push({
+    id: 'hotspot', cat: 'map', title: 'an.hotspot',
+    fields: spatialFields().filter(function (f) { return f.key !== 'perms'; }).concat([fCheck('fdr', false, 'opt.fdr')]),
+    run: function (ds, o, t) {
+      var res = newRes(t, 'an.hotspot'), ip = Interp(t), sp = spatialPrep(ds, o, t, res), rd = sp.rd, g = G.getisOrdStar(sp.x, sp.nb);
+      var p = g.map(function (r) { return r.p; }), pa = o.fdr ? P.stats.pAdjust(p, 'BH') : p;
+      function cat(z, pv) { if (pv < 0.01) return z > 0 ? 0 : 6; if (pv < 0.05) return z > 0 ? 1 : 5; if (pv < 0.1) return z > 0 ? 2 : 4; return 3; }
+      var cats = g.map(function (r, i) { return cat(r.z, pa[i]); }), fill = {}, counts = [0, 0, 0, 0, 0, 0, 0];
+      sp.fis.forEach(function (fi, i) { fill[fi] = cats[i]; counts[cats[i]]++; });
+      res.tables.push({ title: t('tbl.hotspotSummary'), cols: [col('c', t('col.category'), 'txt'), col('n', t('col.n'), 'int')], rows: HOT_KEY.map(function (k, i) { return { c: t('lbl.hot.' + k), n: counts[i] }; }), notes: [weightsNote(t, o, sp), t('note.gistar')].concat(o.fdr ? [t('note.fdr')] : []) });
+      var sig = sp.fis.map(function (fi, i) { return { fi: fi, i: i }; }).filter(function (x) { return cats[x.i] !== 3; }).sort(function (a, b) { return g[b.i].z - g[a.i].z; });
+      res.tables.push({ title: t('tbl.hotspots'), cols: [col('r', t('col.region'), 'txt'), col('v', t('col.mapValue')), col('z', 'Gi* z'), col('p', 'p', 'p'), col('c', t('col.category'), 'txt')],
+        rows: sig.map(function (x) { return { r: G.label(rd.entry, x.fi), v: sp.x[x.i], z: g[x.i].z, p: pa[x.i], c: t('lbl.hot.' + HOT_KEY[cats[x.i]]) }; }) });
+      res.charts.push({ type: 'map', kind: 'cat', geo: o.geo, title: t('chart.hotspot'), fill: fill, colors: HOT_COL, focus: o.geo === 'idn_prov' ? null : sp.fis,
+        legend: { kind: 'cat', title: t('chart.hotspot'), labels: HOT_KEY.map(function (k, i) { return t('lbl.hot.' + k) + ' (' + counts[i] + ')'; }), colors: HOT_COL }, credit: credit(t, o.geo) });
+      var hot = sig.filter(function (x) { return cats[x.i] <= 1; }).map(function (x) { return G.label(rd.entry, x.fi); }), cold = sig.filter(function (x) { return cats[x.i] >= 5; }).map(function (x) { return G.label(rd.entry, x.fi); });
+      ip.text('ip.hot.summary', { what: rd.what, n: sp.fis.length, h: counts[0] + counts[1] + counts[2], c: counts[4] + counts[5] + counts[6] });
+      if (hot.length) ip.text('ip.hot.hot', { list: hot.slice(0, 10).join(', ') + (hot.length > 10 ? ', ...' : '') });
+      if (cold.length) ip.text('ip.hot.cold', { list: cold.slice(0, 10).join(', ') + (cold.length > 10 ? ', ...' : '') });
+      if (!hot.length && !cold.length) ip.text('ip.hot.none');
+      ip.note('ip.hot.note');
+      res.interp = ip.done();
+      return res;
+    }
+  });
+
+  P.categories.push({ id: 'map', label: 'cat.map' });
+})(PJS);
+if (typeof module !== 'undefined' && module.exports) module.exports = PJS;
+</script>

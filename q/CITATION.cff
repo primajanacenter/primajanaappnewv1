@@ -1,0 +1,24 @@
+cff-version: 1.2.0
+message: "Jika Anda memakai Primajana Q, mohon kutip perangkat lunak ini seperti di bawah. If you use Primajana Q, please cite it as below."
+type: software
+title: "Primajana Q"
+abstract: "Qualitative and mixed-methods data analysis for health research: coding, queries, inter-coder reliability, visualisations and reports, in Bahasa Indonesia and English."
+authors:
+  - family-names: "Harjana"
+    given-names: "Ngakan Putu Anom"
+    affiliation: "Udayana University"
+version: "1.0.1"
+date-released: "2026-12-02"
+url: "https://primajana.com/q/"
+license-url: "https://primajana.com/q/LICENSE.txt"
+keywords:
+  - qualitative research
+  - qualitative data analysis
+  - thematic analysis
+  - CAQDAS
+  - REFI-QDA
+  - health research
+  - Indonesia
+contact:
+  - name: "PT Primajana Bagia Mesari"
+    website: "https://primajana.com"

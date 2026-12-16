@@ -1,0 +1,924 @@
+<script>
+/*
+ * Primajana Stats: data helpers, number formatting and analysis definitions.
+ * Each analysis: { id, cat, title, fields: [...], run(ds, opts, t) -> result }.
+ * A result: { title, tables: [{ title, cols, rows, notes }], charts: [...], warnings: [] }
+ */
+var PJS = (typeof PJS !== 'undefined') ? PJS : {};
+(function (P) {
+  'use strict';
+  var S = P.stats;
+  var D;   // set below (P.data)
+
+  // ------------------------------------------------------------------
+  // Data helpers
+  // ------------------------------------------------------------------
+  var MISSING = { '': 1, 'na': 1, 'n/a': 1, 'nan': 1, '.': 1, 'null': 1, '-': 1, '#n/a': 1 };
+  function isMissing(v) { return v === null || v === undefined || MISSING[String(v).trim().toLowerCase()] === 1; }
+  function toNum(v) {
+    if (isMissing(v)) return NaN;
+    var s = String(v).trim();
+    if (/^-?\d{1,3}(\.\d{3})+,\d+$/.test(s)) s = s.replace(/\./g, '').replace(',', '.');   // 1.234,5
+    else if (/^-?\d+,\d+$/.test(s)) s = s.replace(',', '.');                                // 12,5
+    if (!/^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$/.test(s)) return NaN;
+    return parseFloat(s);
+  }
+  function naturalSort(a, b) {
+    var na = toNum(a), nb = toNum(b);
+    if (!isNaN(na) && !isNaN(nb)) return na - nb;
+    return String(a).localeCompare(String(b), undefined, { numeric: true, sensitivity: 'base' });
+  }
+  function detectType(values) {
+    var nonMissing = values.filter(function (v) { return !isMissing(v); });
+    if (!nonMissing.length) return 'nominal';
+    var nums = nonMissing.map(toNum), allNum = nums.every(function (v) { return !isNaN(v); });
+    var uniq = {}; nonMissing.forEach(function (v) { uniq[String(v).trim()] = 1; });
+    var nu = Object.keys(uniq).length;
+    if (allNum) {
+      var allInt = nums.every(function (v) { return Math.floor(v) === v; });
+      if (allInt && nu <= 6) return 'nominal';
+      return 'continuous';
+    }
+    return 'nominal';
+  }
+  function varInfo(ds, name) {
+    var idx = ds.vars.findIndex(function (v) { return v.name === name; });
+    if (idx < 0) throw new P.UserError('err.varNotFound', { name: name });
+    return { idx: idx, v: ds.vars[idx] };
+  }
+  function rawCol(ds, name) { var i = varInfo(ds, name).idx; return ds.rows.map(function (r) { return r[i]; }); }
+  function levelsOf(ds, name) {
+    var info = varInfo(ds, name), uniq = {}, out = [];
+    rawCol(ds, name).forEach(function (v) { if (!isMissing(v)) { var s = String(v).trim(); if (!uniq[s]) { uniq[s] = 1; out.push(s); } } });
+    out.sort(naturalSort);
+    var saved = info.v.levels || [];
+    if (saved.length) {
+      var ordered = saved.filter(function (l) { return uniq[l]; });
+      out.forEach(function (l) { if (ordered.indexOf(l) < 0) ordered.push(l); });
+      return ordered;
+    }
+    return out;
+  }
+  // rows where every listed variable is non-missing (and numeric where required)
+  function complete(ds, specs) {
+    var cols = specs.map(function (s) { return { idx: varInfo(ds, s.name).idx, num: s.num }; }), out = [];
+    for (var r = 0; r < ds.rows.length; r++) {
+      var row = ds.rows[r], ok = true;
+      for (var c = 0; c < cols.length; c++) {
+        var v = row[cols[c].idx];
+        if (isMissing(v) || (cols[c].num && isNaN(toNum(v)))) { ok = false; break; }
+      }
+      if (ok) out.push(r);
+    }
+    return out;
+  }
+  function numsAt(ds, name, rows) { var i = varInfo(ds, name).idx; return rows.map(function (r) { return toNum(ds.rows[r][i]); }); }
+  function strsAt(ds, name, rows) { var i = varInfo(ds, name).idx; return rows.map(function (r) { return String(ds.rows[r][i]).trim(); }); }
+  var EVENT_RE = /^(1|ya|yes|y|positif|positive|pos|\+|sakit|meninggal|mati|dead|death|died|event|kasus|case|true|benar|reaktif|reactive|abnormal)$/i;
+  function guessPositive(levels) {
+    for (var i = 0; i < levels.length; i++) if (EVENT_RE.test(levels[i])) return levels[i];
+    return levels[levels.length - 1];
+  }
+
+  D = P.data = { isMissing: isMissing, toNum: toNum, naturalSort: naturalSort, detectType: detectType, levelsOf: levelsOf,
+    rawCol: rawCol, complete: complete, numsAt: numsAt, strsAt: strsAt, guessPositive: guessPositive };
+
+  P.UserError = function (key, vars) { this.key = key; this.vars = vars; this.message = key; };
+  P.UserError.prototype = Object.create(Error.prototype);
+
+  // ------------------------------------------------------------------
+  // Formatting (decimal separator follows the language setting)
+  // ------------------------------------------------------------------
+  var F = P.fmt = {
+    dec: '.',
+    num: function (x, d) {
+      if (x === null || x === undefined || (typeof x === 'number' && isNaN(x))) return '.';
+      if (x === Infinity) return '∞'; if (x === -Infinity) return '−∞';
+      if (typeof x !== 'number') return String(x);
+      d = (d === undefined) ? 3 : d;
+      var s;
+      if (x !== 0 && Math.abs(x) < Math.pow(10, -d) && d > 0) s = x.toExponential(2);
+      else s = x.toFixed(d);
+      if (s === '-0' || /^-0\.0+$/.test(s)) s = s.slice(1);
+      s = s.replace('-', '−');
+      return F.dec === ',' ? s.replace('.', ',') : s;
+    },
+    money: function (x) {
+      if (x === null || x === undefined || (typeof x === 'number' && isNaN(x))) return '.';
+      if (typeof x !== 'number' || !isFinite(x)) return F.num(x);
+      var d = Math.abs(x) >= 100 ? 0 : 2, s = Math.abs(x).toFixed(d).split('.'), g = F.dec === ',' ? '.' : ',';
+      s[0] = s[0].replace(/\B(?=(\d{3})+(?!\d))/g, g);
+      return (x < 0 && Number(s.join('.')) !== 0 ? '−' : '') + s[0] + (s[1] ? F.dec + s[1] : '');
+    },
+    int: function (x) { return (x === null || x === undefined || isNaN(x)) ? '.' : String(Math.round(x)); },
+    p: function (p) {
+      if (p === null || p === undefined || isNaN(p)) return '.';
+      if (p < 0.001) return '< ' + F.num(0.001, 3);
+      return F.num(p, 3);
+    },
+    pct: function (x, d) { return (x === null || x === undefined || isNaN(x)) ? '.' : F.num(100 * x, d === undefined ? 1 : d) + '%'; },
+    ci: function (lo, hi, d) { return F.num(lo, d) + ' – ' + F.num(hi, d); },
+    cell: function (v, fmt) {
+      if (v === null || v === undefined) return '';
+      switch (fmt) {
+        case 'int': return F.int(v);
+        case 'p': return F.p(v);
+        case 'pct': return F.pct(v);
+        case 'd1': return F.num(v, 1);
+        case 'd2': return F.num(v, 2);
+        case 'money': return F.money(v);
+        case 'cimoney': return Array.isArray(v) ? F.money(v[0]) + ' – ' + F.money(v[1]) : '';
+        case 'd4': return F.num(v, 4);
+        case 'ci': return Array.isArray(v) ? F.ci(v[0], v[1]) : '';
+        case 'ci2': return Array.isArray(v) ? F.ci(v[0], v[1], 2) : '';
+        case 'cipct': return Array.isArray(v) ? F.pct(v[0]) + ' – ' + F.pct(v[1]) : '';
+        case 'txt': return String(v);
+        default: return typeof v === 'number' ? F.num(v, 3) : String(v);
+      }
+    }
+  };
+
+  // ------------------------------------------------------------------
+  // Field helpers
+  // ------------------------------------------------------------------
+  function fVar(key, filter, required, label) { return { key: key, type: 'var', filter: filter, required: required !== false, label: label || ('opt.' + key) }; }
+  function fVars(key, filter, required, label, min) { return { key: key, type: 'vars', filter: filter, required: required !== false, label: label || ('opt.' + key), min: min || 1 }; }
+  function fLevel(key, of, label) { return { key: key, type: 'level', of: of, label: label || ('opt.' + key) }; }
+  function fCheck(key, def, label) { return { key: key, type: 'check', def: !!def, label: label || ('opt.' + key) }; }
+  function fNum(key, def, label, showIf) { return { key: key, type: 'number', def: def, label: label || ('opt.' + key), showIf: showIf }; }
+  function fSelect(key, options, def, label) { return { key: key, type: 'select', options: options, def: def, label: label || ('opt.' + key) }; }
+  function withIf(f, showIf) { f.showIf = showIf; return f; }
+
+  function need(cond, key, vars) { if (!cond) throw new P.UserError(key, vars); }
+  function col(key, label, fmt) { return { key: key, label: label, fmt: fmt }; }
+
+  // ------------------------------------------------------------------
+  // Interpretation helpers (text follows the current language)
+  // ------------------------------------------------------------------
+  var ALPHA = 0.05;
+  function n2(x) { return F.num(x, 2); }
+  function n3(x) { return F.num(x, 3); }
+  function pTxt(p) { return p < 0.001 ? 'p < ' + F.num(0.001, 3) : 'p = ' + F.num(p, 3); }
+  function lz(s) { return P.i18n && P.i18n.lang === 'en' ? String(s).replace(/(^|[^0-9])(−?)0([.,]\d)/g, '$1$2$3') : s; }   // APA: no leading zero (English)
+  function apaP(p) { return lz(pTxt(p)); }
+  function ciB(lo, hi) { var a = typeof lo === 'string' ? lo : n2(lo), b = typeof hi === 'string' ? hi : n2(hi); return '[' + a + (F.dec === ',' ? '; ' : ', ') + b + ']'; }
+  function mag(x, cuts) { x = Math.abs(x); return x < cuts[0] ? 'mag.trivial' : x < cuts[1] ? 'mag.small' : x < cuts[2] ? 'mag.medium' : 'mag.large'; }
+  function magD(d) { return mag(d, [0.2, 0.5, 0.8]); }
+  function magEta(e) { return mag(e, [0.01, 0.06, 0.14]); }
+  function magV(v, k) { var c = k <= 2 ? [0.1, 0.3, 0.5] : k === 3 ? [0.07, 0.21, 0.35] : [0.06, 0.17, 0.29]; return mag(v, c); }
+  function strength(r) { r = Math.abs(r); return r < 0.2 ? 'str.vweak' : r < 0.4 ? 'str.weak' : r < 0.6 ? 'str.moderate' : r < 0.8 ? 'str.strong' : 'str.vstrong'; }
+  function aucCat(a) { return a < 0.6 ? 'auc.none' : a < 0.7 ? 'auc.poor' : a < 0.8 ? 'auc.acceptable' : a < 0.9 ? 'auc.excellent' : 'auc.outstanding'; }
+  function Interp(t) {
+    var list = [];
+    return {
+      text: function (key, v) { list.push({ kind: 'text', text: t(key, v) }); },
+      raw: function (kind, s) { if (s) list.push({ kind: kind, text: s }); },
+      note: function (key, v) { list.push({ kind: 'note', text: t(key, v) }); },
+      apa: function (s) { list.push({ kind: 'apa', text: s }); },
+      h0: function (sig, whatKey, v) { list.push({ kind: 'conclusion', text: t(sig ? 'ip.h0.reject' : 'ip.h0.keep', { what: t(whatKey, v) }) }); },
+      alpha: function () { list.push({ kind: 'note', text: t('ip.alpha') }); },
+      done: function () { return list; }
+    };
+  }
+
+  // ------------------------------------------------------------------
+  // Analyses
+  // ------------------------------------------------------------------
+  var A = [];
+
+  // 1. Descriptives -----------------------------------------------------
+  A.push({
+    id: 'descriptives', cat: 'desc', title: 'an.descriptives',
+    fields: [fVars('vars', 'continuous'), fVar('group', 'factor', false, 'opt.splitBy'),
+      fCheck('quartiles', true), fCheck('shape', false), fCheck('normality', true), fCheck('hist', false), fCheck('box', false)],
+    run: function (ds, o, t) {
+      var res = { title: t('an.descriptives'), tables: [], charts: [], warnings: [] };
+      var groups = o.group ? levelsOf(ds, o.group) : [null];
+      var columns = [col('stat', '', 'txt')], stats = [], colKeys = [];
+      o.vars.forEach(function (v, vi) {
+        groups.forEach(function (g, gi) {
+          var key = 'c' + vi + '_' + gi; colKeys.push(key);
+          columns.push(col(key, g === null ? v : v + ' · ' + g));
+          var idx = varInfo(ds, v).idx, gidx = o.group ? varInfo(ds, o.group).idx : -1, vals = [], miss = 0;
+          ds.rows.forEach(function (r) {
+            if (gidx >= 0) { if (isMissing(r[gidx]) || String(r[gidx]).trim() !== g) return; }
+            var x = toNum(r[idx]); if (isNaN(x)) miss++; else vals.push(x);
+          });
+          var d = S.describe(vals); d.missing = miss;
+          if (o.normality && vals.length >= 3) { var sw = S.shapiroWilk(vals); if (sw) { d.swW = sw.w; d.swP = sw.p; } }
+          stats.push({ key: key, d: d, vals: vals, label: g === null ? v : v + ' · ' + g, v: v, g: g });
+        });
+      });
+      var defs = [['n', 'col.n', 'int'], ['missing', 'col.missing', 'int'], ['mean', 'col.mean'], ['ci', 'col.ci95', 'ci'], ['sd', 'col.sd'], ['se', 'col.se'],
+        ['median', 'col.median'], ['min', 'col.min'], ['max', 'col.max']];
+      if (o.quartiles) defs.push(['q1', 'col.q1'], ['q3', 'col.q3'], ['iqr', 'col.iqr']);
+      if (o.shape) defs.push(['skewness', 'col.skewness'], ['seSkewness', 'col.seSkewness'], ['kurtosis', 'col.kurtosis'], ['seKurtosis', 'col.seKurtosis']);
+      if (o.normality) defs.push(['swW', 'col.swW'], ['swP', 'col.swP', 'p']);
+      var rows = defs.map(function (def) {
+        var row = { stat: t(def[1]) };
+        stats.forEach(function (s) { row[s.key] = def[0] === 'ci' ? [s.d.ciLow, s.d.ciHigh] : s.d[def[0]]; row['_fmt_' + s.key] = def[2]; });
+        return row;
+      });
+      var notes = [];
+      if (o.normality) notes.push(t('note.shapiro'));
+      res.tables.push({ title: t('an.descriptives'), cols: columns, rows: rows, notes: notes, rowFmt: true });
+      if (o.hist) stats.forEach(function (s) { if (s.vals.length > 1) res.charts.push({ type: 'hist', title: t('chart.histogram') + ': ' + s.label, values: s.vals, xLabel: s.v }); });
+      if (o.box) o.vars.forEach(function (v) {
+        res.charts.push({ type: 'box', title: t('chart.boxplot') + ': ' + v, yLabel: v,
+          groups: stats.filter(function (s) { return s.v === v; }).map(function (s) { return { name: s.g === null ? v : s.g, values: s.vals }; }) });
+      });
+      var ip = Interp(t), nNorm = 0, nTested = 0, apa = [];
+      stats.forEach(function (s) {
+        var d = s.d, g = s.g === null ? '' : ' (' + s.g + ')';
+        if (!d.n) { ip.text('ip.desc.empty', { v: s.v, g: g }); return; }
+        ip.text('ip.desc.var', { v: s.v, g: g, mean: n2(d.mean), sd: n2(d.sd), median: n2(d.median), q1: n2(d.q1), q3: n2(d.q3), min: n2(d.min), max: n2(d.max), n: d.n,
+          miss: d.missing ? t('ip.missing', { k: d.missing }) : '' });
+        if (d.swP !== undefined) {
+          nTested++; if (d.swP >= ALPHA) nNorm++;
+          ip.text(d.swP >= ALPHA ? 'ip.desc.normal' : 'ip.desc.notNormal', { v: s.v, g: g, w: n3(d.swW), p: pTxt(d.swP) });
+        }
+        if (d.skewness !== undefined && Math.abs(d.skewness) > 1) ip.text(d.skewness > 0 ? 'ip.desc.skewPos' : 'ip.desc.skewNeg', { s: n2(d.skewness) });
+        apa.push(s.v + g + ': M = ' + n2(d.mean) + ', SD = ' + n2(d.sd) + '; Mdn = ' + n2(d.median) + ', IQR = ' + n2(d.iqr));
+      });
+      if (nTested) ip.raw('conclusion', t('ip.desc.concl', { k: nNorm, n: nTested }));
+      apa.forEach(ip.apa);
+      res.interp = ip.done();
+      return res;
+    }
+  });
+
+  // 2. Frequencies ------------------------------------------------------
+  A.push({
+    id: 'frequencies', cat: 'desc', title: 'an.frequencies',
+    fields: [fVars('vars', 'any'), fCheck('bar', true)],
+    run: function (ds, o, t) {
+      var res = { title: t('an.frequencies'), tables: [], charts: [], warnings: [] }, ip = Interp(t);
+      o.vars.forEach(function (v) {
+        var lv = levelsOf(ds, v), raw = rawCol(ds, v), counts = {}, miss = 0;
+        need(lv.length <= 100, 'err.tooManyLevels', { name: v });
+        raw.forEach(function (x) { if (isMissing(x)) miss++; else { var s = String(x).trim(); counts[s] = (counts[s] || 0) + 1; } });
+        var valid = raw.length - miss, cum = 0;
+        var rows = lv.map(function (l) { var c = counts[l] || 0; cum += c; return { level: l, n: c, pct: c / raw.length, vpct: valid ? c / valid : NaN, cpct: valid ? cum / valid : NaN }; });
+        if (miss) rows.push({ level: t('lbl.missing'), n: miss, pct: miss / raw.length });
+        rows.push({ level: t('lbl.total'), n: raw.length, pct: 1, _bold: true });
+        res.tables.push({ title: t('an.frequencies') + ': ' + v,
+          cols: [col('level', t('col.level'), 'txt'), col('n', t('col.count'), 'int'), col('pct', t('col.percent'), 'pct'), col('vpct', t('col.validPercent'), 'pct'), col('cpct', t('col.cumPercent'), 'pct')],
+          rows: rows });
+        if (o.bar) res.charts.push({ type: 'bar', title: t('chart.bar') + ': ' + v, categories: lv, values: lv.map(function (l) { return counts[l] || 0; }), yLabel: t('col.count') });
+        if (valid) {
+          var srt = lv.slice().sort(function (a, b) { return (counts[b] || 0) - (counts[a] || 0); }), top = srt[0], low = srt[srt.length - 1];
+          ip.text('ip.freq.top', { v: v, l: top, n: counts[top] || 0, pct: F.pct((counts[top] || 0) / valid), l2: low, n2: counts[low] || 0, pct2: F.pct((counts[low] || 0) / valid), k: lv.length });
+          ip.text('ip.freq.valid', { valid: valid, total: raw.length, miss: miss ? t('ip.missing', { k: miss }) : '' });
+          ip.apa(v + ': ' + lv.map(function (l) { return l + ' ' + (counts[l] || 0) + ' (' + F.pct((counts[l] || 0) / valid) + ')'; }).join('; '));
+        }
+      });
+      res.interp = ip.done();
+      return res;
+    }
+  });
+
+  // helper: split numeric values of `v` by the levels of `g`
+  function splitBy(ds, v, g, rows) {
+    var lv = levelsOf(ds, g), xs = numsAt(ds, v, rows), gs = strsAt(ds, g, rows), out = lv.map(function () { return []; });
+    xs.forEach(function (x, i) { var k = lv.indexOf(gs[i]); if (k >= 0) out[k].push(x); });
+    return { levels: lv, groups: out };
+  }
+  function groupDescRows(levels, groups, label) {
+    return levels.map(function (l, i) { var d = S.describe(groups[i]); return { v: label, group: l, n: d.n, mean: d.mean, sd: d.sd, se: d.se, median: d.median }; });
+  }
+  var descCols = function (t) { return [col('v', t('col.variable'), 'txt'), col('group', t('col.group'), 'txt'), col('n', t('col.n'), 'int'), col('mean', t('col.mean')), col('sd', t('col.sd')), col('se', t('col.se')), col('median', t('col.median'))]; };
+
+  // 3. Independent t-test ------------------------------------------------
+  A.push({
+    id: 'ttestInd', cat: 'compare', title: 'an.ttestInd',
+    fields: [fVars('vars', 'continuous', true, 'opt.depVars'), fVar('group', 'factor', true, 'opt.groupVar'),
+      fCheck('student', true), fCheck('welch', true), fCheck('mannWhitney', false), fCheck('effectSize', true), fCheck('desc', true), fCheck('assumptions', true), fCheck('box', false)],
+    run: function (ds, o, t) {
+      var res = { title: t('an.ttestInd'), tables: [], charts: [], warnings: [] }, rows = [], dRows = [], aRows = [], ip = Interp(t);
+      o.vars.forEach(function (v) {
+        var rr = complete(ds, [{ name: v, num: true }, { name: o.group }]), sp = splitBy(ds, v, o.group, rr);
+        var nonEmpty = sp.groups.filter(function (g) { return g.length; });
+        need(nonEmpty.length === 2, 'err.need2groups', { name: o.group, k: nonEmpty.length });
+        var li = []; sp.groups.forEach(function (g, i) { if (g.length) li.push(i); });
+        var a = sp.groups[li[0]], b = sp.groups[li[1]];
+        need(a.length >= 2 && b.length >= 2, 'err.tooFew');
+        var r = S.tTestInd(a, b);
+        if (o.student) rows.push({ v: v, test: t('lbl.student'), stat: r.student.t, df: r.student.df, p: r.student.p, md: r.student.meanDiff, ci: [r.student.ciLow, r.student.ciHigh], es: o.effectSize ? r.cohenD : null });
+        if (o.welch) rows.push({ v: v, test: t('lbl.welch'), stat: r.welch.t, df: r.welch.df, p: r.welch.p, md: r.welch.meanDiff, ci: [r.welch.ciLow, r.welch.ciHigh], es: o.effectSize ? r.cohenD : null });
+        if (o.mannWhitney) { var m = S.mannWhitney(a, b); rows.push({ v: v, test: t('lbl.mannWhitney'), stat: m.u, statLbl: 'U', df: null, p: m.p, md: S.median(a) - S.median(b), es: o.effectSize ? m.rankBiserial : null }); }
+        if (o.desc) dRows = dRows.concat(groupDescRows([sp.levels[li[0]], sp.levels[li[1]]], [a, b], v));
+        if (o.assumptions) {
+          var sa = S.shapiroWilk(a), sb = S.shapiroWilk(b);
+          aRows.push({ v: v, test: t('lbl.levene'), stat: r.levene.f, df: r.levene.df1 + ', ' + r.levene.df2, p: r.levene.p });
+          if (sa) aRows.push({ v: v, test: 'Shapiro-Wilk (' + sp.levels[li[0]] + ')', stat: sa.w, p: sa.p });
+          if (sb) aRows.push({ v: v, test: 'Shapiro-Wilk (' + sp.levels[li[1]] + ')', stat: sb.w, p: sb.p });
+        }
+        if (o.box) res.charts.push({ type: 'box', title: v + ': ' + o.group, yLabel: v, groups: [{ name: sp.levels[li[0]], values: a }, { name: sp.levels[li[1]], values: b }] });
+        // interpretation
+        var la = sp.levels[li[0]], lb = sp.levels[li[1]], da = S.describe(a), db = S.describe(b);
+        ip.text('ip.tind.desc', { v: v, a: la, b: lb, ma: n2(da.mean), sa: n2(da.sd), na: da.n, mb: n2(db.mean), sb: n2(db.sd), nb: db.n });
+        var useWelch = o.welch && (!o.student || r.levene.p < ALPHA), chosen = useWelch ? r.welch : (o.student ? r.student : null);
+        if (o.student && o.welch) ip.text(r.levene.p < ALPHA ? 'ip.tind.levene.neq' : 'ip.tind.levene.eq', { p: pTxt(r.levene.p) });
+        if (chosen) {
+          var sigT = chosen.p < ALPHA, hi = chosen.meanDiff >= 0 ? la : lb;
+          ip.text(sigT ? 'ip.tind.sig' : 'ip.tind.ns', { v: v, a: la, b: lb, df: F.num(chosen.df, useWelch ? 2 : 0), t: n2(chosen.t), p: pTxt(chosen.p), hi: hi,
+            diff: n2(sigT ? Math.abs(chosen.meanDiff) : chosen.meanDiff), lo: n2(chosen.ciLow), up: n2(chosen.ciHigh), d: n2(r.cohenD), mag: t(magD(r.cohenD)) });
+          ip.h0(sigT, sigT ? 'w.diffYes' : 'w.diffNo', { v: v, groups: la + ' & ' + lb });
+          ip.apa(v + ': ' + (useWelch ? 'Welch ' : '') + 't(' + F.num(chosen.df, useWelch ? 2 : 0) + ') = ' + n2(chosen.t) + ', ' + apaP(chosen.p) + ', d = ' + n2(r.cohenD) +
+            ' (M ' + la + ' = ' + n2(da.mean) + ', SD = ' + n2(da.sd) + '; M ' + lb + ' = ' + n2(db.mean) + ', SD = ' + n2(db.sd) + ')');
+        }
+        var swA = S.shapiroWilk(a), swB = S.shapiroWilk(b);
+        [[la, swA], [lb, swB]].forEach(function (x) { if (x[1] && x[1].p < ALPHA) ip.note('ip.tind.normWarn', { v: v, g: x[0], p: pTxt(x[1].p) }); });
+        if (o.mannWhitney) {
+          var mw = S.mannWhitney(a, b);
+          ip.text('ip.tind.mw', { res: t(mw.p < ALPHA ? 'ip.res.sig' : 'ip.res.ns'), u: n2(mw.u), p: pTxt(mw.p), a: la, b: lb, mda: n2(S.median(a)), mdb: n2(S.median(b)) });
+          if (!chosen) ip.h0(mw.p < ALPHA, mw.p < ALPHA ? 'w.diffYes' : 'w.diffNo', { v: v, groups: la + ' & ' + lb });
+          ip.apa(v + ': U = ' + n2(mw.u) + ', ' + apaP(mw.p) + ', r = ' + lz(n2(mw.r)));
+        }
+      });
+      ip.alpha();
+      res.interp = ip.done();
+      res.tables.push({ title: t('an.ttestInd'), cols: [col('v', t('col.variable'), 'txt'), col('test', t('col.test'), 'txt'), col('stat', t('col.statistic')), col('df', t('col.df'), 'd2'),
+        col('p', 'p', 'p'), col('md', t('col.meanDiff')), col('ci', t('col.ci95diff'), 'ci'), col('es', t('col.effectSize'))], rows: rows,
+        notes: [t('note.ttest'), o.effectSize ? t('note.effectSizeT') : null].filter(Boolean) });
+      if (o.assumptions) res.tables.push({ title: t('tbl.assumptions'), cols: [col('v', t('col.variable'), 'txt'), col('test', t('col.test'), 'txt'), col('stat', t('col.statistic')), col('df', t('col.df'), 'txt'), col('p', 'p', 'p')], rows: aRows,
+        notes: [t('note.assumptions')] });
+      if (o.desc) res.tables.push({ title: t('tbl.groupDesc'), cols: descCols(t), rows: dRows });
+      return res;
+    }
+  });
+
+  // 4. Paired t-test ---------------------------------------------------
+  A.push({
+    id: 'ttestPaired', cat: 'compare', title: 'an.ttestPaired',
+    fields: [fVar('var1', 'continuous', true, 'opt.measure1'), fVar('var2', 'continuous', true, 'opt.measure2'),
+      fCheck('student', true, 'opt.pairedT'), fCheck('wilcoxon', false), fCheck('effectSize', true), fCheck('desc', true), fCheck('normality', true)],
+    run: function (ds, o, t) {
+      need(o.var1 !== o.var2, 'err.sameVar');
+      var rr = complete(ds, [{ name: o.var1, num: true }, { name: o.var2, num: true }]);
+      need(rr.length >= 3, 'err.tooFew');
+      var x = numsAt(ds, o.var1, rr), y = numsAt(ds, o.var2, rr), rows = [];
+      var r = S.tTestPaired(x, y);
+      if (o.student) rows.push({ test: t('lbl.pairedT'), stat: r.t, df: r.df, p: r.p, md: r.meanDiff, ci: [r.ciLow, r.ciHigh], es: o.effectSize ? r.cohenD : null });
+      if (o.wilcoxon) { var w = S.wilcoxonSigned(x, y); if (w) rows.push({ test: t('lbl.wilcoxon'), stat: w.v, df: null, p: w.p, md: S.median(x.map(function (v, i) { return v - y[i]; })), es: o.effectSize ? w.r : null }); }
+      var res = { title: t('an.ttestPaired'), tables: [{ title: o.var1 + ' – ' + o.var2,
+        cols: [col('test', t('col.test'), 'txt'), col('stat', t('col.statistic')), col('df', t('col.df'), 'int'), col('p', 'p', 'p'), col('md', t('col.meanDiff')), col('ci', t('col.ci95diff'), 'ci'), col('es', t('col.effectSize'))],
+        rows: rows, notes: [t('note.paired', { n: rr.length })] }], charts: [], warnings: [] };
+      if (o.normality) { var sw = S.shapiroWilk(x.map(function (v, i) { return v - y[i]; })); if (sw) res.tables.push({ title: t('tbl.normalityDiff'), cols: [col('w', 'W'), col('p', 'p', 'p')], rows: [{ w: sw.w, p: sw.p }], notes: [t('note.shapiro')] }); }
+      if (o.desc) res.tables.push({ title: t('tbl.desc'), cols: [col('v', t('col.variable'), 'txt'), col('n', t('col.n'), 'int'), col('mean', t('col.mean')), col('sd', t('col.sd')), col('median', t('col.median'))],
+        rows: [[o.var1, x], [o.var2, y]].map(function (p) { var d = S.describe(p[1]); return { v: p[0], n: d.n, mean: d.mean, sd: d.sd, median: d.median }; }) });
+      var ip = Interp(t), dx = S.describe(x), dy = S.describe(y), diffs = x.map(function (v, i) { return v - y[i]; }), swd = S.shapiroWilk(diffs);
+      ip.text('ip.tpair.desc', { v1: o.var1, v2: o.var2, m1: n2(dx.mean), s1: n2(dx.sd), m2: n2(dy.mean), s2: n2(dy.sd), n: rr.length });
+      var mainSig = null;
+      if (o.student) {
+        mainSig = r.p < ALPHA;
+        ip.text(mainSig ? 'ip.tpair.sig' : 'ip.tpair.ns', { v1: o.var1, v2: o.var2, df: r.df, t: n2(r.t), p: pTxt(r.p), dirw: t(r.meanDiff >= 0 ? 'w.higher' : 'w.lower'),
+          diff: n2(mainSig ? Math.abs(r.meanDiff) : r.meanDiff), lo: n2(r.ciLow), up: n2(r.ciHigh), d: n2(r.cohenD), mag: t(magD(r.cohenD)) });
+        ip.apa('t(' + r.df + ') = ' + n2(r.t) + ', ' + apaP(r.p) + ', d = ' + n2(r.cohenD) + ' (M = ' + n2(dx.mean) + ' vs ' + n2(dy.mean) + ')');
+      }
+      if (swd && swd.p < ALPHA) ip.note('ip.tpair.normWarn', { p: pTxt(swd.p) });
+      if (o.wilcoxon && w) {
+        ip.text('ip.wil', { res: t(w.p < ALPHA ? 'ip.res.sig' : 'ip.res.ns'), v: n2(w.v), p: pTxt(w.p) });
+        if (mainSig === null) mainSig = w.p < ALPHA;
+        ip.apa('V = ' + n2(w.v) + ', ' + apaP(w.p) + ', r = ' + lz(n2(w.r)));
+      }
+      if (mainSig !== null) ip.h0(mainSig, mainSig ? 'w.pairYes' : 'w.pairNo', { groups: o.var1 + ' & ' + o.var2 });
+      ip.alpha();
+      res.interp = ip.done();
+      return res;
+    }
+  });
+
+  // 5. One-sample t-test ------------------------------------------------
+  A.push({
+    id: 'ttestOne', cat: 'compare', title: 'an.ttestOne',
+    fields: [fVars('vars', 'continuous'), fNum('mu', 0, 'opt.testValue'), fCheck('wilcoxon', false), fCheck('effectSize', true)],
+    run: function (ds, o, t) {
+      var mu = toNum(o.mu); need(!isNaN(mu), 'err.badNumber');
+      var rows = [], ip = Interp(t);
+      o.vars.forEach(function (v) {
+        var rr = complete(ds, [{ name: v, num: true }]), x = numsAt(ds, v, rr);
+        need(x.length >= 2, 'err.tooFew');
+        var r = S.tTestOne(x, mu);
+        rows.push({ v: v, test: t('lbl.student'), n: x.length, mean: S.mean(x), stat: r.t, df: r.df, p: r.p, md: r.meanDiff, ci: [r.ciLow, r.ciHigh], es: o.effectSize ? r.cohenD : null });
+        if (o.wilcoxon) { var w = S.wilcoxonSigned(x.map(function (z) { return z - mu; })); if (w) rows.push({ v: v, test: t('lbl.wilcoxon'), n: x.length, stat: w.v, p: w.p, es: o.effectSize ? w.r : null }); }
+        var sg = r.p < ALPHA, sdx = S.sd(x);
+        ip.text(sg ? 'ip.tone.sig' : 'ip.tone.ns', { v: v, m: n2(S.mean(x)), s: n2(sdx), n: x.length, mu: n2(mu), df: r.df, t: n2(r.t), p: pTxt(r.p),
+          dirw: t(r.meanDiff >= 0 ? 'w.higher' : 'w.lower'), diff: n2(Math.abs(r.meanDiff)), lo: n2(r.ciLow), up: n2(r.ciHigh), d: n2(r.cohenD), mag: t(magD(r.cohenD)) });
+        ip.h0(sg, sg ? 'w.muYes' : 'w.muNo', { v: v, mu: n2(mu) });
+        ip.apa(v + ': t(' + r.df + ') = ' + n2(r.t) + ', ' + apaP(r.p) + ', d = ' + n2(r.cohenD));
+        if (o.wilcoxon && w) ip.text('ip.wil', { res: t(w.p < ALPHA ? 'ip.res.sig' : 'ip.res.ns'), v: n2(w.v), p: pTxt(w.p) });
+      });
+      ip.alpha();
+      return { interp: ip.done(), title: t('an.ttestOne'), tables: [{ title: t('an.ttestOne') + ' (μ₀ = ' + F.num(mu, 2) + ')',
+        cols: [col('v', t('col.variable'), 'txt'), col('test', t('col.test'), 'txt'), col('n', t('col.n'), 'int'), col('mean', t('col.mean')), col('stat', t('col.statistic')), col('df', t('col.df'), 'int'), col('p', 'p', 'p'), col('md', t('col.meanDiff')), col('ci', t('col.ci95diff'), 'ci'), col('es', t('col.effectSize'))],
+        rows: rows }], charts: [], warnings: [] };
+    }
+  });
+
+  // 6. One-way ANOVA ---------------------------------------------------
+  A.push({
+    id: 'anova', cat: 'compare', title: 'an.anova',
+    fields: [fVar('dep', 'continuous', true, 'opt.depVar'), fVar('group', 'factor', true, 'opt.groupVar'),
+      fCheck('fisher', true, 'opt.classicAnova'), fCheck('welch', true, 'opt.welchAnova'), fCheck('kruskal', false), fSelect('posthoc', [['none', 'lbl.none'], ['bonferroni', 'Bonferroni'], ['holm', 'Holm']], 'none'),
+      fCheck('desc', true), fCheck('assumptions', true), fCheck('box', false)],
+    run: function (ds, o, t) {
+      var rr = complete(ds, [{ name: o.dep, num: true }, { name: o.group }]), sp = splitBy(ds, o.dep, o.group, rr);
+      var levels = [], groups = [];
+      sp.groups.forEach(function (g, i) { if (g.length) { levels.push(sp.levels[i]); groups.push(g); } });
+      need(groups.length >= 2, 'err.need2plus', { name: o.group });
+      need(groups.every(function (g) { return g.length >= 2; }), 'err.tooFewPerGroup');
+      var res = { title: t('an.anova'), tables: [], charts: [], warnings: [] }, rows = [];
+      var a = S.oneWayAnova(groups);
+      if (o.fisher) {
+        res.tables.push({ title: t('tbl.anova') + ': ' + o.dep, cols: [col('src', '', 'txt'), col('ss', t('col.ss')), col('df', t('col.df'), 'int'), col('ms', t('col.ms')), col('f', 'F'), col('p', 'p', 'p'), col('eta', 'η²')],
+          rows: [{ src: o.group, ss: a.ssB, df: a.dfB, ms: a.msB, f: a.f, p: a.p, eta: a.etaSq }, { src: t('lbl.residuals'), ss: a.ssW, df: a.dfW, ms: a.msW }] });
+      }
+      if (o.welch) { var w = S.welchAnova(groups); rows.push({ test: t('lbl.welchAnova'), stat: w.f, df: F.num(w.df1, 0) + ', ' + F.num(w.df2, 2), p: w.p }); }
+      if (o.kruskal) { var k = S.kruskalWallis(groups); rows.push({ test: 'Kruskal-Wallis (H)', stat: k.h, df: String(k.df), p: k.p, es: k.epsilonSq }); }
+      if (rows.length) res.tables.push({ title: t('tbl.robustTests'), cols: [col('test', t('col.test'), 'txt'), col('stat', t('col.statistic')), col('df', t('col.df'), 'txt'), col('p', 'p', 'p'), col('es', 'ε²')], rows: rows });
+      if (o.posthoc && o.posthoc !== 'none') {
+        var ph = S.pairwiseT(groups, levels, o.posthoc);
+        res.tables.push({ title: t('tbl.posthoc') + ' (' + (o.posthoc === 'holm' ? 'Holm' : 'Bonferroni') + ')',
+          cols: [col('a', t('col.group') + ' 1', 'txt'), col('b', t('col.group') + ' 2', 'txt'), col('meanDiff', t('col.meanDiff')), col('se', t('col.se')), col('t', 't'), col('df', t('col.df'), 'int'), col('p', t('col.pRaw'), 'p'), col('pAdj', t('col.pAdj'), 'p')],
+          rows: ph, notes: [t('note.posthoc')] });
+      }
+      if (o.assumptions) {
+        var lv = S.levene(groups), aRows = [{ test: t('lbl.levene'), stat: lv.f, df: lv.df1 + ', ' + lv.df2, p: lv.p }];
+        var resid = []; groups.forEach(function (g) { var m = S.mean(g); g.forEach(function (x) { resid.push(x - m); }); });
+        var sw = S.shapiroWilk(resid); if (sw) aRows.push({ test: t('lbl.swResid'), stat: sw.w, df: '', p: sw.p });
+        res.tables.push({ title: t('tbl.assumptions'), cols: [col('test', t('col.test'), 'txt'), col('stat', t('col.statistic')), col('df', t('col.df'), 'txt'), col('p', 'p', 'p')], rows: aRows, notes: [t('note.assumptions')] });
+      }
+      if (o.desc) res.tables.push({ title: t('tbl.groupDesc'), cols: descCols(t), rows: groupDescRows(levels, groups, o.dep) });
+      if (o.box) res.charts.push({ type: 'box', title: o.dep + ': ' + o.group, yLabel: o.dep, groups: levels.map(function (l, i) { return { name: l, values: groups[i] }; }) });
+      // interpretation
+      var ip = Interp(t), lev = S.levene(groups), w2 = S.welchAnova(groups);
+      ip.text('ip.anova.desc', { v: o.dep, list: levels.map(function (l, i) { return l + ' ' + n2(S.mean(groups[i])) + ' (SD ' + n2(S.sd(groups[i])) + ')'; }).join('; ') });
+      var sigA = a.p < ALPHA;
+      ip.text(sigA ? 'ip.anova.sig' : 'ip.anova.ns', { v: o.dep, g: o.group, df1: a.dfB, df2: a.dfW, f: n2(a.f), p: pTxt(a.p), eta: n3(a.etaSq), mag: t(magEta(a.etaSq)), pct: F.pct(a.etaSq) });
+      var finalSig = sigA;
+      if (lev.p < ALPHA) { ip.text('ip.anova.levene.neq', { p: pTxt(lev.p), df1: w2.df1, df2: n2(w2.df2), f: n2(w2.f), pw: pTxt(w2.p) }); finalSig = w2.p < ALPHA; }
+      else ip.text('ip.anova.levene.eq', { p: pTxt(lev.p) });
+      var resid2 = []; groups.forEach(function (g) { var m = S.mean(g); g.forEach(function (x) { resid2.push(x - m); }); });
+      var sw2 = S.shapiroWilk(resid2);
+      if (sw2 && sw2.p < ALPHA) ip.note('ip.anova.normWarn', { p: pTxt(sw2.p) });
+      if (o.kruskal) ip.text('ip.anova.kw', { res: t(k.p < ALPHA ? 'ip.res.sig' : 'ip.res.ns'), df: k.df, h: n2(k.h), p: pTxt(k.p) });
+      if (o.posthoc && o.posthoc !== 'none') {
+        var sigPairs = ph.filter(function (x) { return x.pAdj < ALPHA; });
+        if (sigPairs.length) ip.text('ip.anova.ph', { m: o.posthoc === 'holm' ? 'Holm' : 'Bonferroni', list: sigPairs.map(function (x) { return x.a + ' vs ' + x.b + ' (' + t('col.meanDiff').toLowerCase() + ' ' + n2(x.meanDiff) + ', ' + pTxt(x.pAdj) + ')'; }).join('; ') });
+        else ip.text('ip.anova.phNone', { m: o.posthoc === 'holm' ? 'Holm' : 'Bonferroni' });
+      } else if (finalSig) ip.note('ip.anova.phSuggest');
+      ip.h0(finalSig, finalSig ? 'w.diffYes' : 'w.diffNo', { v: o.dep, groups: levels.join(', ') });
+      ip.apa('F(' + a.dfB + ', ' + a.dfW + ') = ' + n2(a.f) + ', ' + apaP(a.p) + ', η² = ' + lz(n3(a.etaSq)));
+      if (lev.p < ALPHA) ip.apa('Welch F(' + w2.df1 + ', ' + n2(w2.df2) + ') = ' + n2(w2.f) + ', ' + apaP(w2.p));
+      if (o.kruskal) ip.apa('H(' + k.df + ') = ' + n2(k.h) + ', ' + apaP(k.p));
+      ip.alpha();
+      res.interp = ip.done();
+      return res;
+    }
+  });
+
+  // 7. Chi-square test of independence ----------------------------------
+  A.push({
+    id: 'chisq', cat: 'compare', title: 'an.chisq',
+    fields: [fVar('rows', 'any', true, 'opt.rowVar'), fVar('cols', 'any', true, 'opt.colVar'),
+      fCheck('yates', false), fCheck('fisher', true), fCheck('expected', false), fCheck('rowPct', true), fCheck('colPct', false), fCheck('bar', false)],
+    run: function (ds, o, t) {
+      need(o.rows !== o.cols, 'err.sameVar');
+      var rr = complete(ds, [{ name: o.rows }, { name: o.cols }]), rl = levelsOf(ds, o.rows), cl = levelsOf(ds, o.cols);
+      need(rl.length >= 2 && cl.length >= 2, 'err.need2levels');
+      need(rl.length <= 30 && cl.length <= 30, 'err.tooManyLevels', { name: o.rows + '/' + o.cols });
+      var rs = strsAt(ds, o.rows, rr), cs = strsAt(ds, o.cols, rr), tab = rl.map(function () { return cl.map(function () { return 0; }); });
+      rs.forEach(function (r, i) { tab[rl.indexOf(r)][cl.indexOf(cs[i])]++; });
+      var c = S.chiSquare(tab, false), res = { title: t('an.chisq'), tables: [], charts: [], warnings: [] };
+      // crosstab
+      var cols = [col('r', o.rows + ' \\ ' + o.cols, 'txt')];
+      cl.forEach(function (l, j) { cols.push(col('c' + j, l, 'txt')); });
+      cols.push(col('tot', t('lbl.total'), 'txt'));
+      var rows = rl.map(function (l, i) {
+        var row = { r: l };
+        cl.forEach(function (cc, j) {
+          var parts = [String(tab[i][j])];
+          if (o.rowPct) parts.push(F.pct(tab[i][j] / c.rowTotals[i]));
+          if (o.colPct) parts.push(F.pct(tab[i][j] / c.colTotals[j]));
+          if (o.expected) parts.push('E=' + F.num(c.expected[i][j], 1));
+          row['c' + j] = parts.join(' · ');
+        });
+        row.tot = String(c.rowTotals[i]);
+        return row;
+      });
+      var tr = { r: t('lbl.total'), tot: String(c.n), _bold: true }; cl.forEach(function (cc, j) { tr['c' + j] = String(c.colTotals[j]); }); rows.push(tr);
+      var cellNote = [t('lbl.count')]; if (o.rowPct) cellNote.push(t('lbl.rowPct')); if (o.colPct) cellNote.push(t('lbl.colPct')); if (o.expected) cellNote.push(t('lbl.expected'));
+      res.tables.push({ title: t('tbl.crosstab'), cols: cols, rows: rows, notes: [t('note.cells') + ': ' + cellNote.join(' · ')] });
+      var tests = [{ test: t('lbl.pearsonChi'), stat: c.chi2, df: c.df, p: c.p }, { test: t('lbl.lrChi'), stat: c.g2, df: c.df, p: c.pG2 }];
+      var is2 = rl.length === 2 && cl.length === 2;
+      if (o.yates && is2) { var y = S.chiSquare(tab, true); tests.push({ test: t('lbl.yates'), stat: y.chi2, df: y.df, p: y.p }); }
+      if (o.fisher && is2) tests.push({ test: t('lbl.fisher'), stat: null, df: null, p: S.fisherExact(tab[0][0], tab[0][1], tab[1][0], tab[1][1]).p });
+      tests.push({ test: "Cramér's V", stat: c.cramerV });
+      var notes = [];
+      if (c.lowExpectedPct > 20) { notes.push(t('note.lowExpected', { pct: F.num(c.lowExpectedPct, 1), min: F.num(c.minExpected, 2) })); res.warnings.push(t('note.lowExpected', { pct: F.num(c.lowExpectedPct, 1), min: F.num(c.minExpected, 2) })); }
+      if (o.fisher && !is2) notes.push(t('note.fisher2x2'));
+      res.tables.push({ title: t('tbl.chiTests'), cols: [col('test', t('col.test'), 'txt'), col('stat', t('col.value')), col('df', t('col.df'), 'int'), col('p', 'p', 'p')], rows: tests, notes: notes });
+      if (o.bar) res.charts.push({ type: 'groupedBar', title: o.rows + ' × ' + o.cols, categories: rl, series: cl.map(function (l, j) { return { name: l, values: rl.map(function (r, i) { return tab[i][j]; }) }; }), yLabel: t('col.count') });
+      // interpretation
+      var ip = Interp(t), kmin = Math.min(rl.length, cl.length), useFisher = is2 && c.lowExpectedPct > 0 && c.minExpected < 5;
+      var pMain = useFisher ? S.fisherExact(tab[0][0], tab[0][1], tab[1][0], tab[1][1]).p : c.p, sigC = pMain < ALPHA;
+      ip.text(c.p < ALPHA ? 'ip.chi.sig' : 'ip.chi.ns', { r: o.rows, c: o.cols, df: c.df, n: c.n, chi: n2(c.chi2), p: pTxt(c.p), v: n3(c.cramerV), mag: t(magV(c.cramerV, kmin)) });
+      if (useFisher) ip.text('ip.chi.fisher', { p: pTxt(pMain), res: t(sigC ? 'ip.res.sig' : 'ip.res.ns') });
+      else if (c.lowExpectedPct > 20) ip.note('ip.chi.low', { pct: F.num(c.lowExpectedPct, 1) });
+      var pos = D.guessPositive(cl), j0 = cl.indexOf(pos), props = rl.map(function (l, i) { return c.rowTotals[i] ? tab[i][j0] / c.rowTotals[i] : 0; });
+      var iMax = props.indexOf(Math.max.apply(null, props)), iMin = props.indexOf(Math.min.apply(null, props));
+      if (iMax !== iMin) ip.text('ip.chi.pattern', { c: o.cols, cl: pos, r: o.rows, rl: rl[iMax], pct: F.pct(props[iMax]), rl2: rl[iMin], pct2: F.pct(props[iMin]) });
+      ip.h0(sigC, sigC ? 'w.assocYes' : 'w.assocNo', { a: o.rows, b: o.cols });
+      ip.apa('χ²(' + c.df + ', N = ' + c.n + ') = ' + n2(c.chi2) + ', ' + apaP(c.p) + ', V = ' + lz(n3(c.cramerV)) + (useFisher ? '; Fisher ' + apaP(pMain) : ''));
+      ip.alpha();
+      res.interp = ip.done();
+      return res;
+    }
+  });
+
+  // 2x2 helper from variables -----------------------------------------
+  var modeField = fSelect('mode', [['vars', 'lbl.fromVars'], ['counts', 'lbl.fromCounts']], 'vars');
+  var ifVars = { field: 'mode', eq: 'vars' }, ifCounts = { field: 'mode', eq: 'counts' };
+  function table2x2(ds, rowVar, rowPos, colVar, colPos) {
+    var rr = complete(ds, [{ name: rowVar }, { name: colVar }]), r = strsAt(ds, rowVar, rr), c = strsAt(ds, colVar, rr);
+    need(levelsOf(ds, rowVar).length === 2 && levelsOf(ds, colVar).length === 2, 'err.binary2x2');
+    var a = 0, b = 0, cc = 0, d = 0;
+    r.forEach(function (x, i) { var rp = x === rowPos, cp = c[i] === colPos; if (rp && cp) a++; else if (rp) b++; else if (cp) cc++; else d++; });
+    return [a, b, cc, d];
+  }
+  function cnt(v) { var x = toNum(v); need(!isNaN(x) && x >= 0 && Math.floor(x) === x, 'err.badCounts'); return x; }
+
+  // 8. Epidemiology 2x2 ------------------------------------------------
+  A.push({
+    id: 'epi2x2', cat: 'epi', title: 'an.epi2x2',
+    fields: [modeField,
+      withIf(fVar('exposure', 'factor', true, 'opt.exposure'), ifVars), withIf(fLevel('exposureLevel', 'exposure', 'opt.exposedLevel'), ifVars),
+      withIf(fVar('outcome', 'factor', true, 'opt.outcome'), ifVars), withIf(fLevel('outcomeLevel', 'outcome', 'opt.outcomeLevel'), ifVars),
+      fNum('a', 20, 'opt.cellA', ifCounts), fNum('b', 80, 'opt.cellB', ifCounts), fNum('c', 10, 'opt.cellC', ifCounts), fNum('d', 90, 'opt.cellD', ifCounts),
+      fSelect('design', [['cohort', 'lbl.cohort'], ['casecontrol', 'lbl.caseControl'], ['cross', 'lbl.crossSectional']], 'cohort'),
+      fNum('conf', 95, 'opt.confLevel')],
+    run: function (ds, o, t) {
+      var v = o.mode === 'counts' ? [cnt(o.a), cnt(o.b), cnt(o.c), cnt(o.d)] : table2x2(ds, o.exposure, o.exposureLevel, o.outcome, o.outcomeLevel);
+      var conf = toNum(o.conf) / 100; need(conf > 0.5 && conf < 1, 'err.badConf');
+      need(v[0] + v[1] > 0 && v[2] + v[3] > 0, 'err.emptyRow');
+      var e = S.epi2x2(v[0], v[1], v[2], v[3], conf), pc = F.num(conf * 100, 0) + '%';
+      var exL = o.mode === 'counts' ? t('lbl.exposed') : o.exposure + ' = ' + o.exposureLevel, unL = o.mode === 'counts' ? t('lbl.unexposed') : o.exposure + ' ≠ ' + o.exposureLevel;
+      var ouL = o.mode === 'counts' ? t('lbl.outcomePos') : o.outcome + ' = ' + o.outcomeLevel, onL = o.mode === 'counts' ? t('lbl.outcomeNeg') : o.outcome + ' ≠ ' + o.outcomeLevel;
+      var res = { title: t('an.epi2x2'), tables: [], charts: [], warnings: [] };
+      res.tables.push({ title: t('tbl.table2x2'), cols: [col('r', '', 'txt'), col('p', ouL, 'int'), col('n', onL, 'int'), col('tot', t('lbl.total'), 'int')],
+        rows: [{ r: exL, p: v[0], n: v[1], tot: v[0] + v[1] }, { r: unL, p: v[2], n: v[3], tot: v[2] + v[3] }, { r: t('lbl.total'), p: v[0] + v[2], n: v[1] + v[3], tot: v[0] + v[1] + v[2] + v[3], _bold: true }] });
+      var m = [];
+      if (o.design !== 'casecontrol') {
+        m.push({ m: t('lbl.riskExposed'), est: e.riskExposed, _fmt_est: 'pct' }, { m: t('lbl.riskUnexposed'), est: e.riskUnexposed, _fmt_est: 'pct' });
+        m.push({ m: o.design === 'cross' ? t('lbl.pr') : t('lbl.rr'), est: e.rr, ci: [e.rrLow, e.rrHigh] });
+        m.push({ m: t('lbl.rd'), est: e.rd, ci: [e.rdLow, e.rdHigh] });
+        m.push({ m: e.rd > 0 ? t('lbl.nnh') : t('lbl.nnt'), est: e.nnt, _fmt_est: 'd1' });
+        if (!isNaN(e.afe)) m.push({ m: t('lbl.afe'), est: e.afe, _fmt_est: 'pct' });
+        if (!isNaN(e.pe)) m.push({ m: t('lbl.pf'), est: e.pe, _fmt_est: 'pct' });
+      }
+      m.push({ m: t('lbl.or'), est: e.or, ci: [e.orLow, e.orHigh] });
+      var notes = [t('note.design.' + o.design)];
+      if (e.haldane) notes.push(t('note.haldane'));
+      res.tables.push({ title: t('tbl.effectMeasures'), cols: [col('m', t('col.measure'), 'txt'), col('est', t('col.estimate')), col('ci', 'CI ' + pc, 'ci')], rows: m, notes: notes, rowFmt: false });
+      var ch = e.chi, ex = ch.expected, minE = Math.min(ex[0][0], ex[0][1], ex[1][0], ex[1][1]);
+      res.tables.push({ title: t('tbl.chiTests'), cols: [col('test', t('col.test'), 'txt'), col('stat', t('col.value')), col('df', t('col.df'), 'int'), col('p', 'p', 'p')],
+        rows: [{ test: t('lbl.pearsonChi'), stat: ch.chi2, df: 1, p: ch.p }, { test: t('lbl.yates'), stat: e.chiYates.chi2, df: 1, p: e.chiYates.p }, { test: t('lbl.fisher'), p: e.fisher.p }],
+        notes: minE < 5 ? [t('note.useFisher')] : [] });
+      // interpretation
+      var ip = Interp(t), isCnt = o.mode === 'counts';
+      var EX = isCnt ? t('lbl.exposed').toLowerCase() : o.exposure + ' = ' + o.exposureLevel, UN = isCnt ? t('lbl.unexposed').toLowerCase() : o.exposure + ' ≠ ' + o.exposureLevel;
+      var OUT = isCnt ? t('ip.epi.outcome') : o.outcome + ' = ' + o.outcomeLevel, ci = function (lo, hi) { return n2(lo) + '–' + n2(hi); };
+      if (o.design !== 'casecontrol') {
+        ip.text('ip.epi.risk', { out: OUT, exp: EX, unexp: UN, r1: F.pct(e.riskExposed), r0: F.pct(e.riskUnexposed) });
+        var mname = o.design === 'cross' ? 'PR' : 'RR', rrSig = e.rrLow > 1 || e.rrHigh < 1;
+        if (rrSig && e.rr > 1) ip.text('ip.epi.rr.up', { exp: EX, unexp: UN, out: OUT, rr: n2(e.rr), m: mname, ci: ci(e.rrLow, e.rrHigh) });
+        else if (rrSig) ip.text('ip.epi.rr.down', { exp: EX, unexp: UN, out: OUT, rr: n2(e.rr), m: mname, ci: ci(e.rrLow, e.rrHigh), pct: F.pct(1 - e.rr) });
+        else ip.text('ip.epi.rr.ns', { exp: EX, out: OUT, rr: n2(e.rr), m: mname, ci: ci(e.rrLow, e.rrHigh) });
+        if (rrSig && isFinite(e.nnt)) ip.text(e.rd > 0 ? 'ip.epi.nnh' : 'ip.epi.nnt', { rd: F.pct(Math.abs(e.rd)), nnt: Math.ceil(e.nnt), exp: EX, out: OUT });
+      } else ip.note('ip.epi.cc');
+      var orSig = e.orLow > 1 || e.orHigh < 1;
+      ip.text(orSig ? 'ip.epi.or.sig' : 'ip.epi.or.ns', { exp: EX, unexp: UN, out: OUT, or: n2(e.or), ci: ci(e.orLow, e.orHigh), cmp: t(e.or >= 1 ? 'w.higher' : 'w.lower') });
+      var pT = minE < 5 ? e.fisher.p : ch.p;
+      ip.text('ip.epi.test', { test: t(minE < 5 ? 'lbl.fisher' : 'lbl.pearsonChi'), p: pTxt(pT), res: t(pT < ALPHA ? 'ip.res.sig' : 'ip.res.ns') });
+      if (e.haldane) ip.note('note.haldane');
+      ip.h0(pT < ALPHA, pT < ALPHA ? 'w.assocYes' : 'w.assocNo', { a: isCnt ? t('ip.epi.exposure') : o.exposure, b: isCnt ? t('ip.epi.outcome') : o.outcome });
+      var apaParts = [];
+      if (o.design !== 'casecontrol') apaParts.push((o.design === 'cross' ? 'PR' : 'RR') + ' = ' + n2(e.rr) + ', ' + t('ip.ci95') + ' ' + ciB(n2(e.rrLow), n2(e.rrHigh)));
+      apaParts.push('OR = ' + n2(e.or) + ', ' + t('ip.ci95') + ' ' + ciB(n2(e.orLow), n2(e.orHigh)));
+      apaParts.push(minE < 5 ? 'Fisher ' + apaP(e.fisher.p) : 'χ²(1, N = ' + ch.n + ') = ' + n2(ch.chi2) + ', ' + apaP(ch.p));
+      ip.apa(apaParts.join('; '));
+      ip.alpha();
+      res.interp = ip.done();
+      return res;
+    }
+  });
+
+  // 9. Diagnostic test --------------------------------------------------
+  A.push({
+    id: 'diagnostic', cat: 'epi', title: 'an.diagnostic',
+    fields: [modeField,
+      withIf(fVar('test', 'factor', true, 'opt.testVar'), ifVars), withIf(fLevel('testPos', 'test', 'opt.testPos'), ifVars),
+      withIf(fVar('ref', 'factor', true, 'opt.refVar'), ifVars), withIf(fLevel('refPos', 'ref', 'opt.refPos'), ifVars),
+      fNum('tp', 90, 'opt.tp', ifCounts), fNum('fp', 15, 'opt.fp', ifCounts), fNum('fn', 10, 'opt.fn', ifCounts), fNum('tn', 185, 'opt.tn', ifCounts),
+      fNum('prev', '', 'opt.prevalence'), fNum('conf', 95, 'opt.confLevel')],
+    run: function (ds, o, t) {
+      var v = o.mode === 'counts' ? [cnt(o.tp), cnt(o.fp), cnt(o.fn), cnt(o.tn)] : (function () { var x = table2x2(ds, o.test, o.testPos, o.ref, o.refPos); return [x[0], x[1], x[2], x[3]]; })();
+      var conf = toNum(o.conf) / 100; need(conf > 0.5 && conf < 1, 'err.badConf');
+      need(v[0] + v[2] > 0 && v[1] + v[3] > 0, 'err.needBothRef');
+      var d = S.diagnostic(v[0], v[1], v[2], v[3], conf), pc = F.num(conf * 100, 0) + '%';
+      var res = { title: t('an.diagnostic'), tables: [], charts: [], warnings: [] };
+      var tP = o.mode === 'counts' ? t('lbl.testPos') : o.test + ' = ' + o.testPos, tN = o.mode === 'counts' ? t('lbl.testNeg') : o.test + ' ≠ ' + o.testPos;
+      var rP = o.mode === 'counts' ? t('lbl.refPos') : o.ref + ' = ' + o.refPos, rN = o.mode === 'counts' ? t('lbl.refNeg') : o.ref + ' ≠ ' + o.refPos;
+      res.tables.push({ title: t('tbl.table2x2'), cols: [col('r', '', 'txt'), col('p', rP, 'int'), col('n', rN, 'int'), col('tot', t('lbl.total'), 'int')],
+        rows: [{ r: tP, p: v[0], n: v[1], tot: v[0] + v[1] }, { r: tN, p: v[2], n: v[3], tot: v[2] + v[3] }, { r: t('lbl.total'), p: v[0] + v[2], n: v[1] + v[3], tot: d.n, _bold: true }] });
+      var rows = [
+        { m: t('lbl.sens'), est: d.sens, ci: d.sensCI, _fmt_est: 'pct', _fmt_ci: 'cipct' }, { m: t('lbl.spec'), est: d.spec, ci: d.specCI, _fmt_est: 'pct', _fmt_ci: 'cipct' },
+        { m: t('lbl.ppv'), est: d.ppv, ci: d.ppvCI, _fmt_est: 'pct', _fmt_ci: 'cipct' }, { m: t('lbl.npv'), est: d.npv, ci: d.npvCI, _fmt_est: 'pct', _fmt_ci: 'cipct' },
+        { m: t('lbl.accuracy'), est: d.accuracy, ci: d.accuracyCI, _fmt_est: 'pct', _fmt_ci: 'cipct' }, { m: t('lbl.prevSample'), est: d.prevalence, ci: d.prevalenceCI, _fmt_est: 'pct', _fmt_ci: 'cipct' },
+        { m: t('lbl.lrPos'), est: d.lrPos, ci: d.lrPosCI, _fmt_ci: 'ci2', _fmt_est: 'd2' }, { m: t('lbl.lrNeg'), est: d.lrNeg, ci: d.lrNegCI, _fmt_ci: 'ci2', _fmt_est: 'd2' },
+        { m: t('lbl.youden'), est: d.youden, _fmt_est: 'd3' }, { m: t('lbl.dor'), est: d.dor, _fmt_est: 'd2' }];
+      var notes = [t('note.wilson')];
+      var prev = toNum(o.prev);
+      if (!isNaN(prev)) {
+        need(prev > 0 && prev < 100, 'err.badPrev');
+        var pr = prev / 100, ppv = d.sens * pr / (d.sens * pr + (1 - d.spec) * (1 - pr)), npv = d.spec * (1 - pr) / (d.spec * (1 - pr) + (1 - d.sens) * pr);
+        rows.push({ m: t('lbl.ppvAdj', { prev: F.num(prev, 1) }), est: ppv, _fmt_est: 'pct' }, { m: t('lbl.npvAdj', { prev: F.num(prev, 1) }), est: npv, _fmt_est: 'pct' });
+        notes.push(t('note.ppvAdj'));
+      }
+      res.tables.push({ title: t('tbl.diagMeasures'), cols: [col('m', t('col.measure'), 'txt'), col('est', t('col.estimate')), col('ci', 'CI ' + pc, 'ci')], rows: rows, notes: notes });
+      // interpretation
+      var ip = Interp(t), cip = function (a) { return F.pct(a[0]) + '–' + F.pct(a[1]); };
+      function lrTxt(lr, pos) {
+        if (!isFinite(lr)) return t(pos ? 'lr.p4' : 'lr.n4');
+        if (pos) return t(lr >= 10 ? 'lr.p4' : lr >= 5 ? 'lr.p3' : lr >= 2 ? 'lr.p2' : 'lr.p1');
+        return t(lr <= 0.1 ? 'lr.n4' : lr <= 0.2 ? 'lr.n3' : lr <= 0.5 ? 'lr.n2' : 'lr.n1');
+      }
+      ip.text('ip.dx.sens', { sens: F.pct(d.sens), ci: cip(d.sensCI), miss: F.pct(1 - d.sens), fn: v[2] });
+      ip.text('ip.dx.spec', { spec: F.pct(d.spec), ci: cip(d.specCI), fp: F.pct(1 - d.spec), nfp: v[1] });
+      ip.text('ip.dx.pv', { ppv: F.pct(d.ppv), npv: F.pct(d.npv), prev: F.pct(d.prevalence) });
+      ip.text('ip.dx.lr', { lrp: n2(d.lrPos), lrpTxt: lrTxt(d.lrPos, true), lrn: n2(d.lrNeg), lrnTxt: lrTxt(d.lrNeg, false) });
+      if (!isNaN(prev)) ip.text('ip.dx.prev', { prev: F.num(prev, 1), ppv: F.pct(ppv), npv: F.pct(npv) });
+      var q = d.youden >= 0.8 ? 'q.4' : d.youden >= 0.6 ? 'q.3' : d.youden >= 0.4 ? 'q.2' : 'q.1';
+      ip.raw('conclusion', t('ip.dx.concl', { acc: F.pct(d.accuracy), j: n3(d.youden), q: t(q) }));
+      ip.apa(t('lbl.sens') + ' = ' + F.pct(d.sens) + ' (' + t('ip.ci95') + ' ' + cip(d.sensCI) + '); ' + t('lbl.spec').toLowerCase() + ' = ' + F.pct(d.spec) + ' (' + t('ip.ci95') + ' ' + cip(d.specCI) + '); PPV = ' + F.pct(d.ppv) + '; NPV = ' + F.pct(d.npv) + '; LR+ = ' + n2(d.lrPos) + '; LR− = ' + n2(d.lrNeg));
+      res.interp = ip.done();
+      return res;
+    }
+  });
+
+  // 10. ROC curve ------------------------------------------------------
+  A.push({
+    id: 'roc', cat: 'epi', title: 'an.roc',
+    fields: [fVars('vars', 'continuous', true, 'opt.predictors'), fVar('outcome', 'factor', true, 'opt.stateVar'), fLevel('outcomeLevel', 'outcome', 'opt.positiveLevel'),
+      fSelect('direction', [['higher', 'lbl.higherPos'], ['lower', 'lbl.lowerPos']], 'higher'), fCheck('coords', false), fCheck('plot', true)],
+    run: function (ds, o, t) {
+      var res = { title: t('an.roc'), tables: [], charts: [], warnings: [] }, rows = [], cuts = [], curves = [], aucs = [];
+      need(levelsOf(ds, o.outcome).length === 2, 'err.binary', { name: o.outcome });
+      o.vars.forEach(function (v) {
+        var rr = complete(ds, [{ name: v, num: true }, { name: o.outcome }]), x = numsAt(ds, v, rr), y = strsAt(ds, o.outcome, rr).map(function (s) { return s === o.outcomeLevel; });
+        var sgn = o.direction === 'lower' ? -1 : 1, r = S.roc(x.map(function (z) { return sgn * z; }), y);
+        need(r, 'err.needBothRef');
+        var best = r.best;
+        rows.push({ v: v, auc: r.auc, se: r.se, ci: [r.ciLow, r.ciHigh], p: r.p, cut: best ? sgn * best.cutoff : NaN, sens: best ? best.sens : NaN, spec: best ? best.spec : NaN, n: r.nPos + ' / ' + r.nNeg });
+        curves.push({ name: v + ' (AUC ' + F.num(r.auc, 3) + ')', points: r.coords.map(function (c) { return [1 - c.spec, c.sens]; }),
+          best: best ? [1 - best.spec, best.sens] : null, bestLabel: best ? (o.direction === 'lower' ? '≤ ' : '≥ ') + F.num(sgn * best.cutoff, 2) : '' });
+        aucs.push({ v: v, r: r, best: best, sgn: sgn });
+        if (o.coords) r.coords.forEach(function (c) { if (isFinite(c.cutoff)) cuts.push({ v: v, cut: sgn * c.cutoff, sens: c.sens, spec: c.spec, youden: c.youden }); });
+      });
+      var rule = o.direction === 'lower' ? '≤' : '≥';
+      res.tables.push({ title: t('tbl.auc'), cols: [col('v', t('col.variable'), 'txt'), col('n', t('col.posNeg'), 'txt'), col('auc', 'AUC'), col('se', t('col.se')), col('ci', 'CI 95%', 'ci'), col('p', 'p', 'p'),
+        col('cut', t('col.optCut') + ' (' + rule + ')'), col('sens', t('lbl.sens'), 'pct'), col('spec', t('lbl.spec'), 'pct')], rows: rows, notes: [t('note.roc', { level: o.outcomeLevel })] });
+      if (o.coords) res.tables.push({ title: t('tbl.rocCoords'), cols: [col('v', t('col.variable'), 'txt'), col('cut', t('col.cutoff') + ' (' + rule + ')'), col('sens', t('lbl.sens'), 'pct'), col('spec', t('lbl.spec'), 'pct'), col('youden', 'Youden J')], rows: cuts });
+      if (o.plot) res.charts.push({ type: 'roc', title: t('chart.roc'), curves: curves });
+      var ip = Interp(t);
+      aucs.forEach(function (x) {
+        ip.text('ip.roc.auc', { v: x.v, auc: n3(x.r.auc), lo: n3(x.r.ciLow), hi: n3(x.r.ciHigh), p: pTxt(x.r.p), cat: t(aucCat(x.r.auc)), state: o.outcome, lvl: o.outcomeLevel });
+        if (!(x.r.p < ALPHA)) ip.note('ip.roc.chance', { v: x.v });
+        if (x.best) ip.text('ip.roc.cut', { v: x.v, rule: o.direction === 'lower' ? '≤' : '≥', cut: n2(x.sgn * x.best.cutoff), sens: F.pct(x.best.sens), spec: F.pct(x.best.spec), j: n3(x.best.youden) });
+        ip.apa(x.v + ': AUC = ' + lz(n3(x.r.auc)) + ', ' + t('ip.ci95') + ' ' + ciB(lz(n3(x.r.ciLow)), lz(n3(x.r.ciHigh))) + ', ' + apaP(x.r.p));
+      });
+      if (aucs.length > 1) { var top = aucs.slice().sort(function (a, b) { return b.r.auc - a.r.auc; })[0]; ip.raw('conclusion', t('ip.roc.best', { v: top.v, auc: n3(top.r.auc) })); }
+      ip.alpha();
+      res.interp = ip.done();
+      return res;
+    }
+  });
+
+  // 11. Correlation ----------------------------------------------------
+  A.push({
+    id: 'correlation', cat: 'corr', title: 'an.correlation',
+    fields: [fVars('vars', 'continuous', true, 'opt.vars', 2), fCheck('pearson', true), fCheck('spearman', false), fCheck('ci', true, 'opt.showCI'), fCheck('scatter', true)],
+    run: function (ds, o, t) {
+      need(o.vars.length >= 2, 'err.need2vars');
+      need(o.pearson || o.spearman, 'err.chooseMethod');
+      var rows = [], res = { title: t('an.correlation'), tables: [], charts: [], warnings: [] }, ip = Interp(t), nSig = 0, nTot = 0;
+      for (var i = 0; i < o.vars.length; i++) for (var j = i + 1; j < o.vars.length; j++) {
+        var a = o.vars[i], b = o.vars[j], rr = complete(ds, [{ name: a, num: true }, { name: b, num: true }]);
+        need(rr.length >= 4, 'err.tooFew');
+        var x = numsAt(ds, a, rr), y = numsAt(ds, b, rr);
+        if (o.pearson) { var p = S.pearson(x, y); rows.push({ pair: a + ' – ' + b, method: 'Pearson r', r: p.r, ci: o.ci ? [p.ciLow, p.ciHigh] : null, df: p.df, p: p.p, n: p.n }); corrIp(a, b, 'Pearson r', p.r, p.p, p.n, p.df, true); }
+        if (o.spearman) { var s = S.spearman(x, y); rows.push({ pair: a + ' – ' + b, method: "Spearman ρ", r: s.rho, df: s.df, p: s.p, n: s.n }); corrIp(a, b, 'Spearman ρ', s.rho, s.p, s.n, s.df, false); }
+        if (o.scatter && o.vars.length <= 4) {
+          var lr = S.linearRegression(x.map(function (v) { return [1, v]; }), y, ['', '']);
+          res.charts.push({ type: 'scatter', title: a + ' × ' + b, xLabel: a, yLabel: b, points: x.map(function (v, k) { return [v, y[k]]; }), line: lr.error ? null : { a: lr.coefs[0].b, b: lr.coefs[1].b }, r2: lr.error ? undefined : lr.r2 });
+        }
+      }
+      function corrIp(a, b, method, r, p, n, df, isPearson) {
+        var sg = p < ALPHA;
+        ip.text(sg ? 'ip.corr.sig' : 'ip.corr.ns', { a: a, b: b, method: method, r: n3(r), p: pTxt(p), n: n, str: t(strength(r)), dir: t(r >= 0 ? 'dir.pos' : 'dir.neg'), hl: t(r >= 0 ? 'w.higher2' : 'w.lower2') });
+        if (sg && isPearson) ip.text('ip.corr.r2', { r2: n3(r * r), pct: F.pct(r * r) });
+        nSig += sg ? 1 : 0; nTot++;
+        ip.apa(a + ' – ' + b + ': ' + (isPearson ? 'r' : 'rₛ') + '(' + df + ') = ' + lz(n3(r)) + ', ' + apaP(p));
+      }
+      if (nTot > 1) ip.raw('conclusion', t('ip.corr.concl', { k: nSig, n: nTot }));
+      else if (nTot === 1) ip.h0(nSig === 1, nSig ? 'w.assocYes' : 'w.assocNo', { a: o.vars[0], b: o.vars[1] });
+      ip.alpha();
+      res.interp = ip.done();
+      res.tables.push({ title: t('tbl.correlations'), cols: [col('pair', t('col.pair'), 'txt'), col('method', t('col.method'), 'txt'), col('r', t('col.coef')), col('ci', 'CI 95%', 'ci'), col('df', t('col.df'), 'int'), col('p', 'p', 'p'), col('n', t('col.n'), 'int')],
+        rows: rows, notes: [t('note.corr')] });
+      return res;
+    }
+  });
+
+  // design matrix with dummy coding (first level = reference)
+  function design(ds, rows, covs, facs) {
+    var names = ['(Intercept)'], cols = [], refs = [], meta = [{ kind: 'intercept' }];
+    covs.forEach(function (c) { names.push(c); meta.push({ kind: 'num', name: c }); cols.push({ type: 'num', name: c, vals: numsAt(ds, c, rows) }); });
+    facs.forEach(function (f) {
+      var lv = levelsOf(ds, f), vals = strsAt(ds, f, rows), present = lv.filter(function (l) { return vals.indexOf(l) >= 0; });
+      refs.push({ f: f, ref: present[0] });
+      present.slice(1).forEach(function (l) { names.push(f + ': ' + l + ' vs ' + present[0]); meta.push({ kind: 'dummy', f: f, level: l, ref: present[0] }); cols.push({ type: 'dummy', vals: vals, level: l }); });
+    });
+    var X = rows.map(function (r, i) { var row = [1]; cols.forEach(function (c) { row.push(c.type === 'num' ? c.vals[i] : (c.vals[i] === c.level ? 1 : 0)); }); return row; });
+    return { X: X, names: names, refs: refs, meta: meta };
+  }
+
+  // 12. Linear regression ----------------------------------------------
+  A.push({
+    id: 'linreg', cat: 'corr', title: 'an.linreg',
+    fields: [fVar('dep', 'continuous', true, 'opt.depVar'), fVars('covs', 'continuous', false, 'opt.covariates'), fVars('facs', 'factor', false, 'opt.factors'),
+      fCheck('stdBeta', true), fCheck('vif', false), fCheck('residPlot', false)],
+    run: function (ds, o, t) {
+      var covs = o.covs || [], facs = o.facs || [];
+      need(covs.length + facs.length >= 1, 'err.needPredictor');
+      need(covs.indexOf(o.dep) < 0, 'err.depInPred');
+      var specs = [{ name: o.dep, num: true }].concat(covs.map(function (c) { return { name: c, num: true }; }), facs.map(function (f) { return { name: f }; }));
+      var rr = complete(ds, specs), dm = design(ds, rr, covs, facs), y = numsAt(ds, o.dep, rr);
+      need(rr.length > dm.names.length + 1, 'err.tooFew');
+      var m = S.linearRegression(dm.X, y, dm.names);
+      need(!m.error, 'err.singular');
+      var res = { title: t('an.linreg'), tables: [], charts: [], warnings: [] };
+      res.tables.push({ title: t('tbl.modelFit'), cols: [col('n', t('col.n'), 'int'), col('r', 'R'), col('r2', 'R²'), col('adj', t('col.adjR2')), col('rmse', 'RMSE'), col('f', 'F'), col('df', t('col.df'), 'txt'), col('p', 'p', 'p')],
+        rows: [{ n: m.n, r: Math.sqrt(m.r2), r2: m.r2, adj: m.adjR2, rmse: m.rmse, f: m.f, df: m.df1 + ', ' + m.df2, p: m.p }] });
+      var cols = [col('name', t('col.predictor'), 'txt'), col('b', 'B'), col('se', t('col.se')), col('ci', 'CI 95%', 'ci'), col('t', 't'), col('p', 'p', 'p')];
+      if (o.stdBeta) cols.push(col('beta', 'β'));
+      if (o.vif) cols.push(col('vif', 'VIF', 'd2'));
+      res.tables.push({ title: t('tbl.coefs') + ': ' + o.dep, cols: cols,
+        rows: m.coefs.map(function (c) { return { name: c.name, b: c.b, se: c.se, ci: [c.ciLow, c.ciHigh], t: c.t, p: c.p, beta: c.beta, vif: c.vif }; }),
+        notes: dm.refs.length ? [t('note.reference', { list: dm.refs.map(function (r) { return r.f + ' = ' + r.ref; }).join('; ') })] : [] });
+      if (o.residPlot) res.charts.push({ type: 'scatter', title: t('chart.resid'), xLabel: t('lbl.fitted'), yLabel: t('lbl.residuals'), points: m.fitted.map(function (f, i) { return [f, m.residuals[i]]; }), hline: 0 });
+      // interpretation
+      var ip = Interp(t), sigM = m.p < ALPHA, nsList = [], vifHigh = [], best = null;
+      ip.text(sigM ? 'ip.lin.model.sig' : 'ip.lin.model.ns', { dep: o.dep, df1: m.df1, df2: m.df2, f: n2(m.f), p: pTxt(m.p), pct: F.pct(m.r2), r2: n3(m.r2), adj: n3(m.adjR2), n: m.n });
+      m.coefs.forEach(function (c, j) {
+        var mt = dm.meta[j]; if (mt.kind === 'intercept') return;
+        if (c.vif > 5) vifHigh.push(mt.kind === 'num' ? mt.name : mt.f + ' (' + mt.level + ')');
+        if (!(c.p < ALPHA)) { nsList.push(mt.kind === 'num' ? mt.name : mt.f + ': ' + mt.level); return; }
+        if (mt.kind === 'num') ip.text('ip.lin.num.sig', { x: mt.name, dep: o.dep, b: n3(c.b), lo: n3(c.ciLow), hi: n3(c.ciHigh), p: pTxt(c.p), dirw: t(c.b >= 0 ? 'w.up' : 'w.down'), absb: n3(Math.abs(c.b)) });
+        else ip.text('ip.lin.dum.sig', { lvl: mt.f + ' = ' + mt.level, ref: mt.ref, dep: o.dep, b: n3(c.b), p: pTxt(c.p), absb: n3(Math.abs(c.b)), hl: t(c.b >= 0 ? 'w.higher2' : 'w.lower2') });
+        if (isFinite(c.beta) && (!best || Math.abs(c.beta) > Math.abs(best.beta))) best = { x: mt.kind === 'num' ? mt.name : mt.f + ' (' + mt.level + ')', beta: c.beta };
+      });
+      if (nsList.length) ip.text('ip.lin.ns', { list: nsList.join(', ') });
+      if (best) ip.text('ip.lin.strongest', { x: best.x, beta: n3(best.beta) });
+      ip.text('ip.lin.eq', { dep: o.dep, eq: m.coefs.map(function (c, j) { return (j === 0 ? n3(c.b) : (c.b < 0 ? ' − ' : ' + ') + n3(Math.abs(c.b)) + '·' + (dm.meta[j].kind === 'num' ? dm.meta[j].name : '[' + dm.meta[j].f + '=' + dm.meta[j].level + ']')); }).join('') });
+      if (vifHigh.length) ip.note('ip.lin.vif', { list: vifHigh.join(', ') });
+      ip.note('ip.lin.check');
+      ip.raw('conclusion', t(sigM ? 'ip.h0.reject' : 'ip.h0.keep', { what: t(sigM ? 'w.modelYes' : 'w.modelNo', { dep: o.dep }) }));
+      ip.apa('F(' + m.df1 + ', ' + m.df2 + ') = ' + n2(m.f) + ', ' + apaP(m.p) + ', R² = ' + lz(n3(m.r2)) + ', adj. R² = ' + lz(n3(m.adjR2)));
+      m.coefs.forEach(function (c, j) { if (j) ip.apa(dm.names[j] + ': B = ' + n3(c.b) + ', SE = ' + n3(c.se) + ', β = ' + lz(n3(c.beta)) + ', t = ' + n2(c.t) + ', ' + apaP(c.p)); });
+      ip.alpha();
+      res.interp = ip.done();
+      return res;
+    }
+  });
+
+  // 13. Logistic regression ---------------------------------------------
+  A.push({
+    id: 'logreg', cat: 'corr', title: 'an.logreg',
+    fields: [fVar('dep', 'factor', true, 'opt.depBinary'), fLevel('event', 'dep', 'opt.eventLevel'), fVars('covs', 'continuous', false, 'opt.covariates'), fVars('facs', 'factor', false, 'opt.factors'),
+      fCheck('hl', true, 'opt.hosmer'), fCheck('classTable', true)],
+    run: function (ds, o, t) {
+      var covs = o.covs || [], facs = o.facs || [];
+      need(covs.length + facs.length >= 1, 'err.needPredictor');
+      need(facs.indexOf(o.dep) < 0, 'err.depInPred');
+      need(levelsOf(ds, o.dep).length === 2, 'err.binary', { name: o.dep });
+      var specs = [{ name: o.dep }].concat(covs.map(function (c) { return { name: c, num: true }; }), facs.map(function (f) { return { name: f }; }));
+      var rr = complete(ds, specs), dm = design(ds, rr, covs, facs), y = strsAt(ds, o.dep, rr).map(function (s) { return s === o.event ? 1 : 0; });
+      var ev = S.sum(y);
+      need(ev > 0 && ev < y.length, 'err.noEvents');
+      var m = S.logisticRegression(dm.X, y, dm.names);
+      need(!m.error, 'err.singular');
+      var res = { title: t('an.logreg'), tables: [], charts: [], warnings: [] };
+      if (!m.converged) res.warnings.push(t('warn.notConverged'));
+      if (m.separation) res.warnings.push(t('warn.separation'));
+      if (ev / dm.names.length < 10) res.warnings.push(t('warn.epv', { epv: F.num(ev / (dm.names.length - 1), 1) }));
+      res.tables.push({ title: t('tbl.modelFit'), cols: [col('n', t('col.n'), 'int'), col('ev', t('col.events'), 'int'), col('dev', t('col.deviance')), col('aic', 'AIC'), col('chi', 'χ² (LR)'), col('df', t('col.df'), 'int'), col('p', 'p', 'p'), col('nag', 'R² Nagelkerke'), col('cs', 'R² Cox-Snell')],
+        rows: [{ n: m.n, ev: ev, dev: m.deviance, aic: m.aic, chi: m.lrChi2, df: m.df, p: m.p, nag: m.nagelkerke, cs: m.coxSnell }] });
+      res.tables.push({ title: t('tbl.coefs') + ': P(' + o.dep + ' = ' + o.event + ')', cols: [col('name', t('col.predictor'), 'txt'), col('b', 'B'), col('se', t('col.se')), col('z', 'z (Wald)'), col('p', 'p', 'p'), col('or', 'OR'), col('ci', 'CI 95% OR', 'ci')],
+        rows: m.coefs.map(function (c) { return { name: c.name, b: c.b, se: c.se, z: c.z, p: c.p, or: c.or, ci: [c.orLow, c.orHigh] }; }),
+        notes: dm.refs.length ? [t('note.reference', { list: dm.refs.map(function (r) { return r.f + ' = ' + r.ref; }).join('; ') })] : [] });
+      if (o.hl) res.tables.push({ title: 'Hosmer-Lemeshow', cols: [col('chi', 'χ²'), col('df', t('col.df'), 'int'), col('p', 'p', 'p')], rows: [{ chi: m.hosmerLemeshow.chi2, df: m.hosmerLemeshow.df, p: m.hosmerLemeshow.p }], notes: [t('note.hl')] });
+      if (o.classTable) {
+        var c = m.classification;
+        res.tables.push({ title: t('tbl.classification'), cols: [col('obs', t('col.observed'), 'txt'), col('p1', t('col.pred') + ' ' + o.event, 'int'), col('p0', t('col.pred') + ' ' + t('lbl.other'), 'int'), col('pc', t('col.pctCorrect'), 'pct')],
+          rows: [{ obs: o.event, p1: c.tp, p0: c.fn, pc: c.tp / (c.tp + c.fn) }, { obs: t('lbl.other'), p1: c.fp, p0: c.tn, pc: c.tn / (c.tn + c.fp) }, { obs: t('lbl.overall'), pc: c.accuracy, _bold: true }],
+          notes: [t('note.cutoff05')] });
+      }
+      // interpretation
+      var ip = Interp(t), sigM = m.p < ALPHA, nsList = [], hl = m.hosmerLemeshow, cl = m.classification;
+      ip.text(sigM ? 'ip.log.model.sig' : 'ip.log.model.ns', { dep: o.dep, df: m.df, chi: n2(m.lrChi2), p: pTxt(m.p), pct: F.pct(m.nagelkerke), nag: n3(m.nagelkerke), n: m.n, ev: ev });
+      if (isFinite(hl.p)) ip.text(hl.p >= ALPHA ? 'ip.log.hl.ok' : 'ip.log.hl.bad', { p: pTxt(hl.p) });
+      m.coefs.forEach(function (c, j) {
+        var mt = dm.meta[j]; if (mt.kind === 'intercept') return;
+        if (!(c.p < ALPHA)) { nsList.push(mt.kind === 'num' ? mt.name : mt.f + ': ' + mt.level); return; }
+        var vv = { x: mt.kind === 'num' ? mt.name : '', dep: o.dep, ev: o.event, or: n2(c.or), lo: n2(c.orLow), hi: n2(c.orHigh), p: pTxt(c.p), pct: F.pct(1 - c.or) };
+        if (mt.kind === 'num') ip.text(c.or >= 1 ? 'ip.log.num.up' : 'ip.log.num.down', vv);
+        else { vv.lvl = mt.f + ' = ' + mt.level; vv.ref = mt.ref; vv.cmp = t(c.or >= 1 ? 'w.higher' : 'w.lower'); ip.text('ip.log.dum.sig', vv); }
+      });
+      if (nsList.length) ip.text('ip.log.ns', { list: nsList.join(', ') });
+      ip.text('ip.log.class', { acc: F.pct(cl.accuracy), sens: F.pct(cl.tp / Math.max(1, cl.tp + cl.fn)), spec: F.pct(cl.tn / Math.max(1, cl.tn + cl.fp)) });
+      ip.raw('conclusion', t(sigM ? 'ip.h0.reject' : 'ip.h0.keep', { what: t(sigM ? 'w.modelYes' : 'w.modelNo', { dep: o.dep }) }));
+      ip.apa('χ²(' + m.df + ') = ' + n2(m.lrChi2) + ', ' + apaP(m.p) + ', Nagelkerke R² = ' + lz(n3(m.nagelkerke)) + (isFinite(hl.p) ? '; Hosmer-Lemeshow χ²(' + hl.df + ') = ' + n2(hl.chi2) + ', ' + apaP(hl.p) : ''));
+      m.coefs.forEach(function (c, j) { if (j) ip.apa(dm.names[j] + ': OR = ' + n2(c.or) + ', ' + t('ip.ci95') + ' ' + ciB(c.orLow, c.orHigh) + ', ' + apaP(c.p)); });
+      ip.alpha();
+      res.interp = ip.done();
+      return res;
+    }
+  });
+
+  // 14. Kaplan-Meier ---------------------------------------------------
+  A.push({
+    id: 'km', cat: 'surv', title: 'an.km',
+    fields: [fVar('time', 'continuous', true, 'opt.timeVar'), fVar('event', 'any', true, 'opt.eventVar'), fLevel('eventLevel', 'event', 'opt.eventLevel'),
+      fVar('group', 'factor', false, 'opt.groupVarOpt'), fCheck('table', false, 'opt.survTable'), fCheck('logrank', true), fCheck('plot', true), fCheck('ciPlot', false)],
+    run: function (ds, o, t) {
+      need(o.time !== o.event, 'err.sameVar');
+      var specs = [{ name: o.time, num: true }, { name: o.event }]; if (o.group) specs.push({ name: o.group });
+      var rr = complete(ds, specs), time = numsAt(ds, o.time, rr), ev = strsAt(ds, o.event, rr).map(function (s) { return s === o.eventLevel; });
+      need(time.every(function (x) { return x >= 0; }), 'err.negTime');
+      need(ev.some(Boolean), 'err.noEvents');
+      var g = o.group ? strsAt(ds, o.group, rr) : time.map(function () { return t('lbl.all'); });
+      var levels = o.group ? levelsOf(ds, o.group).filter(function (l) { return g.indexOf(l) >= 0; }) : [t('lbl.all')];
+      var res = { title: t('an.km'), tables: [], charts: [], warnings: [] }, sum = [], curves = [], survRows = [];
+      levels.forEach(function (l) {
+        var ti = [], ei = []; g.forEach(function (x, i) { if (x === l) { ti.push(time[i]); ei.push(ev[i]); } });
+        var km = S.kaplanMeier(ti, ei);
+        sum.push({ g: l, n: km.n, ev: km.events, cens: km.n - km.events, med: km.median, ci: [km.medianLow, km.medianHigh] });
+        curves.push({ name: l, rows: km.rows, censorTimes: km.censorTimes });
+        if (o.table) km.rows.forEach(function (r) { survRows.push({ g: l, time: r.time, risk: r.atRisk, ev: r.events, s: r.surv, se: r.se, ci: [r.ciLow, r.ciHigh] }); });
+      });
+      res.tables.push({ title: t('tbl.survSummary'), cols: [col('g', t('col.group'), 'txt'), col('n', t('col.n'), 'int'), col('ev', t('col.events'), 'int'), col('cens', t('col.censored'), 'int'), col('med', t('col.medianSurv')), col('ci', 'CI 95%', 'ci')],
+        rows: sum, notes: [t('note.km')] });
+      if (o.logrank && levels.length >= 2) {
+        var lr = S.logRank(time, ev, g);
+        res.tables.push({ title: t('tbl.logrank'), cols: [col('chi', 'χ²'), col('df', t('col.df'), 'int'), col('p', 'p', 'p')], rows: [{ chi: lr.chi2, df: lr.df, p: lr.p }] });
+        res.tables.push({ title: t('tbl.obsExp'), cols: [col('g', t('col.group'), 'txt'), col('o', t('col.observed'), 'int'), col('e', t('col.expected'), 'd2')],
+          rows: lr.levels.map(function (l, i) { return { g: l, o: lr.observed[i], e: lr.expected[i] }; }) });
+      }
+      if (o.table) res.tables.push({ title: t('tbl.survTable'), cols: [col('g', t('col.group'), 'txt'), col('time', t('col.time')), col('risk', t('col.atRisk'), 'int'), col('ev', t('col.events'), 'int'), col('s', t('col.survival')), col('se', t('col.se')), col('ci', 'CI 95%', 'ci')], rows: survRows });
+      if (o.plot) res.charts.push({ type: 'km', title: t('chart.km'), xLabel: o.time, yLabel: t('col.survival'), curves: curves, ci: !!o.ciPlot });
+      // interpretation
+      var ip = Interp(t);
+      sum.forEach(function (x, i) {
+        var lastRow = curves[i].rows[curves[i].rows.length - 1];
+        if (isFinite(x.med)) ip.text('ip.km.median', { g: x.g, med: n2(x.med), lo: n2(x.ci[0]), hi: isFinite(x.ci[1]) ? n2(x.ci[1]) : t('ip.notReached'), ev: x.ev, n: x.n, unit: o.time });
+        else ip.text('ip.km.medianNR', { g: x.g, ev: x.ev, n: x.n });
+        if (lastRow) ip.text('ip.km.last', { g: x.g, t: n2(lastRow.time), s: F.pct(lastRow.surv) });
+      });
+      if (levels.length >= 2) {
+        var lr2 = lr || S.logRank(time, ev, g), ratio = lr2.levels.map(function (l, i) { return lr2.observed[i] / Math.max(1e-9, lr2.expected[i]); });
+        var bi = ratio.indexOf(Math.min.apply(null, ratio)), sgK = lr2.p < ALPHA;
+        ip.text(sgK ? 'ip.km.lr.sig' : 'ip.km.lr.ns', { df: lr2.df, chi: n2(lr2.chi2), p: pTxt(lr2.p), best: lr2.levels[bi], o: lr2.observed[bi], e: n2(lr2.expected[bi]) });
+        ip.h0(sgK, sgK ? 'w.survYes' : 'w.survNo', { g: o.group });
+        ip.apa('Log-rank χ²(' + lr2.df + ') = ' + n2(lr2.chi2) + ', ' + apaP(lr2.p));
+        ip.alpha();
+      }
+      sum.forEach(function (x) { ip.apa(x.g + ': median = ' + (isFinite(x.med) ? n2(x.med) : 'NR') + ', ' + t('ip.ci95') + ' ' + ciB(n2(x.ci[0]), (isFinite(x.ci[1]) ? n2(x.ci[1]) : 'NR'))); });
+      res.interp = ip.done();
+      return res;
+    }
+  });
+
+  P.analyses = A;
+  // helpers shared with Analyses2.html
+  P.ahelp = { fVar: fVar, fVars: fVars, fLevel: fLevel, fCheck: fCheck, fNum: fNum, fSelect: fSelect, withIf: withIf, need: need, col: col, Interp: Interp,
+    n2: n2, n3: n3, pTxt: pTxt, apaP: apaP, lz: lz, ciB: ciB, magD: magD, magEta: magEta, magV: magV, mag: mag, strength: strength, aucCat: aucCat, design: design,
+    splitBy: splitBy, levelsOf: levelsOf, complete: complete, numsAt: numsAt, strsAt: strsAt, toNum: toNum, isMissing: isMissing, rawCol: rawCol, varInfo: varInfo, ALPHA: ALPHA };
+  P.analysisById = function (id) { for (var i = 0; i < A.length; i++) if (A[i].id === id) return A[i]; return null; };
+  P.categories = [
+    { id: 'desc', label: 'cat.desc' }, { id: 'compare', label: 'cat.compare' }, { id: 'epi', label: 'cat.epi' },
+    { id: 'corr', label: 'cat.corr' }, { id: 'surv', label: 'cat.surv' }];
+})(PJS);
+if (typeof module !== 'undefined' && module.exports) module.exports = PJS;
+</script>

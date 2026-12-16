@@ -1,0 +1,241 @@
+id,kelompok,jenis_kelamin,usia,pendidikan,merokok,imt,sistolik_awal,sistolik_akhir,gula_darah,diabetes,hasil_tes_cepat,waktu_bulan,meninggal
+1,Intervensi,Perempuan,50,SMA,Tidak,17.0,146,130,126,Tidak,Positif,36.9,0
+2,Kontrol,Perempuan,45,Perguruan Tinggi,Ya,26.5,144,132,134,Ya,Positif,15.5,0
+3,Kontrol,Perempuan,45,SMA,Tidak,24.3,127,129,126,Tidak,Negatif,11.6,0
+4,Intervensi,Perempuan,41,SMA,Tidak,24.6,155,151,131,Tidak,Negatif,21.8,0
+5,Kontrol,Perempuan,50,SMP,Tidak,25.5,153,,134,Tidak,Negatif,55.1,0
+6,Kontrol,Laki-laki,50,SMP,Tidak,22.7,156,159,133,Tidak,Negatif,48.8,0
+7,Kontrol,Perempuan,68,SMA,Tidak,26.2,163,155,235,Ya,Positif,43.8,1
+8,Kontrol,Laki-laki,67,SMA,Tidak,21.2,158,150,130,Tidak,Negatif,26.4,1
+9,Intervensi,Perempuan,67,SD,Tidak,25.0,153,138,157,Tidak,Positif,49.8,0
+10,Kontrol,Laki-laki,73,SD,Tidak,24.4,165,170,131,Ya,Positif,9.0,1
+11,Intervensi,Laki-laki,40,SMP,Tidak,18.7,134,132,149,Tidak,Positif,48.7,0
+12,Intervensi,Laki-laki,59,SD,Tidak,20.7,141,132,135,Ya,Positif,16.8,1
+13,Intervensi,Laki-laki,60,SMA,Ya,23.1,154,148,138,Ya,Positif,7.3,1
+14,Intervensi,Perempuan,57,Perguruan Tinggi,Ya,23.3,140,145,138,Ya,Positif,19.9,1
+15,Intervensi,Laki-laki,73,SD,Ya,26.5,167,155,157,Tidak,Negatif,7.0,1
+16,Kontrol,Perempuan,77,SMA,Tidak,23.9,168,156,152,Tidak,Negatif,23.3,0
+17,Intervensi,Laki-laki,62,SMP,Ya,25.3,161,153,149,Tidak,Negatif,38.5,1
+18,Intervensi,Laki-laki,59,SMA,Tidak,23.9,158,152,148,Ya,Positif,17.9,0
+19,Kontrol,Laki-laki,41,SD,Ya,15.1,134,129,116,Ya,Positif,40.3,0
+20,Kontrol,Perempuan,41,SMA,Ya,25.0,147,142,141,Ya,Positif,9.9,0
+21,Kontrol,Laki-laki,59,SMP,Ya,22.1,155,,121,Tidak,Positif,13.0,0
+22,Intervensi,Perempuan,51,SMA,Tidak,24.9,171,157,180,Tidak,Negatif,50.8,0
+23,Intervensi,Perempuan,39,SD,Ya,22.4,128,109,140,Tidak,Positif,36.8,1
+24,Intervensi,Perempuan,51,SMP,Tidak,28.1,175,142,160,Tidak,Negatif,44.8,0
+25,Kontrol,Perempuan,56,Perguruan Tinggi,Tidak,25.3,142,145,146,Tidak,Negatif,22.5,1
+26,Intervensi,Perempuan,61,SMA,Tidak,28.3,153,151,143,Ya,Positif,13.3,1
+27,Intervensi,Laki-laki,51,SD,Ya,28.6,159,138,143,Ya,Positif,22.0,0
+28,Intervensi,Perempuan,49,Perguruan Tinggi,Tidak,23.2,152,145,131,Tidak,Negatif,13.4,0
+29,Kontrol,Laki-laki,52,SD,Ya,28.8,156,150,171,Tidak,Negatif,14.9,0
+30,Intervensi,Laki-laki,54,SD,Ya,26.4,158,147,153,Ya,Positif,10.1,1
+31,Intervensi,Laki-laki,40,SD,Tidak,21.3,154,138,119,Tidak,Negatif,43.7,0
+32,Intervensi,Perempuan,60,SMA,Tidak,25.0,184,172,134,Tidak,Negatif,59.6,0
+33,Intervensi,Perempuan,74,SMA,Tidak,25.9,167,162,207,Ya,Negatif,34.5,0
+34,Kontrol,Perempuan,60,Perguruan Tinggi,Tidak,30.6,167,159,191,Ya,Positif,20.5,0
+35,Kontrol,Perempuan,38,SMA,Ya,24.1,143,134,125,Ya,Positif,5.8,1
+36,Kontrol,Perempuan,53,Perguruan Tinggi,Tidak,31.8,175,163,149,Ya,Positif,42.0,1
+37,Kontrol,Perempuan,34,Perguruan Tinggi,Tidak,28.6,139,144,123,Ya,Positif,15.7,0
+38,Kontrol,Laki-laki,34,SMP,Tidak,17.0,136,126,142,Tidak,Negatif,43.8,0
+39,Kontrol,Perempuan,59,SMA,Tidak,21.4,137,138,145,Tidak,Negatif,20.8,0
+40,Kontrol,Perempuan,53,Perguruan Tinggi,Tidak,27.8,120,106,189,Tidak,Negatif,47.9,0
+41,Intervensi,Perempuan,45,SMP,Tidak,19.7,166,137,127,Tidak,Negatif,39.8,0
+42,Intervensi,Perempuan,31,SD,Tidak,27.4,151,135,117,Tidak,Positif,6.8,1
+43,Kontrol,Perempuan,39,Perguruan Tinggi,Tidak,31.0,157,155,155,Tidak,Negatif,20.3,0
+44,Kontrol,Laki-laki,54,SD,Ya,24.4,143,148,121,Tidak,Negatif,18.5,1
+45,Kontrol,Laki-laki,52,SMA,Tidak,31.1,135,138,200,Tidak,Negatif,26.0,1
+46,Intervensi,Laki-laki,59,Perguruan Tinggi,Tidak,30.8,155,146,171,Tidak,Negatif,7.9,0
+47,Intervensi,Laki-laki,67,SMA,Tidak,25.3,159,127,152,Ya,Positif,13.6,1
+48,Kontrol,Laki-laki,49,SMA,Ya,25.4,161,161,167,Tidak,Negatif,6.3,1
+49,Kontrol,Laki-laki,57,SMP,Tidak,26.2,153,138,173,Tidak,Negatif,20.5,0
+50,Kontrol,Perempuan,51,SD,Tidak,27.3,165,156,149,Tidak,Negatif,45.3,0
+51,Intervensi,Laki-laki,47,SMA,Ya,19.3,149,152,118,Tidak,Negatif,13.0,1
+52,Kontrol,Laki-laki,50,SMA,Ya,24.9,156,160,126,Tidak,Positif,43.0,0
+53,Kontrol,Laki-laki,62,SMA,Ya,18.8,168,156,131,Ya,Positif,14.5,1
+54,Kontrol,Laki-laki,42,SMA,Tidak,24.1,134,128,125,Tidak,Negatif,15.0,0
+55,Kontrol,Perempuan,63,Perguruan Tinggi,Tidak,,159,162,141,Ya,Positif,25.0,1
+56,Intervensi,Laki-laki,67,SMA,Tidak,18.2,145,132,157,Tidak,Positif,4.6,1
+57,Kontrol,Perempuan,52,SMA,Tidak,20.4,136,131,123,Tidak,Negatif,20.8,1
+58,Kontrol,Laki-laki,55,SMA,Tidak,23.9,167,154,133,Ya,Positif,8.4,0
+59,Intervensi,Perempuan,38,SMA,Ya,34.1,166,159,143,Ya,Positif,27.7,1
+60,Kontrol,Laki-laki,76,SD,Tidak,20.0,165,167,172,Ya,Positif,1.6,1
+61,Intervensi,Laki-laki,62,SMA,Ya,26.0,176,158,136,Tidak,Negatif,22.9,0
+62,Kontrol,Perempuan,54,SMA,Tidak,21.9,151,131,123,Tidak,Negatif,2.9,1
+63,Intervensi,Laki-laki,53,Perguruan Tinggi,Ya,24.0,169,,132,Tidak,Negatif,21.5,1
+64,Intervensi,Laki-laki,57,SD,Ya,29.4,150,133,146,Ya,Positif,10.0,0
+65,Intervensi,Laki-laki,45,SMP,Tidak,26.7,144,136,125,Tidak,Negatif,30.2,0
+66,Intervensi,Perempuan,55,SD,Tidak,27.2,157,139,135,Ya,Positif,9.5,0
+67,Intervensi,Laki-laki,43,SMP,Ya,27.5,138,121,166,Tidak,Negatif,31.7,1
+68,Intervensi,Laki-laki,57,SMP,Ya,27.8,151,147,134,Tidak,Positif,39.7,0
+69,Kontrol,Perempuan,45,SD,Tidak,16.9,122,116,167,Tidak,Negatif,15.0,1
+70,Kontrol,Perempuan,61,Perguruan Tinggi,Tidak,27.0,164,167,159,Tidak,Negatif,40.0,0
+71,Kontrol,Laki-laki,51,SMA,Tidak,25.2,143,146,130,Ya,Positif,15.4,0
+72,Intervensi,Laki-laki,55,SMP,Tidak,27.1,155,139,143,Ya,Positif,12.9,0
+73,Intervensi,Laki-laki,82,SMA,Ya,28.8,181,172,166,Tidak,Negatif,14.8,1
+74,Intervensi,Perempuan,60,SD,Tidak,27.2,153,148,149,Tidak,Negatif,15.8,0
+75,Intervensi,Laki-laki,55,SD,Ya,28.3,159,157,148,Ya,Positif,31.2,0
+76,Kontrol,Laki-laki,52,SMA,Tidak,20.8,146,140,128,Tidak,Positif,7.6,1
+77,Kontrol,Laki-laki,42,SMA,Ya,27.3,155,152,128,Tidak,Negatif,31.0,0
+78,Intervensi,Laki-laki,63,SMA,Ya,25.1,176,157,140,Tidak,Negatif,28.3,1
+79,Kontrol,Perempuan,68,SMP,Tidak,25.2,145,148,143,Ya,Positif,13.7,1
+80,Kontrol,Perempuan,53,SD,Tidak,30.7,155,152,144,Ya,Positif,43.7,1
+81,Kontrol,Perempuan,69,SMP,Tidak,23.5,143,129,131,Tidak,Negatif,10.0,0
+82,Intervensi,Perempuan,51,SMA,Tidak,22.8,163,149,125,Tidak,Positif,39.1,0
+83,Kontrol,Laki-laki,34,SMA,Tidak,20.2,112,108,120,Tidak,Negatif,0.7,1
+84,Kontrol,Laki-laki,45,Perguruan Tinggi,Tidak,24.3,146,138,123,Tidak,Negatif,34.1,0
+85,Kontrol,Laki-laki,41,Perguruan Tinggi,Tidak,29.8,141,132,145,Tidak,Negatif,27.7,0
+86,Kontrol,Laki-laki,49,SMP,Tidak,18.8,134,118,119,Tidak,Positif,6.5,0
+87,Kontrol,Laki-laki,58,SMA,Tidak,26.5,162,159,130,Tidak,Negatif,47.5,1
+88,Intervensi,Perempuan,43,Perguruan Tinggi,Tidak,15.4,141,126,114,Tidak,Negatif,27.1,0
+89,Kontrol,Laki-laki,51,SD,Tidak,22.7,135,139,140,Tidak,Negatif,33.5,0
+90,Kontrol,Laki-laki,54,SD,Ya,27.2,162,158,142,Ya,Positif,26.1,1
+91,Intervensi,Laki-laki,45,SD,Ya,23.3,151,146,121,Tidak,Positif,37.9,0
+92,Kontrol,Laki-laki,43,SMA,Ya,20.7,135,122,134,Tidak,Negatif,52.5,0
+93,Kontrol,Perempuan,53,SMA,Ya,24.0,136,136,140,Tidak,Negatif,9.5,0
+94,Intervensi,Perempuan,61,SD,Tidak,29.5,167,161,158,Ya,Positif,7.5,0
+95,Intervensi,Perempuan,46,Perguruan Tinggi,Tidak,31.5,159,154,146,Tidak,Negatif,15.9,0
+96,Kontrol,Laki-laki,44,SD,Tidak,31.5,156,150,196,Tidak,Negatif,36.9,1
+97,Kontrol,Perempuan,51,SMA,Ya,28.2,150,140,165,Tidak,Negatif,39.5,0
+98,Intervensi,Laki-laki,55,SD,Ya,26.9,171,173,142,Ya,Negatif,15.9,0
+99,Intervensi,Perempuan,47,SMA,Tidak,29.4,190,177,148,Ya,Positif,9.0,0
+100,Intervensi,Laki-laki,49,SD,Ya,,150,129,119,Tidak,Negatif,19.6,1
+101,Kontrol,Laki-laki,50,SMA,Tidak,21.6,151,146,166,Tidak,Negatif,54.7,0
+102,Intervensi,Laki-laki,41,SMP,Ya,30.7,142,133,138,Tidak,Negatif,16.0,0
+103,Kontrol,Laki-laki,50,SMA,Tidak,28.9,141,132,148,Tidak,Negatif,18.7,1
+104,Kontrol,Laki-laki,46,Perguruan Tinggi,Ya,29.0,174,174,145,Ya,Positif,51.1,0
+105,Kontrol,Laki-laki,68,SMP,Ya,26.4,191,195,149,Tidak,Negatif,50.0,0
+106,Kontrol,Perempuan,47,Perguruan Tinggi,Tidak,22.2,140,136,137,Tidak,Negatif,39.3,0
+107,Intervensi,Perempuan,57,SMP,Tidak,21.2,140,137,125,Tidak,Negatif,0.5,1
+108,Kontrol,Perempuan,56,SMP,Tidak,29.3,144,140,146,Ya,Positif,29.3,0
+109,Intervensi,Laki-laki,41,SD,Ya,29.8,144,129,170,Tidak,Negatif,44.1,1
+110,Kontrol,Perempuan,40,SD,Tidak,,138,147,114,Tidak,Negatif,13.0,0
+111,Kontrol,Perempuan,48,SD,Tidak,22.5,129,131,130,Tidak,Negatif,12.2,0
+112,Intervensi,Laki-laki,59,Perguruan Tinggi,Tidak,25.1,144,134,130,Tidak,Negatif,35.0,1
+113,Intervensi,Perempuan,46,SD,Tidak,29.0,160,134,199,Tidak,Positif,32.7,1
+114,Intervensi,Perempuan,45,SMA,Tidak,24.1,141,119,128,Tidak,Negatif,55.1,0
+115,Intervensi,Laki-laki,25,SMA,Ya,22.1,125,101,114,Tidak,Negatif,0.6,1
+116,Kontrol,Laki-laki,48,SMA,Ya,29.5,141,137,136,Tidak,Negatif,35.4,0
+117,Intervensi,Laki-laki,55,SMP,Tidak,27.9,165,,151,Ya,Positif,15.8,1
+118,Kontrol,Perempuan,56,SD,Tidak,22.7,136,136,131,Tidak,Negatif,1.5,1
+119,Kontrol,Perempuan,56,SD,Tidak,22.9,147,152,140,Tidak,Negatif,32.9,0
+120,Intervensi,Laki-laki,49,SMA,Tidak,29.9,163,140,157,Ya,Positif,16.3,1
+121,Intervensi,Laki-laki,50,Perguruan Tinggi,Ya,20.4,154,132,133,Tidak,Negatif,20.2,0
+122,Intervensi,Perempuan,60,SMP,Tidak,24.3,156,138,141,Ya,Positif,24.6,0
+123,Intervensi,Laki-laki,51,SMP,Ya,27.3,158,150,158,Tidak,Positif,7.2,1
+124,Kontrol,Perempuan,29,SMA,Tidak,26.2,124,123,146,Tidak,Negatif,7.9,1
+125,Intervensi,Laki-laki,62,SD,Tidak,29.2,149,130,176,Ya,Positif,33.3,0
+126,Kontrol,Perempuan,41,SMA,Tidak,18.7,130,121,115,Tidak,Negatif,29.5,0
+127,Kontrol,Laki-laki,66,Perguruan Tinggi,Ya,25.6,128,128,151,Ya,Positif,15.7,1
+128,Kontrol,Perempuan,69,SMP,Tidak,26.7,155,152,139,Ya,Negatif,2.0,1
+129,Kontrol,Perempuan,60,SMP,Tidak,26.8,153,158,149,Tidak,Positif,23.0,0
+130,Intervensi,Laki-laki,61,SMP,Tidak,27.8,155,137,170,Tidak,Negatif,58.5,0
+131,Kontrol,Perempuan,71,SMA,Tidak,20.8,154,150,156,Tidak,Positif,11.9,0
+132,Intervensi,Perempuan,41,Perguruan Tinggi,Tidak,31.3,150,131,155,Tidak,Positif,21.0,0
+133,Kontrol,Laki-laki,55,SMA,Tidak,27.3,155,161,138,Tidak,Negatif,51.6,0
+134,Kontrol,Perempuan,54,SMP,Tidak,27.7,171,176,138,Tidak,Negatif,28.3,0
+135,Kontrol,Perempuan,42,SMP,Ya,23.2,147,148,137,Tidak,Negatif,8.7,1
+136,Kontrol,Laki-laki,72,SMA,Tidak,26.2,171,176,193,Ya,Positif,6.7,1
+137,Intervensi,Laki-laki,46,SMA,Tidak,30.8,143,143,134,Tidak,Negatif,54.1,0
+138,Intervensi,Perempuan,45,SD,Tidak,25.4,148,148,160,Tidak,Negatif,0.5,1
+139,Intervensi,Laki-laki,55,SMA,Ya,26.3,160,162,151,Ya,Positif,56.3,0
+140,Kontrol,Laki-laki,62,SMA,Tidak,26.8,153,144,135,Tidak,Negatif,21.7,1
+141,Kontrol,Perempuan,46,SD,Tidak,19.0,119,110,136,Ya,Positif,50.3,0
+142,Intervensi,Laki-laki,46,SMA,Ya,24.8,133,132,152,Tidak,Negatif,7.4,1
+143,Intervensi,Perempuan,57,SD,Tidak,28.3,160,146,185,Tidak,Negatif,22.5,0
+144,Kontrol,Perempuan,38,SD,Tidak,23.5,138,121,120,Tidak,Negatif,28.2,1
+145,Kontrol,Laki-laki,44,SMA,Ya,25.3,146,139,158,Tidak,Negatif,9.8,1
+146,Intervensi,Laki-laki,44,SMA,Ya,25.4,141,138,124,Ya,Negatif,32.4,0
+147,Intervensi,Perempuan,48,SMA,Tidak,19.2,142,127,118,Tidak,Negatif,20.1,0
+148,Intervensi,Perempuan,51,SMA,Tidak,28.7,158,153,162,Ya,Positif,21.9,0
+149,Intervensi,Perempuan,70,SD,Tidak,20.1,177,168,129,Ya,Positif,9.3,0
+150,Intervensi,Perempuan,61,SMA,Tidak,27.2,156,134,146,Ya,Positif,12.4,0
+151,Intervensi,Laki-laki,52,SMP,Tidak,25.0,146,,134,Tidak,Negatif,49.4,0
+152,Intervensi,Laki-laki,50,SD,Tidak,24.1,150,139,132,Tidak,Negatif,30.1,0
+153,Kontrol,Laki-laki,61,SMA,Tidak,25.8,169,162,137,Tidak,Negatif,7.1,1
+154,Kontrol,Perempuan,56,SD,Tidak,28.5,182,168,143,Tidak,Negatif,10.3,0
+155,Kontrol,Perempuan,61,SMP,Tidak,28.8,164,174,156,Tidak,Negatif,35.7,0
+156,Intervensi,Laki-laki,66,SMP,Tidak,23.8,139,121,148,Tidak,Negatif,43.2,0
+157,Kontrol,Perempuan,42,SMA,Tidak,,143,124,134,Tidak,Negatif,21.1,0
+158,Kontrol,Laki-laki,29,Perguruan Tinggi,Ya,22.1,124,128,142,Tidak,Negatif,18.8,1
+159,Kontrol,Perempuan,52,SMA,Ya,19.7,137,130,142,Ya,Positif,38.2,0
+160,Kontrol,Laki-laki,53,SD,Ya,29.3,180,186,162,Tidak,Negatif,40.7,0
+161,Intervensi,Perempuan,55,SD,Tidak,21.1,143,131,130,Tidak,Negatif,13.8,0
+162,Kontrol,Perempuan,46,SMP,Tidak,22.6,134,131,140,Tidak,Negatif,30.8,0
+163,Kontrol,Perempuan,50,SMP,Tidak,27.0,166,168,139,Ya,Positif,5.6,1
+164,Intervensi,Perempuan,58,SMA,Tidak,20.1,149,139,116,Tidak,Negatif,27.9,0
+165,Kontrol,Laki-laki,58,SMP,Ya,27.4,146,144,156,Ya,Positif,9.5,1
+166,Kontrol,Laki-laki,65,SMP,Tidak,22.1,155,161,150,Ya,Positif,39.4,0
+167,Kontrol,Perempuan,30,SMA,Tidak,21.0,115,105,122,Tidak,Negatif,35.0,0
+168,Kontrol,Perempuan,36,SMP,Tidak,23.2,127,128,141,Tidak,Negatif,36.3,0
+169,Kontrol,Laki-laki,67,Perguruan Tinggi,Ya,22.1,162,161,124,Tidak,Negatif,54.8,0
+170,Kontrol,Perempuan,58,SMA,Tidak,26.4,123,107,134,Ya,Positif,19.4,0
+171,Intervensi,Perempuan,60,SMA,Tidak,31.2,168,166,178,Ya,Negatif,3.6,1
+172,Intervensi,Perempuan,49,Perguruan Tinggi,Tidak,28.2,153,148,141,Tidak,Negatif,30.6,0
+173,Intervensi,Perempuan,47,SMA,Tidak,27.4,158,159,146,Tidak,Negatif,23.8,0
+174,Kontrol,Laki-laki,54,SMA,Tidak,23.0,144,138,161,Tidak,Negatif,46.2,0
+175,Intervensi,Laki-laki,43,SMA,Tidak,24.5,148,128,129,Tidak,Negatif,52.0,0
+176,Intervensi,Laki-laki,37,SMA,Ya,25.9,134,148,131,Tidak,Negatif,19.3,1
+177,Kontrol,Perempuan,41,Perguruan Tinggi,Tidak,25.2,131,120,132,Tidak,Positif,56.1,0
+178,Intervensi,Perempuan,53,SMP,Tidak,26.0,152,135,156,Tidak,Negatif,19.4,0
+179,Intervensi,Laki-laki,58,SMP,Ya,20.6,154,147,121,Tidak,Positif,9.5,0
+180,Intervensi,Perempuan,69,SD,Tidak,32.5,166,152,164,Tidak,Negatif,37.3,0
+181,Kontrol,Laki-laki,56,Perguruan Tinggi,Ya,20.0,168,168,130,Tidak,Negatif,29.1,1
+182,Intervensi,Laki-laki,57,SD,Ya,24.8,153,131,188,Tidak,Negatif,9.8,0
+183,Kontrol,Laki-laki,69,Perguruan Tinggi,Tidak,28.6,168,151,160,Ya,Positif,6.5,1
+184,Kontrol,Perempuan,44,SMP,Tidak,22.3,146,139,135,Tidak,Negatif,30.9,1
+185,Kontrol,Laki-laki,42,Perguruan Tinggi,Ya,29.5,154,156,140,Tidak,Negatif,32.4,0
+186,Intervensi,Laki-laki,47,SD,Tidak,19.7,146,135,130,Tidak,Positif,23.2,0
+187,Kontrol,Perempuan,51,SD,Tidak,22.3,125,132,122,Tidak,Positif,9.8,0
+188,Intervensi,Laki-laki,72,SMA,Tidak,15.9,146,133,174,Tidak,Negatif,0.8,1
+189,Intervensi,Perempuan,49,SMP,Tidak,29.4,164,155,152,Tidak,Negatif,57.2,0
+190,Intervensi,Laki-laki,65,SMP,Ya,20.5,154,136,148,Tidak,Negatif,42.8,0
+191,Kontrol,Laki-laki,47,SD,Ya,22.5,157,142,130,Tidak,Negatif,14.8,1
+192,Intervensi,Laki-laki,57,SD,Ya,28.3,166,145,140,Ya,Positif,16.0,0
+193,Kontrol,Laki-laki,59,Perguruan Tinggi,Ya,26.7,123,114,171,Tidak,Negatif,27.5,0
+194,Intervensi,Laki-laki,57,SMA,Ya,29.5,145,150,142,Ya,Positif,14.0,0
+195,Intervensi,Laki-laki,60,SMA,Ya,27.9,153,132,158,Ya,Negatif,36.7,1
+196,Intervensi,Perempuan,45,SMP,Tidak,28.8,140,122,148,Tidak,Negatif,9.7,0
+197,Intervensi,Laki-laki,67,SMP,Ya,23.3,156,156,159,Tidak,Negatif,7.6,0
+198,Kontrol,Perempuan,62,Perguruan Tinggi,Tidak,24.9,150,142,156,Tidak,Positif,7.2,0
+199,Intervensi,Perempuan,45,Perguruan Tinggi,Tidak,28.2,138,132,141,Tidak,Negatif,36.6,0
+200,Intervensi,Laki-laki,57,SMA,Ya,28.3,152,123,140,Tidak,Negatif,1.4,1
+201,Intervensi,Laki-laki,41,SMA,Tidak,29.0,123,104,169,Tidak,Negatif,25.4,0
+202,Intervensi,Laki-laki,53,SD,Tidak,22.2,170,163,126,Tidak,Negatif,7.6,1
+203,Kontrol,Perempuan,40,SMP,Tidak,20.9,155,138,164,Tidak,Negatif,17.6,0
+204,Kontrol,Laki-laki,59,SMA,Tidak,20.2,159,157,121,Tidak,Negatif,33.0,0
+205,Intervensi,Laki-laki,82,SMP,Tidak,23.4,164,153,147,Ya,Positif,8.8,0
+206,Intervensi,Perempuan,67,SMP,Ya,24.8,152,136,176,Tidak,Negatif,34.8,1
+207,Kontrol,Perempuan,59,SMA,Tidak,20.5,178,173,126,Tidak,Negatif,38.6,1
+208,Kontrol,Perempuan,43,SD,Tidak,24.5,132,135,133,Tidak,Negatif,25.7,0
+209,Kontrol,Perempuan,56,Perguruan Tinggi,Tidak,27.8,171,168,207,Tidak,Negatif,46.4,0
+210,Intervensi,Laki-laki,64,SD,Tidak,29.2,164,161,142,Tidak,Negatif,22.6,0
+211,Kontrol,Laki-laki,51,SMA,Tidak,22.9,135,138,134,Tidak,Negatif,15.4,0
+212,Kontrol,Laki-laki,53,SMP,Tidak,27.5,142,151,131,Ya,Positif,10.9,0
+213,Kontrol,Perempuan,35,SMA,Tidak,20.1,129,123,145,Tidak,Negatif,25.7,1
+214,Intervensi,Perempuan,43,SMP,Tidak,22.6,134,124,155,Tidak,Negatif,9.9,0
+215,Intervensi,Laki-laki,34,SMP,Tidak,25.7,122,103,178,Tidak,Positif,50.8,0
+216,Intervensi,Perempuan,71,SMA,Tidak,22.7,163,157,132,Ya,Positif,3.8,1
+217,Kontrol,Laki-laki,57,Perguruan Tinggi,Ya,22.1,143,134,145,Tidak,Negatif,57.4,0
+218,Intervensi,Perempuan,59,SMA,Tidak,26.3,163,157,150,Ya,Positif,3.3,1
+219,Intervensi,Laki-laki,50,SD,Ya,21.3,147,134,158,Tidak,Negatif,8.8,1
+220,Kontrol,Perempuan,37,SD,Tidak,25.7,142,138,138,Tidak,Negatif,49.6,0
+221,Kontrol,Perempuan,54,SD,Tidak,24.8,151,150,142,Tidak,Negatif,10.2,1
+222,Intervensi,Laki-laki,46,SMP,Ya,27.3,148,131,138,Tidak,Positif,16.9,0
+223,Intervensi,Laki-laki,42,SD,Tidak,28.3,145,129,142,Ya,Positif,9.6,1
+224,Kontrol,Laki-laki,53,Perguruan Tinggi,Ya,25.8,157,149,137,Tidak,Positif,20.1,0
+225,Intervensi,Perempuan,53,SD,Tidak,23.3,176,161,138,Tidak,Positif,11.0,1
+226,Intervensi,Perempuan,50,SMP,Ya,29.3,141,135,132,Tidak,Positif,7.9,1
+227,Intervensi,Perempuan,44,SD,Tidak,26.0,137,123,181,Ya,Positif,40.1,0
+228,Kontrol,Perempuan,42,SMP,Ya,21.7,140,132,122,Tidak,Negatif,24.7,0
+229,Kontrol,Perempuan,52,SMP,Tidak,25.9,135,138,130,Ya,Positif,19.2,1
+230,Kontrol,Laki-laki,64,SMP,Ya,22.8,143,145,136,Ya,Positif,17.7,0
+231,Kontrol,Perempuan,36,SD,Tidak,15.1,112,108,134,Tidak,Negatif,34.7,0
+232,Kontrol,Laki-laki,45,SMA,Tidak,21.4,141,,142,Tidak,Positif,24.7,0
+233,Kontrol,Laki-laki,50,Perguruan Tinggi,Tidak,23.7,140,129,136,Tidak,Negatif,10.9,0
+234,Kontrol,Laki-laki,50,SD,Tidak,23.4,148,158,141,Tidak,Negatif,51.8,0
+235,Intervensi,Perempuan,46,SD,Ya,19.1,128,119,125,Tidak,Negatif,56.8,0
+236,Intervensi,Perempuan,71,SMA,Tidak,23.8,148,145,188,Ya,Positif,7.4,1
+237,Kontrol,Perempuan,56,SMP,Tidak,26.9,164,158,150,Ya,Positif,21.1,0
+238,Kontrol,Laki-laki,42,SD,Tidak,20.7,148,154,129,Tidak,Negatif,10.8,0
+239,Intervensi,Laki-laki,33,SD,Tidak,26.3,120,101,123,Tidak,Negatif,30.2,1
+240,Intervensi,Laki-laki,50,Perguruan Tinggi,Tidak,17.1,150,145,119,Tidak,Negatif,46.4,0

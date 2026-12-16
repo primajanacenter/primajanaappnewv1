@@ -1,0 +1,1397 @@
+<script>
+/*
+ * Primajana Stats: "Migrate to RStudio".
+ * Builds a package with the data (CSV), a complete R script that repeats every analysis on screen, an RStudio project
+ * file and a step-by-step guide (Word). Every section ends with cek() calls that compare R's numbers with the numbers
+ * Primajana Stats showed, so the user can see that both programs agree.
+ * Methods follow the app exactly: random procedures (bootstrap, k-means starts, PSA) use the same mulberry32 generator
+ * and seeds as the app, ported to R in rng_primajana().
+ */
+var PJS = (typeof PJS !== 'undefined') ? PJS : {};
+(function (P) {
+  'use strict';
+  var D = P.data, F = P.fmt;
+
+  // ------------------------------------------------------------------ small helpers
+  function lang() { return P.i18n && P.i18n.lang === 'en' ? 'en' : 'id'; }
+  function L(id, en) { return lang() === 'en' ? en : id; }
+  function q(s) { return JSON.stringify(String(s === undefined || s === null ? '' : s)); }
+  function bt(n) { return '`' + String(n).replace(/\\/g, '\\\\').replace(/`/g, '\\`') + '`'; }
+  function V(n) { return 'd$' + bt(n); }
+  function num(x) { if (typeof x === 'string') x = D.toNum(x); return (typeof x === 'number' && isFinite(x)) ? String(x) : 'NA'; }
+  function vec(a, f) { return 'c(' + a.map(f || q).join(', ') + ')'; }
+  function numOr(v, d) { var x = D.toNum(v); return isNaN(x) ? d : x; }
+  function pct(v, d) { return numOr(v, d) / 100; }
+  function parseLines(text) { return String(text || '').split(/\r?\n/).map(function (l) { return l.trim(); }).filter(function (l) { return l && l.charAt(0) !== '#'; }); }
+  function splitCells(line) { return line.split(/[;\t|]/).map(function (x) { return x.trim(); }); }
+  function safeName(s) { return String(s || 'data').normalize ? String(s || 'data').normalize('NFKD').replace(/[^\w.-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 60) || 'data' : 'data'; }
+
+  // R helper functions, added to the script only when a section needs them
+  var HELP = {
+    lengkap: [
+      '# Ambil baris yang lengkap (tidak ada data hilang) untuk variabel yang dipakai',
+      'lengkap <- function(data, vars) data[stats::complete.cases(data[, vars, drop = FALSE]), , drop = FALSE]'],
+    wilson: [
+      '# Interval kepercayaan Wilson (sama dengan prop.test(correct = FALSE))',
+      'wilson <- function(x, n, conf = 0.95) {',
+      '  z <- qnorm(1 - (1 - conf) / 2); p <- x / n',
+      '  den <- 1 + z^2 / n; cen <- (p + z^2 / (2 * n)) / den',
+      '  half <- z * sqrt(p * (1 - p) / n + z^2 / (4 * n^2)) / den',
+      '  c(max(0, cen - half), min(1, cen + half))',
+      '}'],
+    skew: [
+      '# Kemencengan dan keruncingan versi SPSS (G1 dan G2) beserta galat bakunya',
+      'bentuk_spss <- function(x) {',
+      '  n <- length(x); m <- mean(x); m2 <- mean((x - m)^2); m3 <- mean((x - m)^3); m4 <- mean((x - m)^4)',
+      '  g1 <- m3 / m2^1.5; g2 <- m4 / m2^2 - 3',
+      '  sk <- g1 * sqrt(n * (n - 1)) / (n - 2); se_sk <- sqrt(6 * n * (n - 1) / ((n - 2) * (n + 1) * (n + 3)))',
+      '  ku <- ((n + 1) * g2 + 6) * (n - 1) / ((n - 2) * (n - 3)); se_ku <- 2 * se_sk * sqrt((n^2 - 1) / ((n - 3) * (n + 5)))',
+      '  c(skewness = sk, se_skewness = se_sk, kurtosis = ku, se_kurtosis = se_ku)',
+      '}'],
+    rng: [
+      '# Pembangkit bilangan acak mulberry32, sama persis dengan Primajana Stats.',
+      '# Dipakai supaya bootstrap, simulasi, dan k-means menghasilkan angka yang identik dengan aplikasi.',
+      'rng_primajana <- function(seed) {',
+      '  a <- seed %% 4294967296; if (a == 0) a <- 1',
+      '  u32 <- function(x) x %% 4294967296',
+      '  imul <- function(x, y) { xl <- x %% 65536; xh <- x %/% 65536; yl <- y %% 65536; yh <- y %/% 65536; u32(xl * yl + u32(xh * yl + xl * yh) * 65536) }',
+      '  bx <- function(x, y, f) f(as.integer(x %/% 65536), as.integer(y %/% 65536)) * 65536 + f(as.integer(x %% 65536), as.integer(y %% 65536))',
+      '  function() {',
+      '    a <<- u32(a + 1831565813)',
+      '    t <- a',
+      '    t <- imul(bx(t, t %/% 32768, bitwXor), bx(t, 1, bitwOr))',
+      '    t <- bx(t, u32(t + imul(bx(t, t %/% 128, bitwXor), bx(t, 61, bitwOr))), bitwXor)',
+      '    bx(t, t %/% 16384, bitwXor) / 4294967296',
+      '  }',
+      '}',
+      '# Bilangan normal baku (Box-Muller) dari pembangkit di atas, sama dengan aplikasi',
+      'rnorm_primajana <- function(r) { u <- 0; while (u == 0) u <- r(); v <- r(); sqrt(-2 * log(u)) * cos(2 * pi * v) }'],
+    levene: [
+      '# Uji Levene dengan pusat rerata (seperti SPSS; sama dengan car::leveneTest(center = mean))',
+      'levene_mean <- function(y, g) { z <- abs(y - ave(y, g)); a <- anova(lm(z ~ g)); c(F = a$`F value`[1], df1 = a$Df[1], df2 = a$Df[2], p = a$`Pr(>F)`[1]) }']
+  };
+
+  // ------------------------------------------------------------------ section context
+  function Ctx(inst, k, ds, t) {
+    this.inst = inst; this.o = inst.options || {}; this.res = inst.result; this.k = k; this.ds = ds; this.t = t;
+    this.steps = []; this.checks = []; this.reads = []; this.notes = []; this.pkgs = []; this.help = []; this.files = [];
+  }
+  Ctx.prototype.step = function (say, code) { this.steps.push({ say: say, code: Array.isArray(code) ? code : [code] }); return this; };
+  Ctx.prototype.chk = function (label, rExpr, app, tol) {
+    if (app === undefined || app === null || (typeof app === 'number' && !isFinite(app))) return this;
+    if (typeof app === 'string') { app = D.toNum(app); if (isNaN(app)) return this; }
+    this.checks.push({ label: label, r: rExpr, app: app, tol: tol, step: this.steps.length - 1 }); return this;
+  };
+  Ctx.prototype.read = function (s) { this.reads.push(s); return this; };
+  Ctx.prototype.note = function (s) { this.notes.push(s); return this; };
+  Ctx.prototype.pkg = function () { for (var i = 0; i < arguments.length; i++) if (this.pkgs.indexOf(arguments[i]) < 0) this.pkgs.push(arguments[i]); return this; };
+  Ctx.prototype.use = function () { for (var i = 0; i < arguments.length; i++) if (this.help.indexOf(arguments[i]) < 0) this.help.push(arguments[i]); return this; };
+  // first table whose columns include every key; then the first row matching `match`
+  Ctx.prototype.row = function (keys, match) {
+    var tbs = (this.res && this.res.tables) || [];
+    for (var i = 0; i < tbs.length; i++) {
+      var ck = tbs[i].cols.map(function (c) { return c.key; });
+      if (!keys.every(function (k2) { return ck.indexOf(k2) >= 0; })) continue;
+      var rows = tbs[i].rows || [];
+      for (var j = 0; j < rows.length; j++) {
+        var r = rows[j], ok = true;
+        for (var m in (match || {})) if (r[m] !== match[m]) { ok = false; break; }
+        if (ok) return r;
+      }
+    }
+    return null;
+  };
+  Ctx.prototype.v = function (keys, match, key) { var r = this.row(keys, match); return r ? r[key] : undefined; };
+  Ctx.prototype.allRows = function (keys) {
+    var out = [], tbs = (this.res && this.res.tables) || [];
+    tbs.forEach(function (tb) { var ck = tb.cols.map(function (c) { return c.key; }); if (keys.every(function (k2) { return ck.indexOf(k2) >= 0; })) out = out.concat(tb.rows || []); });
+    return out;
+  };
+
+  // shared R snippets ---------------------------------------------------
+  function sub(c, vars, name) {
+    c.use('lengkap');
+    return (name || 'x') + ' <- lengkap(d, ' + vec(vars) + ')';
+  }
+  function dropF(c, f, obj) { return (obj || 'x') + '$' + bt(f) + ' <- droplevels(' + (obj || 'x') + '$' + bt(f) + ')'; }
+  // treatment-coded model formula, same reference category (first level) as the app
+  function rhs(covs, facs) { var a = (covs || []).concat(facs || []).map(bt); return a.length ? a.join(' + ') : '1'; }
+  function presentLevels(ds, f, specs) {
+    var rr = D.complete(ds, specs), vals = D.strsAt(ds, f, rr), lv = D.levelsOf(ds, f);
+    return lv.filter(function (l) { return vals.indexOf(l) >= 0; });
+  }
+  // map app coefficient rows to R names
+  function rn(n) { return /^[A-Za-z.][A-Za-z0-9._]*$/.test(n) ? n : '`' + n + '`'; }   // name as R prints it in coefficient labels
+  function coefPairs(c, covs, facs, specs, withIntercept) {
+    var pairs = [];
+    if (withIntercept) pairs.push({ app: '(Intercept)', r: '(Intercept)' });
+    (covs || []).forEach(function (cv) { pairs.push({ app: cv, r: rn(cv) }); });
+    (facs || []).forEach(function (f) {
+      var pl = presentLevels(c.ds, f, specs);
+      pl.slice(1).forEach(function (l) { pairs.push({ app: f + ': ' + l + ' vs ' + pl[0], r: rn(f) + l }); });
+    });
+    return pairs;
+  }
+  function specsOf(o, extra) {
+    var s = (extra || []).slice();
+    (o.covs || []).forEach(function (cv) { s.push({ name: cv, num: true }); });
+    (o.facs || []).forEach(function (f) { s.push({ name: f }); });
+    return s;
+  }
+
+  // ------------------------------------------------------------------ analysis templates
+  var T = {};
+
+  // 1. descriptives
+  T.descriptives = function (c) {
+    var o = c.o, t = c.t, groups = o.group ? D.levelsOf(c.ds, o.group) : [null];
+    if (o.shape) c.use('skew');
+    o.vars.forEach(function (v, vi) {
+      groups.forEach(function (g, gi) {
+        var key = 'c' + vi + '_' + gi, lab = g === null ? v : v + ' (' + g + ')';
+        var code = [g === null ? 'x <- ' + V(v) : 'x <- ' + V(v) + '[!is.na(' + V(o.group) + ') & ' + V(o.group) + ' == ' + q(g) + ']',
+          'hilang <- sum(is.na(x)); x <- x[!is.na(x)]',
+          'ringkas <- c(n = length(x), hilang = hilang, rerata = mean(x), sd = sd(x), se = sd(x) / sqrt(length(x)),',
+          '            median = median(x), min = min(x), max = max(x),',
+          '            q1 = quantile(x, 0.25, type = 7, names = FALSE), q3 = quantile(x, 0.75, type = 7, names = FALSE))',
+          'ringkas["iqr"] <- ringkas["q3"] - ringkas["q1"]',
+          'ik95 <- t.test(x)$conf.int   # IK 95% rerata (distribusi t)',
+          'print(round(ringkas, 4)); print(ik95)'];
+        if (o.shape) code.push('print(bentuk_spss(x))');
+        if (o.normality) code.push('sw <- shapiro.test(x); print(sw)');
+        c.step(L('Statistik deskriptif untuk ', 'Descriptive statistics for ') + lab, code);
+        function app(stat) { return c.v(['stat'], { stat: t(stat) }, key); }
+        c.chk(lab + ': mean', 'ringkas["rerata"]', app('col.mean')).chk(lab + ': SD', 'ringkas["sd"]', app('col.sd')).chk(lab + ': median', 'ringkas["median"]', app('col.median'));
+        if (o.quartiles) c.chk(lab + ': Q1', 'ringkas["q1"]', app('col.q1')).chk(lab + ': Q3', 'ringkas["q3"]', app('col.q3'));
+        var ci = app('col.ci95'); if (ci) c.chk(lab + ': IK95 bawah', 'ik95[1]', ci[0]);
+        if (o.shape) c.chk(lab + ': skewness', 'bentuk_spss(x)["skewness"]', app('col.skewness')).chk(lab + ': kurtosis', 'bentuk_spss(x)["kurtosis"]', app('col.kurtosis'));
+        if (o.normality) c.chk(lab + ': Shapiro-Wilk W', 'sw$statistic', app('col.swW')).chk(lab + ': Shapiro-Wilk p', 'sw$p.value', app('col.swP'));
+      });
+    });
+    if (o.hist) c.step(L('Histogram', 'Histogram'), o.vars.map(function (v) { return 'hist(' + V(v) + ', main = ' + q(v) + ', xlab = ' + q(v) + ', col = "#9ecae1")'; }));
+    if (o.box) c.step(L('Diagram kotak', 'Box plot'), o.vars.map(function (v) { return o.group ? 'boxplot(' + bt(v) + ' ~ ' + bt(o.group) + ', data = d, col = "#9ecae1")' : 'boxplot(' + V(v) + ', main = ' + q(v) + ', col = "#9ecae1")'; }));
+    c.read(L('Di konsol, baris ringkas menampilkan n, jumlah data hilang, rerata, simpangan baku (sd), galat baku (se), median, minimum, maksimum, kuartil, dan IQR. Kuartil memakai metode type = 7, yaitu metode bawaan R yang juga dipakai Primajana Stats. Pada shapiro.test, nilai p < 0,05 berarti data tidak berdistribusi normal.',
+      'In the console, ringkas shows n, missing values, mean, standard deviation (sd), standard error (se), median, minimum, maximum, quartiles and IQR. Quartiles use type = 7, R\'s default, which Primajana Stats also uses. In shapiro.test, p < 0.05 means the data are not normally distributed.'));
+  };
+
+  // 2. frequencies
+  T.frequencies = function (c) {
+    c.o.vars.forEach(function (v) {
+      var lv = D.levelsOf(c.ds, v);
+      c.step(L('Tabel frekuensi ', 'Frequency table of ') + v, [
+        'f <- factor(as.character(' + V(v) + '), levels = ' + vec(lv) + ')',
+        'tab <- table(f, useNA = "ifany")',
+        'frek <- data.frame(n = as.vector(tab), persen = 100 * as.vector(tab) / length(f), row.names = names(tab))',
+        'valid <- table(f); frek_valid <- data.frame(n = as.vector(valid), persen_valid = 100 * prop.table(valid), kumulatif = 100 * cumsum(prop.table(valid)))',
+        'print(frek); print(frek_valid)']);
+      var first = c.v(['level', 'n'], { level: lv[0] }, 'n');
+      c.chk(v + ': n ' + lv[0], 'as.vector(valid)[1]', first);
+      var vp = c.v(['level', 'vpct'], { level: lv[0] }, 'vpct'); if (vp !== undefined) c.chk(v + ': % valid ' + lv[0], 'as.vector(prop.table(valid))[1]', vp);
+    });
+    if (c.o.bar) c.step(L('Diagram batang', 'Bar chart'), c.o.vars.map(function (v) { return 'barplot(table(factor(as.character(' + V(v) + '), levels = ' + vec(D.levelsOf(c.ds, v)) + ')), main = ' + q(v) + ', col = "#4a7fb5")'; }));
+    c.read(L('Kolom n adalah jumlah, persen dihitung dari semua baris (termasuk data hilang), persen_valid hanya dari data yang terisi, dan kumulatif adalah persen valid kumulatif. Urutan kategori sama dengan urutan di Primajana Stats.',
+      'n is the count, persen uses all rows (missing included), persen_valid uses non-missing rows only and kumulatif is the cumulative valid percent. Categories follow the same order as in Primajana Stats.'));
+  };
+
+  // 3. independent t-test
+  T.ttestInd = function (c) {
+    var o = c.o, t = c.t;
+    c.use('levene');
+    o.vars.forEach(function (v) {
+      c.step(L('Siapkan data lengkap ', 'Prepare complete data for ') + v + L(' menurut ', ' by ') + o.group, [sub(c, [v, o.group]), dropF(c, o.group),
+        'aggregate(' + bt(v) + ' ~ ' + bt(o.group) + ', data = x, FUN = function(z) c(n = length(z), rerata = mean(z), sd = sd(z), median = median(z)))']);
+      var code = [];
+      if (o.student) code.push('uji_student <- t.test(' + bt(v) + ' ~ ' + bt(o.group) + ', data = x, var.equal = TRUE); print(uji_student)');
+      if (o.welch) code.push('uji_welch <- t.test(' + bt(v) + ' ~ ' + bt(o.group) + ', data = x, var.equal = FALSE); print(uji_welch)');
+      code.push('g1 <- x$' + bt(v) + '[x$' + bt(o.group) + ' == levels(x$' + bt(o.group) + ')[1]]; g2 <- x$' + bt(v) + '[x$' + bt(o.group) + ' == levels(x$' + bt(o.group) + ')[2]]',
+        'sp <- sqrt(((length(g1) - 1) * var(g1) + (length(g2) - 1) * var(g2)) / (length(g1) + length(g2) - 2))',
+        'cohen_d <- (mean(g1) - mean(g2)) / sp; cohen_d');
+      c.step(L('Uji t dan ukuran efek Cohen d', 't-test and Cohen\'s d'), code);
+      if (o.assumptions) c.step(L('Uji asumsi: Levene (pusat rerata) dan Shapiro-Wilk per kelompok', 'Assumptions: Levene (mean-centred) and Shapiro-Wilk per group'), [
+        'lev <- levene_mean(x$' + bt(v) + ', x$' + bt(o.group) + '); lev',
+        '# alternatif: car::leveneTest(' + bt(v) + ' ~ ' + bt(o.group) + ', data = x, center = mean)',
+        'shapiro.test(g1); shapiro.test(g2)']);
+      if (o.mannWhitney) c.step(L('Uji Mann-Whitney (Wilcoxon rank-sum)', 'Mann-Whitney (Wilcoxon rank-sum) test'), [
+        'mw <- wilcox.test(' + bt(v) + ' ~ ' + bt(o.group) + ', data = x, correct = TRUE); print(mw)',
+        'r_biserial <- 1 - 2 * mw$statistic / (length(g1) * length(g2)); r_biserial']);
+      var st = c.row(['md', 'test'], { v: v, test: t('lbl.student') }), we = c.row(['md', 'test'], { v: v, test: t('lbl.welch') }), mwr = c.row(['md', 'test'], { v: v, test: t('lbl.mannWhitney') });
+      if (st) c.chk(v + ': t (Student)', 'uji_student$statistic', st.stat).chk(v + ': p (Student)', 'uji_student$p.value', st.p).chk(v + ': IK95 bawah', 'uji_student$conf.int[1]', st.ci && st.ci[0]);
+      if (we) c.chk(v + ': t (Welch)', 'uji_welch$statistic', we.stat).chk(v + ': df (Welch)', 'uji_welch$parameter', we.df).chk(v + ': p (Welch)', 'uji_welch$p.value', we.p);
+      var es = (st || we || {}).es; if (es !== undefined && es !== null) c.chk(v + ': Cohen d', 'cohen_d', es);
+      if (mwr) c.chk(v + ': U', 'mw$statistic', mwr.stat).chk(v + ': p (Mann-Whitney)', 'mw$p.value', mwr.p);
+      var lv = c.row(['test', 'stat', 'df'], { v: v, test: t('lbl.levene') }); if (lv) c.chk(v + ': Levene F', 'lev["F"]', lv.stat).chk(v + ': Levene p', 'lev["p"]', lv.p);
+    });
+    c.read(L('Pada keluaran t.test, cari t, df, p-value, dan "95 percent confidence interval" (IK 95% selisih rerata kelompok 1 dikurangi kelompok 2). var.equal = TRUE adalah uji t Student, var.equal = FALSE adalah uji t Welch. Bila uji Levene bermakna (p < 0,05), gunakan hasil Welch.',
+      'In the t.test output, look at t, df, p-value and the "95 percent confidence interval" (group 1 minus group 2). var.equal = TRUE is Student\'s t-test and var.equal = FALSE is Welch\'s t-test. If Levene\'s test is significant (p < 0.05), use the Welch result.'));
+  };
+
+  // 4. paired t-test
+  T.ttestPaired = function (c) {
+    var o = c.o, t = c.t;
+    c.step(L('Data berpasangan lengkap', 'Complete paired data'), [sub(c, [o.var1, o.var2]), 'beda <- x$' + bt(o.var1) + ' - x$' + bt(o.var2), 'c(n = nrow(x), rerata1 = mean(x$' + bt(o.var1) + '), rerata2 = mean(x$' + bt(o.var2) + '))']);
+    var code = ['uji <- t.test(x$' + bt(o.var1) + ', x$' + bt(o.var2) + ', paired = TRUE); print(uji)', 'cohen_d <- mean(beda) / sd(beda); cohen_d'];
+    if (o.normality) code.push('sw <- shapiro.test(beda); print(sw)');
+    if (o.wilcoxon) code.push('wil <- wilcox.test(x$' + bt(o.var1) + ', x$' + bt(o.var2) + ', paired = TRUE, correct = TRUE); print(wil)');
+    c.step(L('Uji t berpasangan', 'Paired t-test'), code);
+    var r = c.row(['test', 'md'], { test: t('lbl.pairedT') }), w = c.row(['test', 'md'], { test: t('lbl.wilcoxon') });
+    if (r) c.chk('t', 'uji$statistic', r.stat).chk('p', 'uji$p.value', r.p).chk(L('selisih rerata', 'mean difference'), 'uji$estimate', r.md).chk('Cohen d', 'cohen_d', r.es);
+    if (w) c.chk('V (Wilcoxon)', 'wil$statistic', w.stat).chk('p (Wilcoxon)', 'wil$p.value', w.p);
+    var swr = c.row(['w', 'p']); if (swr && o.normality) c.chk('Shapiro-Wilk W', 'sw$statistic', swr.w);
+    c.read(L('Selisih dihitung ' + o.var1 + ' dikurangi ' + o.var2 + '. "mean difference" adalah rerata selisih, lengkap dengan IK 95%.', 'Differences are ' + o.var1 + ' minus ' + o.var2 + '. "mean difference" is the mean of the differences with its 95% CI.'));
+  };
+
+  // 5. one-sample t-test
+  T.ttestOne = function (c) {
+    var o = c.o, mu = numOr(o.mu, 0), t = c.t;
+    o.vars.forEach(function (v) {
+      var code = ['x <- ' + V(v) + '[!is.na(' + V(v) + ')]', 'uji <- t.test(x, mu = ' + num(mu) + '); print(uji)', 'cohen_d <- (mean(x) - ' + num(mu) + ') / sd(x); cohen_d'];
+      if (o.wilcoxon) code.push('wil <- wilcox.test(x, mu = ' + num(mu) + ', correct = TRUE); print(wil)');
+      c.step(L('Uji t satu sampel untuk ', 'One-sample t-test for ') + v, code);
+      var r = c.row(['test', 'md'], { v: v, test: t('lbl.student') });
+      if (r) c.chk(v + ': t', 'uji$statistic', r.stat).chk(v + ': p', 'uji$p.value', r.p).chk(v + ': d', 'cohen_d', r.es);
+      var w = c.row(['test', 'stat'], { v: v, test: t('lbl.wilcoxon') }); if (w) c.chk(v + ': V', 'wil$statistic', w.stat).chk(v + ': p (Wilcoxon)', 'wil$p.value', w.p);
+    });
+    c.read(L('mu adalah nilai uji. Bila p < 0,05, rerata sampel berbeda bermakna dari nilai uji.', 'mu is the test value. If p < 0.05 the sample mean differs significantly from it.'));
+  };
+
+  // 6. one-way ANOVA
+  T.anova = function (c) {
+    var o = c.o, t = c.t;
+    c.use('levene');
+    c.step(L('Data lengkap', 'Complete data'), [sub(c, [o.dep, o.group]), dropF(c, o.group)]);
+    var code = ['fit <- aov(' + bt(o.dep) + ' ~ ' + bt(o.group) + ', data = x); tab <- summary(fit)[[1]]; print(tab)',
+      'eta2 <- tab[1, "Sum Sq"] / sum(tab[, "Sum Sq"]); eta2'];
+    if (o.welch) code.push('welch <- oneway.test(' + bt(o.dep) + ' ~ ' + bt(o.group) + ', data = x, var.equal = FALSE); print(welch)');
+    if (o.kruskal) code.push('kw <- kruskal.test(' + bt(o.dep) + ' ~ ' + bt(o.group) + ', data = x); print(kw)', 'epsilon2 <- unname(kw$statistic) / ((nrow(x)^2 - 1) / (nrow(x) + 1)); epsilon2');
+    c.step(L('ANOVA satu arah, Welch, dan Kruskal-Wallis', 'One-way ANOVA, Welch and Kruskal-Wallis'), code);
+    if (o.posthoc && o.posthoc !== 'none') c.step(L('Uji lanjut berpasangan (SD gabungan)', 'Pairwise post hoc tests (pooled SD)'), ['ph <- pairwise.t.test(x$' + bt(o.dep) + ', x$' + bt(o.group) + ', p.adjust.method = ' + q(o.posthoc) + ', pool.sd = TRUE); print(ph)']);
+    if (o.assumptions) c.step(L('Uji asumsi', 'Assumption checks'), ['lev <- levene_mean(x$' + bt(o.dep) + ', x$' + bt(o.group) + '); lev', 'sw <- shapiro.test(residuals(fit)); print(sw)']);
+    var a = c.row(['src', 'ss', 'f'], { src: o.group });
+    if (a) c.chk('F', 'tab[1, "F value"]', a.f).chk('p', 'tab[1, "Pr(>F)"]', a.p).chk('eta²', 'eta2', a.eta);
+    var w = c.row(['test', 'stat'], { test: t('lbl.welchAnova') }); if (w) c.chk('F Welch', 'welch$statistic', w.stat).chk('p Welch', 'welch$p.value', w.p);
+    var k = c.row(['test', 'stat'], { test: 'Kruskal-Wallis (H)' }); if (k) c.chk('H', 'kw$statistic', k.stat).chk('p Kruskal-Wallis', 'kw$p.value', k.p);
+    var lv = c.row(['test', 'stat', 'df'], { test: t('lbl.levene') }); if (lv) c.chk('Levene F', 'lev["F"]', lv.stat);
+    c.read(L('Baris pertama tabel ANOVA memuat F dan Pr(>F) untuk faktor kelompok. pairwise.t.test menampilkan matriks nilai p yang sudah dikoreksi.', 'The first row of the ANOVA table holds F and Pr(>F) for the group factor. pairwise.t.test prints a matrix of adjusted p values.'));
+  };
+
+  // 7. chi-square
+  T.chisq = function (c) {
+    var o = c.o, t = c.t, rl = D.levelsOf(c.ds, o.rows), cl = D.levelsOf(c.ds, o.cols);
+    c.step(L('Tabel silang', 'Crosstab'), [sub(c, [o.rows, o.cols]),
+      'tab <- table(factor(as.character(x$' + bt(o.rows) + '), levels = ' + vec(rl) + '), factor(as.character(x$' + bt(o.cols) + '), levels = ' + vec(cl) + '))',
+      'print(addmargins(tab)); print(round(100 * prop.table(tab, 1), 1))']);
+    var code = ['chi <- chisq.test(tab, correct = FALSE); print(chi)', 'chi$expected',
+      'G2 <- 2 * sum(ifelse(tab > 0, tab * log(tab / chi$expected), 0)); p_G2 <- pchisq(G2, chi$parameter, lower.tail = FALSE); c(G2 = G2, p = p_G2)',
+      'cramer_v <- sqrt(unname(chi$statistic) / (sum(tab) * (min(dim(tab)) - 1))); cramer_v'];
+    var is2 = rl.length === 2 && cl.length === 2;
+    if (is2 && o.yates) code.push('chisq.test(tab, correct = TRUE)');
+    if (is2 && o.fisher) code.push('fis <- fisher.test(tab); print(fis)');
+    c.step(L('Uji chi-square, rasio kemungkinan, Fisher, dan Cramér V', 'Chi-square, likelihood ratio, Fisher and Cramér\'s V'), code);
+    var pc = c.row(['test', 'stat', 'df'], { test: t('lbl.pearsonChi') }); if (pc) c.chk('χ²', 'chi$statistic', pc.stat).chk('p', 'chi$p.value', pc.p);
+    var g2 = c.row(['test', 'stat', 'df'], { test: t('lbl.lrChi') }); if (g2) c.chk('G²', 'G2', g2.stat);
+    var cv = c.row(['test', 'stat'], { test: "Cramér's V" }); if (cv) c.chk("Cramér's V", 'cramer_v', cv.stat);
+    var fi = c.row(['test', 'p'], { test: t('lbl.fisher') }); if (fi) c.chk('p Fisher', 'fis$p.value', fi.p);
+    c.read(L('X-squared adalah nilai χ², df derajat bebas, dan p-value nilai p. Periksa chi$expected: bila lebih dari 20% sel bernilai harapan < 5, gunakan uji Fisher (tabel 2×2).', 'X-squared is χ², df the degrees of freedom and p-value the p value. Check chi$expected: if more than 20% of cells have expected counts < 5, use Fisher\'s test (2×2 tables).'));
+  };
+
+  // 2x2 counts helper
+  function counts2x2(c, rowVar, rowPos, colVar, colPos, cells) {
+    var o = c.o;
+    if (o.mode === 'counts') return c.step(L('Isi sel tabel 2×2', 'Enter the 2×2 cells'), [cells[0] + ' <- ' + num(o[cells[0]]) + '; ' + cells[1] + ' <- ' + num(o[cells[1]]) + '; ' + cells[2] + ' <- ' + num(o[cells[2]]) + '; ' + cells[3] + ' <- ' + num(o[cells[3]])]);
+    c.step(L('Hitung sel tabel 2×2 dari data', 'Count the 2×2 cells from the data'), [sub(c, [rowVar, colVar]),
+      'r1 <- x$' + bt(rowVar) + ' == ' + q(rowPos) + '; c1 <- x$' + bt(colVar) + ' == ' + q(colPos),
+      cells[0] + ' <- sum(r1 & c1); ' + cells[1] + ' <- sum(r1 & !c1); ' + cells[2] + ' <- sum(!r1 & c1); ' + cells[3] + ' <- sum(!r1 & !c1)',
+      'matrix(c(' + cells.join(', ') + '), 2, byrow = TRUE, dimnames = list(c(' + q(rowPos) + ', "lain"), c(' + q(colPos) + ', "lain")))']);
+  }
+
+  // 8. epi 2x2
+  T.epi2x2 = function (c) {
+    var o = c.o, t = c.t, conf = numOr(o.conf, 95) / 100;
+    counts2x2(c, o.exposure, o.exposureLevel, o.outcome, o.outcomeLevel, ['a', 'b', 'c', 'd']);
+    c.step(L('Ukuran asosiasi (OR, RR, selisih risiko) dengan IK ', 'Measures of association (OR, RR, risk difference) with CI ') + F.num(conf * 100, 0) + '%', [
+      'z <- qnorm(1 - (1 - ' + num(conf) + ') / 2)',
+      'A <- a; B <- b; C <- c; D <- d; if (min(a, b, c, d) == 0) { A <- a + 0.5; B <- b + 0.5; C <- c + 0.5; D <- d + 0.5 }   # koreksi Haldane',
+      'OR <- (A * D) / (B * C); se_lnOR <- sqrt(1/A + 1/B + 1/C + 1/D)',
+      'RR <- (A / (A + B)) / (C / (C + D)); se_lnRR <- sqrt(1/A - 1/(A + B) + 1/C - 1/(C + D))',
+      'p1 <- a / (a + b); p0 <- c / (c + d); RD <- p1 - p0; se_RD <- sqrt(p1 * (1 - p1) / (a + b) + p0 * (1 - p0) / (c + d))',
+      'hasil <- rbind(OR = c(OR, exp(log(OR) + c(-1, 1) * z * se_lnOR)), RR = c(RR, exp(log(RR) + c(-1, 1) * z * se_lnRR)), RD = c(RD, RD + c(-1, 1) * z * se_RD))',
+      'colnames(hasil) <- c("estimasi", "bawah", "atas"); print(round(hasil, 4))',
+      'tab <- matrix(c(a, b, c, d), 2, byrow = TRUE)',
+      'chisq.test(tab, correct = FALSE); chisq.test(tab, correct = TRUE); fisher.test(tab)']);
+    var rows = c.allRows(['m', 'est']);
+    rows.forEach(function (r) {
+      if (/odds|OR/i.test(r.m) && !/RR|risk/i.test(r.m) && r.est !== undefined) c.chk('OR', 'hasil["OR", 1]', r.est);
+      else if (/relat|RR|Risiko relatif/i.test(r.m)) c.chk('RR', 'hasil["RR", 1]', r.est);
+    });
+    var ch = c.row(['test', 'stat'], { test: t('lbl.pearsonChi') }); if (ch) c.chk('χ²', 'chisq.test(tab, correct = FALSE)$statistic', ch.stat);
+    var fi = c.row(['test', 'p'], { test: t('lbl.fisher') }); if (fi) c.chk('p Fisher', 'fisher.test(tab)$p.value', fi.p);
+    c.read(L('a = terpapar dan sakit, b = terpapar tidak sakit, c = tidak terpapar dan sakit, d = tidak terpapar tidak sakit. OR dan RR beserta IK dihitung dengan metode log (Woolf/Katz), sama seperti di aplikasi. Bila ada sel bernilai 0, setiap sel ditambah 0,5 (koreksi Haldane). Catatan: fisher.test() juga mencetak OR, tetapi itu OR kemungkinan maksimum bersyarat sehingga sedikit berbeda dari OR biasa.',
+      'a = exposed with outcome, b = exposed without, c = unexposed with outcome, d = unexposed without. OR and RR with CIs use the log method (Woolf/Katz), as in the app. When a cell is 0, 0.5 is added to every cell (Haldane). Note: fisher.test() also prints an OR, but it is the conditional MLE and differs slightly from the usual OR.'));
+  };
+
+  // 9. diagnostic test
+  T.diagnostic = function (c) {
+    var o = c.o, conf = numOr(o.conf, 95) / 100;
+    c.use('wilson');
+    if (o.mode === 'counts') c.step(L('Isi sel', 'Enter the cells'), ['tp <- ' + num(o.tp) + '; fp <- ' + num(o.fp) + '; fn <- ' + num(o.fn) + '; tn <- ' + num(o.tn)]);
+    else c.step(L('Hitung TP, FP, FN, TN dari data', 'Count TP, FP, FN, TN from the data'), [sub(c, [o.test, o.ref]),
+      'tes <- x$' + bt(o.test) + ' == ' + q(o.testPos) + '; ref <- x$' + bt(o.ref) + ' == ' + q(o.refPos),
+      'tp <- sum(tes & ref); fp <- sum(tes & !ref); fn <- sum(!tes & ref); tn <- sum(!tes & !ref); c(tp = tp, fp = fp, fn = fn, tn = tn)']);
+    c.step(L('Sensitivitas, spesifisitas, nilai prediksi, dan rasio kemungkinan', 'Sensitivity, specificity, predictive values and likelihood ratios'), [
+      'conf <- ' + num(conf) + '; z <- qnorm(1 - (1 - conf) / 2)',
+      'sens <- tp / (tp + fn); spes <- tn / (tn + fp); ppv <- tp / (tp + fp); npv <- tn / (tn + fn); akurasi <- (tp + tn) / (tp + fp + fn + tn)',
+      'lr_pos <- sens / (1 - spes); lr_neg <- (1 - sens) / spes',
+      'ik_lr <- function(lr, x1, n1, x2, n2) exp(log(lr) + c(-1, 1) * z * sqrt(1/x1 - 1/n1 + 1/x2 - 1/n2))',
+      'diag <- rbind(sensitivitas = c(sens, wilson(tp, tp + fn, conf)), spesifisitas = c(spes, wilson(tn, tn + fp, conf)),',
+      '              PPV = c(ppv, wilson(tp, tp + fp, conf)), NPV = c(npv, wilson(tn, tn + fn, conf)), akurasi = c(akurasi, wilson(tp + tn, tp + fp + fn + tn, conf)),',
+      '              LR_pos = c(lr_pos, ik_lr(lr_pos, tp, tp + fn, fp, fp + tn)), LR_neg = c(lr_neg, ik_lr(lr_neg, fn, tp + fn, tn, fp + tn)))',
+      'colnames(diag) <- c("estimasi", "bawah", "atas"); print(round(diag, 4))']);
+    var rows = c.allRows(['m', 'est', 'ci']);
+    if (rows[0]) c.chk(L('sensitivitas', 'sensitivity'), 'sens', rows[0].est);
+    if (rows[1]) c.chk(L('spesifisitas', 'specificity'), 'spes', rows[1].est);
+    if (rows[0] && rows[0].ci) c.chk(L('IK sensitivitas bawah', 'sensitivity CI lower'), 'diag["sensitivitas", "bawah"]', rows[0].ci[0]);
+    c.read(L('IK proporsi memakai metode Wilson (skor), sama dengan prop.test(x, n, correct = FALSE)$conf.int. IK rasio kemungkinan memakai metode log (Simel).', 'Proportion CIs use the Wilson score method, identical to prop.test(x, n, correct = FALSE)$conf.int. Likelihood-ratio CIs use the log method (Simel).'));
+  };
+
+  // 10. ROC
+  T.roc = function (c) {
+    var o = c.o, t = c.t, neg = D.levelsOf(c.ds, o.outcome).filter(function (l) { return l !== o.outcomeLevel; })[0];
+    c.pkg('pROC');
+    o.vars.forEach(function (v) {
+      c.step(L('Kurva ROC untuk ', 'ROC curve for ') + v, [sub(c, [v, o.outcome]),
+        'y <- as.integer(x$' + bt(o.outcome) + ' == ' + q(o.outcomeLevel) + '); skor <- x$' + bt(v),
+        'kurva <- pROC::roc(y, skor, levels = c(0, 1), direction = ' + q(o.direction === 'lower' ? '>' : '<') + ', quiet = TRUE)',
+        'auc_ <- as.numeric(pROC::auc(kurva)); se_auc <- sqrt(pROC::var(kurva, method = "delong"))',
+        'ik_auc <- c(max(0, auc_ - qnorm(0.975) * se_auc), min(1, auc_ + qnorm(0.975) * se_auc)); p_auc <- 2 * pnorm(-abs((auc_ - 0.5) / se_auc))',
+        'c(AUC = auc_, SE = se_auc, bawah = ik_auc[1], atas = ik_auc[2], p = p_auc)',
+        '# titik potong optimal (indeks Youden), aturan: positif bila skor ' + (o.direction === 'lower' ? '<=' : '>=') + ' titik potong',
+        's <- ' + (o.direction === 'lower' ? '-skor' : 'skor') + '; ambang <- sort(unique(s))',
+        'youden <- sapply(ambang, function(cut) mean(s[y == 1] >= cut) + mean(s[y == 0] < cut) - 1)',
+        'terbaik <- ambang[which.max(youden)]; c(titik_potong = ' + (o.direction === 'lower' ? '-terbaik' : 'terbaik') + ', sensitivitas = mean(s[y == 1] >= terbaik), spesifisitas = mean(s[y == 0] < terbaik))',
+        'plot(kurva, legacy.axes = TRUE, main = ' + q(v) + ')']);
+      var r = c.row(['auc', 'se'], { v: v });
+      if (r) c.chk(v + ': AUC', 'auc_', r.auc).chk(v + ': SE DeLong', 'se_auc', r.se).chk(v + ': p', 'p_auc', r.p).chk(v + ': ' + L('titik potong', 'cut-off'), (o.direction === 'lower' ? '-terbaik' : 'terbaik'), r.cut);
+    });
+    c.read(L('AUC 0,5 berarti tidak lebih baik dari menebak, 0,7 sampai 0,8 dapat diterima, 0,8 sampai 0,9 sangat baik, dan di atas 0,9 luar biasa. SE memakai metode DeLong. Titik potong dihitung pada nilai skor yang benar-benar ada di data, sama seperti aplikasi (pROC::coords memakai titik tengah antar nilai, sehingga angkanya bisa sedikit berbeda).',
+      'AUC 0.5 is no better than chance, 0.7 to 0.8 acceptable, 0.8 to 0.9 excellent and above 0.9 outstanding. SE uses DeLong. The cut-off is taken at observed score values, as in the app (pROC::coords uses midpoints between values, so it may differ slightly).'));
+  };
+
+  // 11. correlation
+  T.correlation = function (c) {
+    var o = c.o, t = c.t;
+    for (var i = 0; i < o.vars.length; i++) for (var j = i + 1; j < o.vars.length; j++) {
+      var a = o.vars[i], b = o.vars[j], code = [sub(c, [a, b])];
+      if (o.pearson) code.push('pr <- cor.test(x$' + bt(a) + ', x$' + bt(b) + ', method = "pearson"); print(pr)');
+      if (o.spearman) code.push('sr <- cor.test(x$' + bt(a) + ', x$' + bt(b) + ', method = "spearman", exact = FALSE); print(sr)');
+      if (o.scatter) code.push('plot(x$' + bt(a) + ', x$' + bt(b) + ', xlab = ' + q(a) + ', ylab = ' + q(b) + ', pch = 19, col = "#4a7fb5"); abline(lm(x$' + bt(b) + ' ~ x$' + bt(a) + '), col = "red")');
+      c.step(L('Korelasi ', 'Correlation ') + a + ' – ' + b, code);
+      var pr = c.row(['pair', 'method', 'r'], { pair: a + ' – ' + b, method: 'Pearson r' }), sr = c.row(['pair', 'method', 'r'], { pair: a + ' – ' + b, method: 'Spearman ρ' });
+      if (pr) c.chk(a + '–' + b + ': r', 'pr$estimate', pr.r).chk(a + '–' + b + ': p', 'pr$p.value', pr.p);
+      if (pr && pr.ci) c.chk(a + '–' + b + ': IK95 bawah', 'pr$conf.int[1]', pr.ci[0]);
+      if (sr) c.chk(a + '–' + b + ': rho', 'sr$estimate', sr.r).chk(a + '–' + b + ': p (Spearman)', 'sr$p.value', sr.p);
+    }
+    c.read(L('cor = koefisien korelasi, p-value = nilai p, 95 percent confidence interval = IK 95% (transformasi Fisher z). Untuk Spearman dipakai exact = FALSE (pendekatan distribusi t), sama seperti aplikasi.', 'cor is the coefficient, p-value the p value and 95 percent confidence interval the Fisher-z CI. Spearman uses exact = FALSE (t approximation), as in the app.'));
+  };
+
+  // 12. linear regression
+  T.linreg = function (c) {
+    var o = c.o, covs = o.covs || [], facs = o.facs || [], specs = specsOf(o, [{ name: o.dep, num: true }]);
+    c.step(L('Data lengkap untuk model', 'Complete data for the model'), [sub(c, [o.dep].concat(covs, facs))].concat(facs.map(function (f) { return dropF(c, f); })));
+    var code = ['model <- lm(' + bt(o.dep) + ' ~ ' + rhs(covs, facs) + ', data = x)', 'print(summary(model)); confint(model)'];
+    if (o.stdBeta) code.push('X <- model.matrix(model)[, -1, drop = FALSE]; beta_std <- coef(model)[-1] * apply(X, 2, sd) / sd(x$' + bt(o.dep) + '); beta_std');
+    if (o.vif) code.push('vif <- sapply(seq_len(ncol(X)), function(j) 1 / (1 - summary(lm(X[, j] ~ X[, -j]))$r.squared)); names(vif) <- colnames(X); vif');
+    if (o.residPlot) code.push('par(mfrow = c(1, 2)); plot(model, which = 1:2); par(mfrow = c(1, 1))');
+    c.step(L('Model regresi linear', 'Linear regression model'), code);
+    var fit = c.row(['r2', 'adj']); if (fit) c.chk('R²', 'summary(model)$r.squared', fit.r2).chk(L('R² disesuaikan', 'adjusted R²'), 'summary(model)$adj.r.squared', fit.adj).chk('F', 'summary(model)$fstatistic[1]', fit.f);
+    coefPairs(c, covs, facs, specs, true).forEach(function (pp) {
+      var r = c.row(['name', 'b', 't'], { name: pp.app }); if (!r) return;
+      c.chk('B ' + pp.app, 'coef(model)[' + q(pp.r) + ']', r.b).chk('SE ' + pp.app, 'coef(summary(model))[' + q(pp.r) + ', 2]', r.se);
+    });
+    c.read(L('Kolom Estimate adalah koefisien B, Std. Error galat baku, t value dan Pr(>|t|) uji koefisien. Variabel kategori memakai kategori pertama sebagai pembanding (rujukan), sama dengan aplikasi. Multiple R-squared adalah R², dan F-statistic menguji model secara keseluruhan.', 'Estimate is B, Std. Error its standard error, and t value with Pr(>|t|) test each coefficient. Factors use their first category as the reference, as in the app. Multiple R-squared is R² and the F-statistic tests the whole model.'));
+  };
+
+  // 13. logistic regression
+  T.logreg = function (c) {
+    var o = c.o, covs = o.covs || [], facs = o.facs || [], specs = specsOf(o, [{ name: o.dep }]);
+    c.step(L('Data lengkap dan variabel kejadian (1 = ', 'Complete data and event variable (1 = ') + o.event + ')', [sub(c, [o.dep].concat(covs, facs)), 'x$kejadian <- as.integer(x$' + bt(o.dep) + ' == ' + q(o.event) + ')'].concat(facs.map(function (f) { return dropF(c, f); })));
+    var code = ['model <- glm(kejadian ~ ' + rhs(covs, facs) + ', data = x, family = binomial)', 'print(summary(model))',
+      'OR <- exp(cbind(OR = coef(model), confint.default(model))); print(round(OR, 4))   # OR dengan IK 95% Wald',
+      'n <- nrow(x); LR <- model$null.deviance - model$deviance; p_LR <- pchisq(LR, model$df.null - model$df.residual, lower.tail = FALSE)',
+      'R2_cs <- 1 - exp(-LR / n); R2_nagel <- R2_cs / (1 - exp(-model$null.deviance / n)); c(LR = LR, p = p_LR, AIC = AIC(model), CoxSnell = R2_cs, Nagelkerke = R2_nagel)'];
+    if (o.hl) code.push('# Hosmer-Lemeshow 10 kelompok (pembagian sama besar menurut urutan peluang, seperti aplikasi)',
+      'p_hat <- fitted(model); o_ <- order(p_hat); g <- integer(n); for (k in 0:9) g[o_[(floor(k * n / 10) + 1):floor((k + 1) * n / 10)]] <- k + 1',
+      'hl <- sum(sapply(split(seq_len(n), g), function(i) { o1 <- sum(x$kejadian[i]); e1 <- sum(p_hat[i]); (o1 - e1)^2 / e1 + ((length(i) - o1) - (length(i) - e1))^2 / (length(i) - e1) }))',
+      'c(HL = hl, df = length(unique(g)) - 2, p = pchisq(hl, length(unique(g)) - 2, lower.tail = FALSE))');
+    if (o.classTable) code.push('table(teramati = x$kejadian, prediksi = as.integer(fitted(model) >= 0.5))');
+    c.step(L('Model regresi logistik biner', 'Binary logistic regression model'), code);
+    var fit = c.row(['dev', 'aic']); if (fit) c.chk('AIC', 'AIC(model)', fit.aic).chk('χ² LR', 'LR', fit.chi).chk('Nagelkerke R²', 'R2_nagel', fit.nag);
+    coefPairs(c, covs, facs, specs, true).forEach(function (pp) {
+      var r = c.row(['name', 'b', 'z'], { name: pp.app }); if (!r) return;
+      c.chk('B ' + pp.app, 'coef(model)[' + q(pp.r) + ']', r.b, 1e-6).chk('SE ' + pp.app, 'coef(summary(model))[' + q(pp.r) + ', 2]', r.se, 1e-6);
+    });
+    var hl = c.row(['chi', 'df', 'p']); if (hl && o.hl) c.chk('Hosmer-Lemeshow χ²', 'hl', hl.chi, 1e-5);
+    c.read(L('Estimate adalah B (log odds). exp(B) adalah rasio odds (OR) dengan IK 95% Wald, sama seperti aplikasi. Pr(>|z|) adalah nilai p uji Wald. Variabel kategori memakai kategori pertama sebagai rujukan.', 'Estimate is B (log-odds); exp(B) is the odds ratio with a 95% Wald CI, as in the app. Pr(>|z|) is the Wald p value. Factors use their first category as the reference.'));
+  };
+
+  // 14. Kaplan-Meier
+  T.km = function (c) {
+    var o = c.o, t = c.t;
+    c.pkg('survival');
+    var v = [o.time, o.event].concat(o.group ? [o.group] : []);
+    c.step(L('Siapkan waktu dan status kejadian', 'Prepare time and event status'), [sub(c, v), 'x$status <- as.integer(x$' + bt(o.event) + ' == ' + q(o.eventLevel) + ')'].concat(o.group ? [dropF(c, o.group)] : []));
+    var f = o.group ? bt(o.group) : '1', code = ['km <- survfit(Surv(' + bt(o.time) + ', status) ~ ' + f + ', data = x, conf.type = "log-log")', 'print(km)   # n, kejadian, median kesintasan', 'summary(km)$table'];
+    if (o.table) code.push('summary(km)');
+    if (o.group && o.logrank) code.push('lr <- survdiff(Surv(' + bt(o.time) + ', status) ~ ' + bt(o.group) + ', data = x); print(lr)', 'p_lr <- pchisq(lr$chisq, length(lr$n) - 1, lower.tail = FALSE); p_lr');
+    if (o.plot) code.push('plot(km, conf.int = ' + (o.ciPlot ? 'TRUE' : 'FALSE') + ', col = 1:' + (o.group ? 'length(levels(x$' + bt(o.group) + '))' : '1') + ', xlab = ' + q(o.time) + ', ylab = "S(t)", mark.time = TRUE)');
+    c.step(L('Kurva Kaplan-Meier dan uji log-rank', 'Kaplan-Meier curves and the log-rank test'), code);
+    var lr = c.row(['chi', 'df', 'p']); if (lr && o.group && o.logrank) c.chk('log-rank χ²', 'lr$chisq', lr.chi).chk('log-rank p', 'p_lr', lr.p);
+    var rows = c.allRows(['g', 'med']);
+    rows.forEach(function (r, i) { if (typeof r.med === 'number' && isFinite(r.med)) c.chk(L('median ', 'median ') + r.g, o.group ? 'summary(km)$table[' + (i + 1) + ', "median"]' : 'summary(km)$table["median"]', r.med); });
+    c.read(L('print(km) menampilkan jumlah subjek, kejadian, dan median waktu kesintasan beserta IK 95% (metode log-log, sama dengan aplikasi). survdiff menampilkan Observed (O) dan Expected (E) per kelompok serta Chisq uji log-rank.', 'print(km) shows subjects, events and median survival with its 95% CI (log-log, as in the app). survdiff shows Observed (O) and Expected (E) per group and the log-rank Chisq.'));
+  };
+
+  // 15. factorial ANOVA / ANCOVA
+  T.anovaFact = function (c) {
+    var o = c.o, facs = o.factors || [], covs = o.covs || [];
+    c.pkg('car', 'emmeans');
+    var fterm = facs.map(bt), terms = fterm.length > 1 && o.interactions ? '(' + fterm.join(' + ') + ')^' + Math.min(3, fterm.length) : fterm.join(' + ');
+    c.step(L('Data lengkap dan pengodean efek (contr.sum), sama dengan aplikasi', 'Complete data and effect coding (contr.sum), as in the app'), [sub(c, [o.dep].concat(facs, covs))].concat(facs.map(function (f) { return dropF(c, f); }), ['options(contrasts = c("contr.sum", "contr.poly"))']));
+    var code = ['model <- lm(' + bt(o.dep) + ' ~ ' + terms + (covs.length ? ' + ' + covs.map(bt).join(' + ') : '') + ', data = x)',
+      'tab3 <- car::Anova(model, type = 3); print(tab3)',
+      'eta_p <- tab3[["Sum Sq"]] / (tab3[["Sum Sq"]] + tab3["Residuals", "Sum Sq"]); names(eta_p) <- rownames(tab3); eta_p',
+      'c(R2 = summary(model)$r.squared, R2_adj = summary(model)$adj.r.squared)'];
+    if (o.emm) facs.forEach(function (f) { code.push('emmeans::emmeans(model, ' + q(f) + ')'); });
+    if (o.levene) code.push('lev_g <- interaction(x[, ' + vec(facs) + '], drop = TRUE); levene_mean(x$' + bt(o.dep) + ', lev_g)');
+    if (o.plot && facs.length >= 2) code.push('interaction.plot(x$' + bt(facs[0]) + ', x$' + bt(facs[1]) + ', x$' + bt(o.dep) + ', ylab = ' + q(o.dep) + ', xlab = ' + q(facs[0]) + ', trace.label = ' + q(facs[1]) + ')');
+    code.push('options(contrasts = c("contr.treatment", "contr.poly"))   # kembalikan pengaturan bawaan R');
+    if (o.levene) c.use('levene');
+    c.step(L('ANOVA faktorial dengan jumlah kuadrat tipe III', 'Factorial ANOVA with type III sums of squares'), code);
+    facs.forEach(function (f) { var r = c.row(['src', 'ss', 'f'], { src: f }); if (r) c.chk('F ' + f, 'tab3[' + q(rn(f)) + ', "F value"]', r.f).chk('SS ' + f, 'tab3[' + q(rn(f)) + ', "Sum Sq"]', r.ss); });
+    covs.forEach(function (f) { var r = c.row(['src', 'ss', 'f'], { src: f }); if (r) c.chk('F ' + f, 'tab3[' + q(rn(f)) + ', "F value"]', r.f); });
+    c.read(L('car::Anova(type = 3) menghasilkan jumlah kuadrat tipe III seperti SPSS. Hasil ini hanya benar bila kontras diatur ke contr.sum, karena itu baris options() di atas wajib dijalankan sebelum model dibuat. emmeans menampilkan rerata marginal terestimasi per kategori.',
+      'car::Anova(type = 3) gives SPSS-style type III sums of squares. It is only correct with contr.sum contrasts, so run the options() line before fitting. emmeans prints the estimated marginal means per category.'));
+  };
+
+  // 16. repeated-measures ANOVA
+  T.rmAnova = function (c) {
+    var o = c.o, t = c.t;
+    c.step(L('Data lebar (satu baris per subjek)', 'Wide data (one row per subject)'), [sub(c, o.vars, 'w'), 'Y <- as.matrix(w[, ' + vec(o.vars) + ']); n <- nrow(Y); k <- ncol(Y); colMeans(Y)']);
+    c.step(L('ANOVA berulang dan koreksi sferisitas', 'Repeated-measures ANOVA and sphericity corrections'), [
+      'panjang <- data.frame(id = factor(rep(seq_len(n), k)), waktu = factor(rep(colnames(Y), each = n), levels = colnames(Y)), nilai = as.vector(Y))',
+      'fit <- aov(nilai ~ waktu + Error(id / waktu), data = panjang); print(summary(fit))',
+      'gm <- mean(Y); ss_kond <- n * sum((colMeans(Y) - gm)^2); ss_subj <- k * sum((rowMeans(Y) - gm)^2); ss_err <- sum((Y - gm)^2) - ss_kond - ss_subj',
+      'df1 <- k - 1; df2 <- (n - 1) * (k - 1); F_ <- (ss_kond / df1) / (ss_err / df2); eta_p <- ss_kond / (ss_kond + ss_err)',
+      '# Mauchly dan epsilon (kontras Helmert ortonormal), rumus sama dengan aplikasi',
+      'C <- t(sapply(1:(k - 1), function(j) { r <- numeric(k); r[1:j] <- 1; r[j + 1] <- -j; r / sqrt(j + j^2) }))',
+      'Sc <- C %*% cov(Y) %*% t(C); dd <- k - 1',
+      'W <- det(Sc) / (sum(diag(Sc)) / dd)^dd; chi_m <- -(n - 1 - (2 * dd^2 + dd + 2) / (6 * dd)) * log(W); df_m <- dd * (dd + 1) / 2 - 1',
+      'gg <- sum(diag(Sc))^2 / (dd * sum(Sc * t(Sc))); hf <- min(1, (n * dd * gg - 2) / (dd * (n - 1 - dd * gg)))',
+      'hasil <- rbind(sferisitas = c(df1, df2, F_, pf(F_, df1, df2, lower.tail = FALSE)), GG = c(df1 * gg, df2 * gg, F_, pf(F_, df1 * gg, df2 * gg, lower.tail = FALSE)),',
+      '               HF = c(df1 * hf, df2 * hf, F_, pf(F_, df1 * hf, df2 * hf, lower.tail = FALSE))); colnames(hasil) <- c("df1", "df2", "F", "p"); print(hasil)',
+      'c(W = W, chi2 = chi_m, df = df_m, p = pchisq(chi_m, df_m, lower.tail = FALSE))',
+      '# pembanding bawaan R: mauchly.test(lm(Y ~ 1), X = ~1)']);
+    if (o.posthoc && o.posthoc !== 'none') c.step(L('Uji lanjut t berpasangan', 'Paired post hoc t-tests'), ['ph <- pairwise.t.test(panjang$nilai, panjang$waktu, paired = TRUE, p.adjust.method = ' + q(o.posthoc) + '); print(ph)']);
+    if (o.friedman) c.step(L('Uji Friedman', 'Friedman test'), ['fr <- friedman.test(Y); print(fr)', 'kendall_W <- unname(fr$statistic) / (n * (k - 1)); kendall_W']);
+    var sph = c.row(['c', 'f'], { c: t('lbl.sphAssumed') }), ggr = c.row(['c', 'f'], { c: 'Greenhouse-Geisser' });
+    if (sph) c.chk('F', 'F_', sph.f).chk('p', 'hasil["sferisitas", "p"]', sph.p).chk(L('eta² parsial', 'partial eta²'), 'eta_p', sph.eta);
+    if (ggr) c.chk('p Greenhouse-Geisser', 'hasil["GG", "p"]', ggr.p);
+    var mw = c.row(['w', 'chi', 'gg']); if (mw) c.chk('Mauchly W', 'W', mw.w).chk('ε GG', 'gg', mw.gg);
+    var fr = c.row(['chi', 'w']); if (fr && o.friedman) c.chk('Friedman χ²', 'fr$statistic', fr.chi);
+    c.read(L('Bila uji Mauchly bermakna (p < 0,05), asumsi sferisitas dilanggar; gunakan baris Greenhouse-Geisser (GG). Catatan: mauchly.test bawaan R dapat memberi nilai p yang sedikit berbeda karena memakai pendekatan berbeda; rumus di atas sama dengan aplikasi.', 'If Mauchly\'s test is significant (p < 0.05), sphericity is violated; use the Greenhouse-Geisser (GG) row. R\'s mauchly.test may give a slightly different p because it uses another approximation; the formulas above match the app.'));
+  };
+
+  // 17/18. Poisson & negative binomial
+  function countModel(kind) {
+    return function (c) {
+      var o = c.o, covs = o.covs || [], facs = o.facs || [], specs = specsOf(o, [{ name: o.dep, num: true }].concat(o.offset ? [{ name: o.offset, num: true }] : []));
+      if (kind === 'negbin') c.pkg('MASS');
+      c.step(L('Data lengkap', 'Complete data'), [sub(c, [o.dep].concat(covs, facs, o.offset ? [o.offset] : []))].concat(facs.map(function (f) { return dropF(c, f); })));
+      var off = o.offset ? ' + offset(log(' + bt(o.offset) + '))' : '';
+      var fitL = kind === 'poisson' ? 'model <- glm(' + bt(o.dep) + ' ~ ' + rhs(covs, facs) + off + ', data = x, family = poisson)'
+        : 'model <- MASS::glm.nb(' + bt(o.dep) + ' ~ ' + rhs(covs, facs) + off + ', data = x, control = glm.control(epsilon = 1e-12, maxit = 200))';
+      var code = [fitL, 'print(summary(model))', 'IRR <- exp(cbind(IRR = coef(model), confint.default(model))); print(round(IRR, 4))',
+        'wald_chi2 <- (coef(model) / sqrt(diag(vcov(model))))^2; wald_chi2'];
+      if (kind === 'negbin') code.push('alpha <- 1 / model$theta; alpha   # parameter dispersi (alpha = 1/theta)');
+      c.step(kind === 'poisson' ? L('Regresi Poisson', 'Poisson regression') : L('Regresi binomial negatif (NB2)', 'Negative binomial (NB2) regression'), code);
+      coefPairs(c, covs, facs, specs, true).forEach(function (pp) {
+        var r = c.row(['name', 'b', 'wald'], { name: pp.app }); if (!r) return;
+        c.chk('B ' + pp.app, 'coef(model)[' + q(pp.r) + ']', r.b, kind === 'negbin' ? 1e-4 : 1e-6).chk('SE ' + pp.app, 'coef(summary(model))[' + q(pp.r) + ', 2]', r.se, kind === 'negbin' ? 1e-4 : 1e-6);
+      });
+      c.read(L('exp(B) adalah rasio angka kejadian (IRR). IRR 1,20 berarti angka kejadian 20% lebih tinggi per kenaikan satu satuan prediktor (atau dibanding kategori rujukan).', 'exp(B) is the incidence rate ratio (IRR). IRR 1.20 means a 20% higher rate per one-unit increase (or versus the reference category).'));
+      if (kind === 'negbin') c.note(L('glm.nb memperkirakan theta dengan kemungkinan maksimum, sama dengan aplikasi; selisih kecil di desimal ke-5 atau ke-6 masih wajar karena kriteria konvergensi berbeda.', 'glm.nb estimates theta by maximum likelihood, like the app; tiny differences in the 5th or 6th decimal are expected from different convergence criteria.'));
+    };
+  }
+  T.poisson = countModel('poisson'); T.negbin = countModel('negbin');
+
+  // 19. ordinal logistic
+  T.ordinal = function (c) {
+    var o = c.o, covs = o.covs || [], facs = o.facs || [], specs = specsOf(o, [{ name: o.dep }]), lv = presentLevels(c.ds, o.dep, specs);
+    c.pkg('MASS');
+    c.step(L('Data lengkap dan urutan kategori', 'Complete data and category order'), [sub(c, [o.dep].concat(covs, facs)), 'x$' + bt(o.dep) + ' <- factor(as.character(x$' + bt(o.dep) + '), levels = ' + vec(lv) + ', ordered = TRUE)'].concat(facs.map(function (f) { return dropF(c, f); })));
+    c.step(L('Regresi logistik ordinal (odds proporsional)', 'Ordinal logistic regression (proportional odds)'), [
+      'model <- MASS::polr(' + bt(o.dep) + ' ~ ' + rhs(covs, facs) + ', data = x, Hess = TRUE, method = "logistic")',
+      'print(summary(model))', 'koef <- coef(summary(model)); p <- 2 * pnorm(-abs(koef[, "t value"])); cbind(koef, p = p)',
+      'exp(cbind(OR = coef(model), bawah = coef(model) - qnorm(0.975) * sqrt(diag(vcov(model)))[names(coef(model))], atas = coef(model) + qnorm(0.975) * sqrt(diag(vcov(model)))[names(coef(model))]))']);
+    coefPairs(c, covs, facs, specs, false).forEach(function (pp) {
+      var r = c.row(['name', 'b', 'wald'], { name: pp.app }); if (r) c.chk('B ' + pp.app, 'coef(model)[' + q(pp.r) + ']', r.b, 1e-4);
+    });
+    var th = c.allRows(['name', 'b', 'ci']).filter(function (r) { return / \| /.test(r.name); });
+    th.forEach(function (r, i) { c.chk(L('ambang ', 'threshold ') + r.name, 'model$zeta[' + (i + 1) + ']', r.b, 1e-4); });
+    c.read(L('Coefficients adalah B (log odds kumulatif); exp(B) adalah OR untuk berada di kategori yang lebih tinggi. Intercepts adalah ambang antarkategori. polr tidak mencetak nilai p, sehingga dihitung dari t value dengan distribusi normal.', 'Coefficients are B (cumulative log-odds); exp(B) is the OR of being in a higher category. Intercepts are the cut-points between categories. polr prints no p values, so they are computed from the t value with the normal distribution.'));
+  };
+
+  // 20. multinomial logistic
+  T.multinom = function (c) {
+    var o = c.o, covs = o.covs || [], facs = o.facs || [];
+    c.pkg('nnet');
+    c.step(L('Data lengkap dan kategori rujukan', 'Complete data and reference category'), [sub(c, [o.dep].concat(covs, facs)), 'x$' + bt(o.dep) + ' <- relevel(droplevels(factor(x$' + bt(o.dep) + ')), ref = ' + q(o.refLevel) + ')'].concat(facs.map(function (f) { return dropF(c, f); })));
+    c.step(L('Regresi logistik multinomial', 'Multinomial logistic regression'), [
+      'model <- nnet::multinom(' + bt(o.dep) + ' ~ ' + rhs(covs, facs) + ', data = x, maxit = 1000, reltol = 1e-12, trace = FALSE)',
+      'B <- coef(model); SE <- summary(model)$standard.errors; z <- B / SE; p <- 2 * pnorm(-abs(z))',
+      'print(B); print(SE); print(p); exp(B)   # OR relatif terhadap kategori rujukan',
+      'LR <- deviance(nnet::multinom(' + bt(o.dep) + ' ~ 1, data = x, trace = FALSE)) - deviance(model); LR']);
+    var fit = c.row(['ll', 'chi', 'mf']); if (fit) c.chk(L('χ² LR', 'LR χ²'), 'LR', fit.chi, 1e-4);
+    c.note(L('nnet::multinom memakai algoritme optimasi yang berbeda, sehingga koefisien biasanya sama sampai 4 sampai 6 desimal.', 'nnet::multinom uses a different optimiser, so coefficients usually agree to 4 to 6 decimals.'));
+    c.read(L('Setiap baris B membandingkan satu kategori dengan kategori rujukan ' + o.refLevel + '. exp(B) adalah rasio odds relatif (RRR).', 'Each row of B compares one category with the reference ' + o.refLevel + '. exp(B) is the relative risk ratio.'));
+  };
+
+  // 21. Cox
+  T.cox = function (c) {
+    var o = c.o, covs = o.covs || [], facs = o.facs || [], specs = specsOf(o, [{ name: o.time, num: true }, { name: o.event }]);
+    c.pkg('survival');
+    c.step(L('Data lengkap', 'Complete data'), [sub(c, [o.time, o.event].concat(covs, facs)), 'x$status <- as.integer(x$' + bt(o.event) + ' == ' + q(o.eventLevel) + ')'].concat(facs.map(function (f) { return dropF(c, f); })));
+    var code = ['model <- coxph(Surv(' + bt(o.time) + ', status) ~ ' + rhs(covs, facs) + ', data = x, ties = "efron")', 'print(summary(model))   # exp(coef) = HR dan IK 95%'];
+    if (o.forest) code.push('cox.zph(model)   # uji asumsi hazard proporsional');
+    c.step(L('Regresi Cox (penanganan waktu kembar Efron)', 'Cox regression (Efron ties)'), code);
+    coefPairs(c, covs, facs, specs, false).forEach(function (pp) {
+      var r = c.row(['name', 'b', 'wald'], { name: pp.app }); if (!r) return;
+      c.chk('B ' + pp.app, 'coef(model)[' + q(pp.r) + ']', r.b, 1e-5).chk('HR ' + pp.app, 'exp(coef(model))[' + q(pp.r) + ']', r.exp, 1e-5);
+    });
+    var om = c.row(['ev', 'chi', 'c']); if (om) c.chk(L('χ² LR', 'LR χ²'), 'summary(model)$logtest["test"]', om.chi, 1e-5);
+    c.read(L('exp(coef) adalah rasio hazard (HR). HR 1,5 berarti hazard 50% lebih tinggi. Bagian Likelihood ratio test menguji model secara keseluruhan. Concordance adalah C Harrell; R memperlakukan waktu kembar sedikit berbeda, sehingga angkanya bisa berbeda di desimal ketiga.', 'exp(coef) is the hazard ratio (HR); HR 1.5 means a 50% higher hazard. The Likelihood ratio test checks the whole model. Concordance is Harrell\'s C; R handles tied times slightly differently, so it may differ in the third decimal.'));
+  };
+
+  // 22. life table
+  T.lifeTable = function (c) {
+    var o = c.o;
+    c.step(L('Tabel kehidupan aktuarial (dihitung langsung, sama dengan aplikasi)', 'Actuarial life table (computed directly, as in the app)'), [
+      sub(c, [o.time, o.event].concat(o.group ? [o.group] : [])), 'x$status <- x$' + bt(o.event) + ' == ' + q(o.eventLevel),
+      'lebar <- ' + (numOr(o.width, NaN) > 0 ? num(numOr(o.width, NaN)) : 'NA'),
+      'maxT <- max(x$' + bt(o.time) + '); if (is.na(lebar)) { raw <- maxT / 10; m10 <- 10^floor(log10(raw)); lebar <- ceiling(raw / m10) * m10 }',
+      'tabel_kehidupan <- function(waktu, ev, w, maxT) {',
+      '  k <- max(1, ceiling(maxT / w)); risiko <- length(waktu); S <- 1; gw <- 0; out <- NULL',
+      '  for (i in 0:(k - 1)) {',
+      '    lo <- i * w; hi <- (i + 1) * w; di <- waktu >= lo & (waktu < hi | (i == k - 1 & waktu <= hi))',
+      '    d <- sum(ev[di]); wd <- sum(!ev[di]); terpapar <- risiko - wd / 2; qq <- if (terpapar > 0) d / terpapar else 0; S <- S * (1 - qq)',
+      '    if (terpapar > 0 && qq < 1) gw <- gw + qq / (terpapar * (1 - qq))',
+      '    out <- rbind(out, data.frame(mulai = lo, akhir = hi, masuk = risiko, tersensor = wd, terpapar = terpapar, kejadian = d, q = qq, S = S, se = S * sqrt(gw),',
+      '                                hazard = if (terpapar - d / 2 > 0) d / (w * (terpapar - d / 2)) else 0))',
+      '    risiko <- risiko - d - wd; if (risiko <= 0) break',
+      '  }',
+      '  out',
+      '}',
+      o.group ? 'tk <- lapply(split(x, droplevels(x$' + bt(o.group) + ')), function(s) tabel_kehidupan(s$' + bt(o.time) + ', s$status, lebar, maxT)); print(tk)'
+        : 'tk <- tabel_kehidupan(x$' + bt(o.time) + ', x$status, lebar, maxT); print(tk)']);
+    var rows = c.allRows(['int', 's', 'h']);
+    if (rows.length) c.chk(L('S akhir interval 1', 'S at end of interval 1'), o.group ? 'tk[[1]]$S[1]' : 'tk$S[1]', rows[0].s).chk(L('hazard interval 1', 'hazard interval 1'), o.group ? 'tk[[1]]$hazard[1]' : 'tk$hazard[1]', rows[0].h);
+    c.read(L('Kolom S adalah kesintasan kumulatif di akhir setiap interval, se galat baku Greenwood, dan hazard laju kejadian per satuan waktu.', 'S is cumulative survival at the end of each interval, se the Greenwood standard error and hazard the event rate per time unit.'));
+  };
+
+  function pctOut(v) { if (v === undefined || v === null) return undefined; var x = D.toNum(String(v).replace('%', '').trim()); return isNaN(x) ? undefined : x / 100; }
+  // 23. sample size
+  T.sampleSize = function (c) {
+    var o = c.o, ty = o.type, alpha = pct(o.alpha, 5), pw = pct(o.power, 80), drop = pct(o.dropout, 0), ratio = numOr(o.ratio, 1), code = ['alpha <- ' + num(alpha) + '; power <- ' + num(pw) + '; dropout <- ' + num(drop) + '; rasio <- ' + num(ratio)];
+    function out(k) { return c.v(['k', 'v'], { k: c.t(k) }, 'v'); }
+    if (ty === 'twoMeans' || ty === 'pairedMeans' || ty === 'powerMeans') {
+      code.push('beda <- ' + num(numOr(o.diff, NaN)) + '; sd_ <- ' + num(numOr(o.sd, NaN)) + '; d <- abs(beda) / sd_');
+      code.push('# daya uji t dua sisi dengan distribusi t nonsentral',
+        'daya_t <- function(n1, n2, d, alpha) { if (is.null(n2)) { df <- n1 - 1; delta <- d * sqrt(n1) } else { df <- n1 + n2 - 2; delta <- d / sqrt(1 / n1 + 1 / n2) }',
+        '  cc <- qt(1 - alpha / 2, df); pt(cc, df, ncp = delta, lower.tail = FALSE) + pt(-cc, df, ncp = delta) }');
+      if (ty === 'twoMeans') code.push('n1 <- 2; while (daya_t(n1, ceiling(n1 * rasio), d, alpha) < power) n1 <- n1 + 1', 'n2 <- ceiling(n1 * rasio); c(n1 = n1, n2 = n2, total = n1 + n2, setelah_dropout = ceiling(n1 / (1 - dropout)) + ceiling(n2 / (1 - dropout)))',
+        '# pembanding bila rasio = 1: power.t.test(delta = beda, sd = sd_, sig.level = alpha, power = power)');
+      else if (ty === 'pairedMeans') code.push('n <- 2; while (daya_t(n, NULL, d, alpha) < power) n <- n + 1', 'c(pasangan = n, setelah_dropout = ceiling(n / (1 - dropout)))',
+        '# pembanding: power.t.test(delta = beda, sd = sd_, sig.level = alpha, power = power, type = "paired")');
+      else code.push('daya <- daya_t(' + num(Math.round(numOr(o.n1, NaN))) + ', ' + num(Math.round(numOr(o.n2, NaN))) + ', d, alpha); daya');
+      if (ty === 'powerMeans') c.chk(L('daya uji', 'power'), 'daya', pctOut(out('lbl.ss.powerResult')), 6e-4);
+      if (ty === 'twoMeans') c.chk('n1', 'n1', out('lbl.ss.perGroup1'));
+      if (ty === 'pairedMeans') c.chk('n', 'n', out('lbl.ss.pairs'));
+    } else if (ty === 'twoProps' || ty === 'caseControl' || ty === 'powerProps') {
+      if (ty === 'caseControl') code.push('p0 <- ' + num(pct(o.p0)) + '; OR <- ' + num(numOr(o.or, NaN)) + '; p1 <- OR * p0 / (1 + p0 * (OR - 1)); p2 <- p0');
+      else code.push('p1 <- ' + num(pct(o.p1)) + '; p2 <- ' + num(pct(o.p2)));
+      if (ty === 'powerProps') { code.push('n1 <- ' + num(Math.round(numOr(o.n1, NaN))) + '; n2 <- ' + num(Math.round(numOr(o.n2, NaN))),
+        'pbar <- (n1 * p1 + n2 * p2) / (n1 + n2); se0 <- sqrt(pbar * (1 - pbar) * (1 / n1 + 1 / n2)); se1 <- sqrt(p1 * (1 - p1) / n1 + p2 * (1 - p2) / n2)',
+        'daya <- pnorm((abs(p1 - p2) - qnorm(1 - alpha / 2) * se0) / se1); daya   # daya uji');
+        c.chk(L('daya uji', 'power'), 'daya', pctOut(out('lbl.ss.powerResult')), 6e-4);
+      } else {
+        code.push('# rumus Fleiss tanpa koreksi kontinuitas, lalu dengan koreksi',
+          'pbar <- (p1 + rasio * p2) / (1 + rasio); za <- qnorm(1 - alpha / 2); zb <- qnorm(power)',
+          'n1 <- (za * sqrt((1 + 1 / rasio) * pbar * (1 - pbar)) + zb * sqrt(p1 * (1 - p1) + p2 * (1 - p2) / rasio))^2 / (p1 - p2)^2',
+          'n1_cc <- n1 / 4 * (1 + sqrt(1 + 2 * (1 + 1 / rasio) / (n1 * abs(p1 - p2))))^2',
+          'c(n1 = ceiling(n1), n2 = ceiling(n1 * rasio), n1_koreksi = ceiling(n1_cc), n2_koreksi = ceiling(n1_cc * rasio))');
+        c.chk('n1', 'ceiling(n1)', out('lbl.ss.perGroup1'));
+      }
+    } else if (ty === 'oneProp' || ty === 'oneMean') {
+      var Nn = numOr(o.N, 0), deff = numOr(o.deff, 1);
+      if (ty === 'oneProp') code.push('p <- ' + num(pct(o.p)) + '; presisi <- ' + num(pct(o.d)) + '; n0 <- qnorm(1 - alpha / 2)^2 * p * (1 - p) / presisi^2');
+      else code.push('sd_ <- ' + num(numOr(o.sd, NaN)) + '; presisi <- ' + num(numOr(o.dMean, NaN)) + '; n0 <- qnorm(1 - alpha / 2)^2 * sd_^2 / presisi^2');
+      code.push('N <- ' + (Nn ? num(Nn) : 'NA') + '; deff <- ' + num(deff), 'n <- if (is.na(N)) n0 else n0 / (1 + (n0 - 1) / N)', 'c(n0 = ceiling(n0), n = ceiling(n * deff), setelah_dropout = ceiling(ceiling(n * deff) / (1 - dropout)))');
+      c.chk('n0', 'ceiling(n0)', out('lbl.ss.n0')).chk('n', 'ceiling(n * deff)', out('lbl.ss.nFinal'));
+    } else if (ty === 'correlation') {
+      code.push('r <- ' + num(Math.abs(numOr(o.r, NaN))), 'n <- ceiling(((qnorm(1 - alpha / 2) + qnorm(power)) / (0.5 * log((1 + r) / (1 - r))))^2 + 3); n');
+      c.chk('n', 'n', out('lbl.ss.n'));
+    } else if (ty === 'survival') {
+      code.push('HR <- ' + num(numOr(o.hr, NaN)) + '; p_kejadian <- ' + num(pct(o.pEvent)), 'pA <- 1 / (1 + rasio); kejadian <- ceiling((qnorm(1 - alpha / 2) + qnorm(power))^2 / (pA * (1 - pA) * log(HR)^2))',
+        'c(kejadian = kejadian, n = ceiling(kejadian / p_kejadian))   # rumus Schoenfeld');
+      c.chk(L('kejadian', 'events'), 'kejadian', out('lbl.ss.events'));
+    }
+    c.step(L('Perhitungan besar sampel', 'Sample size calculation'), code);
+    c.read(L('Semua rumus ditulis langsung di R agar setiap langkah dapat diikuti. Hasil dibulatkan ke atas (ceiling), sama dengan aplikasi.', 'All formulas are written out in R so every step can be followed. Results are rounded up (ceiling), as in the app.'));
+  };
+
+  // 24. factor analysis / PCA
+  T.factor = function (c) {
+    var o = c.o, nf = Math.round(numOr(o.nFactors, 0));
+    c.pkg('psych');
+    c.step(L('Matriks korelasi, KMO, dan uji Bartlett', 'Correlation matrix, KMO and Bartlett\'s test'), [sub(c, o.vars), 'X <- x[, ' + vec(o.vars) + ']; R <- cor(X); n <- nrow(X)',
+      'kmo <- psych::KMO(R); kmo$MSA   # KMO keseluruhan', 'bart <- psych::cortest.bartlett(R, n = n); unlist(bart)']);
+    c.step(L('Ekstraksi komponen utama dan rotasi varimax', 'Principal component extraction and varimax rotation'), [
+      'e <- eigen(R, symmetric = TRUE); e$values   # nilai eigen',
+      'k <- ' + (nf > 0 ? Math.min(nf, o.vars.length) : 'max(1, sum(e$values > 1))') + '   # jumlah komponen',
+      'L <- e$vectors[, 1:k, drop = FALSE] %*% diag(sqrt(e$values[1:k]), k); rownames(L) <- colnames(X)',
+      'L <- sweep(L, 2, sign(L[cbind(apply(abs(L), 2, which.max), 1:k)]), "*")   # muatan terbesar dibuat positif',
+      'komunalitas <- rowSums(L^2); komunalitas'].concat(o.rotate ? ['if (k > 1) { rot <- varimax(L, normalize = TRUE, eps = 1e-12)$loadings[, 1:k]; rot <- sweep(rot, 2, sign(rot[cbind(apply(abs(rot), 2, which.max), 1:k)]), "*"); print(round(rot, 3)) } else print(round(L, 3))',
+      '# alternatif satu baris: psych::principal(X, nfactors = k, rotate = "varimax")'] : ['print(round(L, 3))']));
+    var kmo = c.v(['m', 'v'], { m: 'Kaiser-Meyer-Olkin (KMO)' }, 'v'); c.chk('KMO', 'kmo$MSA', kmo, 1e-5);
+    var b = c.v(['m', 'v'], { m: 'Bartlett χ²' }, 'v'); c.chk('Bartlett χ²', 'bart$chisq', b, 1e-6);
+    var ev = c.allRows(['c', 'e']); if (ev[0]) c.chk(L('nilai eigen 1', 'eigenvalue 1'), 'e$values[1]', ev[0].e);
+    c.read(L('Nilai eigen di atas 1 menunjukkan jumlah komponen (kriteria Kaiser). Muatan (loading) di atas 0,4 menunjukkan butir yang kuat pada komponen itu. Rotasi varimax memudahkan penafsiran.', 'Eigenvalues above 1 give the number of components (Kaiser). Loadings above 0.4 mark items that load strongly. Varimax rotation eases interpretation.'));
+  };
+
+  // 25. k-means
+  T.kmeans = function (c) {
+    var o = c.o, k = Math.round(numOr(o.k, 3));
+    c.use('rng');
+    c.step(L('Siapkan data (dibakukan bila dipilih)', 'Prepare the data (standardised if chosen)'), [sub(c, o.vars), 'X <- as.matrix(x[, ' + vec(o.vars) + '])', o.standardize ? 'Z <- scale(X)   # z-skor dengan SD n - 1' : 'Z <- X']);
+    c.step(L('K-means dengan inisialisasi k-means++ dan 10 kali mulai (sama persis dengan aplikasi)', 'K-means with k-means++ initialisation and 10 starts (identical to the app)'), [
+      'kmeans_primajana <- function(Z, k, seed = 42, starts = 10) {',
+      '  r <- rng_primajana(seed); n <- nrow(Z); best <- NULL',
+      '  for (s in 1:starts) {',
+      '    C <- Z[floor(r() * n) + 1, , drop = FALSE]',
+      '    while (nrow(C) < k) { D <- apply(Z, 1, function(z) min(colSums((t(C) - z)^2))); u <- r() * sum(D); pick <- which(cumsum(D) >= u)[1]; if (is.na(pick)) pick <- n; C <- rbind(C, Z[pick, ]) }',
+      '    lab <- rep(0, n)',
+      '    for (it in 1:300) { baru <- apply(Z, 1, function(z) which.min(colSums((t(C) - z)^2))); berubah <- any(baru != lab); lab <- baru',
+      '      for (j in 1:k) if (any(lab == j)) C[j, ] <- colMeans(Z[lab == j, , drop = FALSE]); if (!berubah) break }',
+      '    wss <- sum((Z - C[lab, , drop = FALSE])^2)',
+      '    if (is.null(best) || wss < best$wss - 1e-9) best <- list(C = C, lab = lab, wss = wss)',
+      '  }',
+      '  ukuran <- tabulate(best$lab, k); urut <- order(-ukuran, seq_len(k)); peta <- match(seq_len(k), urut)',
+      '  list(klaster = peta[best$lab], pusat = best$C[urut, , drop = FALSE], ukuran = ukuran[urut], wss = best$wss)',
+      '}',
+      'km <- kmeans_primajana(Z, ' + k + '); km$ukuran; km$wss',
+      'aggregate(X, list(klaster = km$klaster), mean)   # profil klaster pada skala asli',
+      'bss_rasio <- 1 - km$wss / sum(scale(Z, scale = FALSE)^2); bss_rasio',
+      '# alternatif bawaan R (label klaster bisa berbeda urutan): kmeans(Z, centers = ' + k + ', nstart = 25)']);
+    var sizes = c.allRows(['c', 'n', 'p']); sizes.forEach(function (x, i) { if (typeof x.n === 'number' && i < 12) c.chk(L('ukuran klaster ', 'cluster size ') + (i + 1), 'km$ukuran[' + (i + 1) + ']', x.n); });
+    c.read(L('km$ukuran adalah jumlah anggota tiap klaster (klaster 1 terbesar). Rasio BSS/TSS mendekati 1 berarti klaster terpisah dengan baik.', 'km$ukuran gives the size of each cluster (cluster 1 is largest). A BSS/TSS ratio close to 1 means well-separated clusters.'));
+  };
+
+  // 26. discriminant
+  T.discrim = function (c) {
+    var o = c.o, specs = [{ name: o.group }].concat(o.vars.map(function (v) { return { name: v, num: true }; })), lv = presentLevels(c.ds, o.group, specs);
+    c.pkg('MASS');
+    c.step(L('Analisis diskriminan linear', 'Linear discriminant analysis'), [sub(c, [o.group].concat(o.vars)), dropF(c, o.group),
+      'prior <- ' + (o.priors === 'prop' ? 'as.vector(prop.table(table(x$' + bt(o.group) + ')))' : 'rep(1 / ' + lv.length + ', ' + lv.length + ')'),
+      'model <- MASS::lda(' + bt(o.group) + ' ~ ' + o.vars.map(bt).join(' + ') + ', data = x, prior = prior); print(model)',
+      'prop_var <- model$svd^2 / sum(model$svd^2); prop_var',
+      'pred <- predict(model)$class; tab <- table(teramati = x$' + bt(o.group) + ', prediksi = pred); print(tab); akurasi <- sum(diag(tab)) / sum(tab); akurasi']);
+    var acc = c.allRows(['obs', 'pc']).filter(function (r) { return r._bold; })[0];
+    if (acc) c.chk(L('akurasi', 'accuracy'), 'akurasi', acc.pc);
+    c.read(L('Coefficients of linear discriminants adalah koefisien fungsi diskriminan (tanda +/- bisa terbalik dibanding aplikasi, tetapi maknanya sama). Proportion of trace menunjukkan porsi pemisahan tiap fungsi.', 'Coefficients of linear discriminants are the function weights (signs may be flipped versus the app, with the same meaning). Proportion of trace shows the share of separation per function.'));
+  };
+
+  // 27. mediation
+  T.mediation = function (c) {
+    var o = c.o, covs = (o.covs || []).filter(function (v) { return [o.x, o.m, o.y].indexOf(v) < 0; }), nb = Math.round(numOr(o.nBoot, 2000)), cv = covs.length ? ' + ' + covs.map(bt).join(' + ') : '';
+    c.use('rng');
+    c.step(L('Jalur a, b, c, dan c\'', 'Paths a, b, c and c\''), [sub(c, [o.x, o.m, o.y].concat(covs)),
+      'ma <- lm(' + bt(o.m) + ' ~ ' + bt(o.x) + cv + ', data = x); mb <- lm(' + bt(o.y) + ' ~ ' + bt(o.x) + ' + ' + bt(o.m) + cv + ', data = x); mc <- lm(' + bt(o.y) + ' ~ ' + bt(o.x) + cv + ', data = x)',
+      'a <- coef(ma)[2]; sa <- coef(summary(ma))[2, 2]; b <- coef(mb)[3]; sb <- coef(summary(mb))[3, 2]',
+      'c_total <- coef(mc)[2]; c_langsung <- coef(mb)[2]; ab <- a * b',
+      'sobel_se <- sqrt(b^2 * sa^2 + a^2 * sb^2); sobel_z <- ab / sobel_se; sobel_p <- 2 * pnorm(-abs(sobel_z))',
+      'c(a = a, b = b, c = c_total, c_aksen = c_langsung, tidak_langsung = ab, sobel_z = sobel_z, sobel_p = sobel_p, proporsi = ab / c_total)']);
+    c.step(L('Bootstrap persentil ' + nb + ' kali (urutan acak sama dengan aplikasi, seed 2026)', 'Percentile bootstrap, ' + nb + ' resamples (same random sequence as the app, seed 2026)'), [
+      'r <- rng_primajana(2026); n <- nrow(x); boot <- numeric(0)',
+      'for (i in 1:' + nb + ') {',
+      '  idx <- vapply(1:n, function(j) floor(r() * n) + 1, numeric(1)); xb <- x[idx, ]',
+      '  ab_b <- tryCatch(coef(lm(' + bt(o.m) + ' ~ ' + bt(o.x) + cv + ', data = xb))[2] * coef(lm(' + bt(o.y) + ' ~ ' + bt(o.x) + ' + ' + bt(o.m) + cv + ', data = xb))[3], error = function(e) NA)',
+      '  if (!is.na(ab_b)) boot <- c(boot, ab_b)',
+      '}',
+      'quantile(boot, c(0.025, 0.975), type = 7)   # IK 95% efek tidak langsung', 'sd(boot)']);
+    var ind = c.row(['m', 'v', 'ci'], { m: c.t('lbl.indirect') + ' (a×b)' });
+    if (ind) c.chk(L('efek tidak langsung', 'indirect effect'), 'ab', ind.v).chk(L('IK bootstrap bawah', 'bootstrap CI lower'), 'quantile(boot, 0.025, type = 7)', ind.ci && ind.ci[0]).chk(L('IK bootstrap atas', 'bootstrap CI upper'), 'quantile(boot, 0.975, type = 7)', ind.ci && ind.ci[1]);
+    var sz = c.row(['m', 'v', 'ci'], { m: 'Sobel z' }); if (sz) c.chk('Sobel z', 'sobel_z', sz.v);
+    c.note(L('Perulangan bootstrap di R berjalan beberapa detik sampai satu menit, tergantung jumlah data.', 'The bootstrap loop in R takes a few seconds to a minute depending on the data size.'));
+    c.read(L('a = pengaruh X ke mediator, b = pengaruh mediator ke Y (dikontrol X), c = efek total, c\' = efek langsung. Efek tidak langsung (a × b) bermakna bila IK 95% bootstrap tidak memuat 0.', 'a = effect of X on the mediator, b = effect of the mediator on Y (controlling for X), c = total effect, c\' = direct effect. The indirect effect (a × b) is significant when the 95% bootstrap CI excludes 0.'));
+  };
+
+  // 28. Mantel-Haenszel
+  T.mh = function (c) {
+    var o = c.o;
+    c.step(L('Tabel 2×2 per strata', '2×2 tables per stratum'), [sub(c, [o.exposure, o.outcome, o.stratum]),
+      'pap <- factor(x$' + bt(o.exposure) + ' == ' + q(o.exposureLevel) + ', levels = c(TRUE, FALSE)); hsl <- factor(x$' + bt(o.outcome) + ' == ' + q(o.outcomeLevel) + ', levels = c(TRUE, FALSE))',
+      'tab <- table(pap, hsl, droplevels(x$' + bt(o.stratum) + ')); tab',
+      'ok <- apply(tab, 3, function(m) all(rowSums(m) > 0) && all(colSums(m) > 0)); tab <- tab[, , ok, drop = FALSE]']);
+    c.step(L('OR Mantel-Haenszel, uji MH, dan Breslow-Day', 'Mantel-Haenszel OR, MH test and Breslow-Day'), [
+      'mh <- mantelhaen.test(tab, correct = FALSE); print(mh)   # OR gabungan dan IK (Robins-Breslow-Greenland)',
+      'mantelhaen.test(tab, correct = TRUE)$statistic',
+      '# Breslow-Day dengan koreksi Tarone (rumus sama dengan aplikasi)',
+      'or_mh <- unname(mh$estimate); bd <- 0; sA <- 0; sE <- 0; sV <- 0',
+      'for (s in seq_len(dim(tab)[3])) { m <- tab[, , s]; a <- m[1, 1]; n1 <- sum(m[1, ]); m1 <- sum(m[, 1]); n <- sum(m); n0 <- n - n1',
+      '  f <- function(e) e * (n0 - m1 + e) - or_mh * (n1 - e) * (m1 - e); ea <- uniroot(f, c(max(0, m1 - n0), min(n1, m1)), tol = 1e-12)$root',
+      '  va <- 1 / (1 / ea + 1 / (n1 - ea) + 1 / (m1 - ea) + 1 / (n0 - m1 + ea)); bd <- bd + (a - ea)^2 / va; sA <- sA + a; sE <- sE + ea; sV <- sV + va }',
+      'tarone <- bd - (sA - sE)^2 / sV; K <- dim(tab)[3]',
+      'c(BreslowDay = bd, p = pchisq(bd, K - 1, lower.tail = FALSE), Tarone = tarone, p_Tarone = pchisq(tarone, K - 1, lower.tail = FALSE))']);
+    var rows = c.allRows(['m', 'v', 'p']);
+    rows.forEach(function (r) { if (/Mantel-Haenszel/.test(r.m) && /χ²/.test(r.m)) c.chk('χ² MH', 'mh$statistic', r.v); if (/^Breslow/.test(r.m)) c.chk('Breslow-Day', 'bd', r.v, 1e-6); });
+    c.read(L('common odds ratio adalah OR Mantel-Haenszel (OR yang sudah disesuaikan untuk strata). Bila uji Breslow-Day bermakna, OR antarstrata berbeda (ada modifikasi efek) dan OR gabungan kurang tepat dipakai.', 'common odds ratio is the Mantel-Haenszel OR adjusted for strata. If the Breslow-Day test is significant, ORs differ across strata (effect modification) and a pooled OR is less appropriate.'));
+  };
+
+  // 29. incidence rates
+  T.incRate = function (c) {
+    var o = c.o, conf = numOr(o.conf, 95) / 100, per = numOr(o.per, 1000);
+    if (o.mode === 'counts') {
+      var g = parseLines(o.counts).map(function (l) { var x = splitCells(l); return { n: x[0], e: D.toNum(x[1]), pt: D.toNum(x[2]) }; });
+      c.step(L('Masukkan jumlah kejadian dan orang-waktu', 'Enter events and person-time'), ['tab <- data.frame(kelompok = ' + vec(g.map(function (x) { return x.n; })) + ', kejadian = ' + vec(g.map(function (x) { return x.e; }), num) + ', orang_waktu = ' + vec(g.map(function (x) { return x.pt; }), num) + ')']);
+    } else c.step(L('Jumlahkan kejadian dan orang-waktu', 'Sum events and person-time'), [sub(c, [o.event, o.ptime].concat(o.group ? [o.group] : [])), 'x$kej <- as.integer(x$' + bt(o.event) + ' == ' + q(o.eventLevel) + ')',
+      o.group ? 'tab <- aggregate(cbind(kejadian = kej, orang_waktu = ' + bt(o.ptime) + ') ~ ' + bt(o.group) + ', data = x, FUN = sum); names(tab)[1] <- "kelompok"' : 'tab <- data.frame(kelompok = "Semua", kejadian = sum(x$kej), orang_waktu = sum(x$' + bt(o.ptime) + '))']);
+    c.step(L('Angka insidensi dengan IK eksak Poisson, dan perbandingan dengan kelompok terakhir', 'Rates with exact Poisson CIs, and comparison with the last group'), [
+      'per <- ' + num(per) + '; conf <- ' + num(conf) + '; a <- 1 - conf',
+      'tab$angka <- tab$kejadian / tab$orang_waktu * per',
+      'tab$bawah <- ifelse(tab$kejadian > 0, qchisq(a / 2, 2 * tab$kejadian) / 2, 0) / tab$orang_waktu * per',
+      'tab$atas <- qchisq(1 - a / 2, 2 * tab$kejadian + 2) / 2 / tab$orang_waktu * per; print(tab)',
+      'if (nrow(tab) >= 2) { ref <- nrow(tab); z <- qnorm(1 - a / 2)',
+      '  for (i in seq_len(ref - 1)) { e1 <- tab$kejadian[i]; t1 <- tab$orang_waktu[i]; e0 <- tab$kejadian[ref]; t0 <- tab$orang_waktu[ref]',
+      '    irr <- (e1 / t1) / (e0 / t0); se <- sqrt(1 / e1 + 1 / e0)',
+      '    print(c(IRR = irr, bawah = exp(log(irr) - z * se), atas = exp(log(irr) + z * se), p_wald = 2 * pnorm(-abs(log(irr) / se)),',
+      '            p_eksak = poisson.test(c(e1, e0), c(t1, t0))$p.value)) } }']);
+    var r = c.allRows(['g', 'e', 'pt', 'r'])[0]; if (r) c.chk(L('angka ', 'rate ') + r.g, 'tab$angka[1]', r.r).chk(L('IK atas ', 'CI upper ') + r.g, 'tab$atas[1]', r.ci && r.ci[1]);
+    var ir = c.allRows(['irr'])[0]; if (ir) c.chk('IRR ' + ir.g, '(tab$kejadian[1] / tab$orang_waktu[1]) / (tab$kejadian[nrow(tab)] / tab$orang_waktu[nrow(tab)])', ir.irr);
+    c.read(L('Angka insidensi = kejadian / orang-waktu × ' + F.num(per, 0) + '. IRR (rasio angka insidensi) dibandingkan dengan kelompok terakhir sebagai rujukan, sama seperti aplikasi.', 'Rate = events / person-time × ' + F.num(per, 0) + '. The IRR compares each group with the last group as the reference, as in the app.'));
+  };
+
+  // 30. standardisation
+  T.standardize = function (c) {
+    var o = c.o, per = numOr(o.per, 100000), conf = numOr(o.conf, 95) / 100, rp = numOr(o.stdRatePer, 1);
+    var vars = [o.cases, o.pop].concat(o.stdPop ? [o.stdPop] : [], o.stdRate ? [o.stdRate] : [], o.group ? [o.group] : []);
+    var code = [sub(c, vars), 'per <- ' + num(per) + '; a <- 1 - ' + num(conf), 'kel <- ' + (o.group ? 'droplevels(x$' + bt(o.group) + ')' : 'factor(rep("Semua", nrow(x)))')];
+    if (o.stdPop) code.push('# standardisasi langsung, IK gamma Fay-Feuer (sama dengan epitools::ageadjust.direct)',
+      'langsung <- t(sapply(split(x, kel), function(s) { w <- s$' + bt(o.stdPop) + ' / sum(s$' + bt(o.stdPop) + '); y <- sum(w * s$' + bt(o.cases) + ' / s$' + bt(o.pop) + '); v <- sum(w^2 * s$' + bt(o.cases) + ' / s$' + bt(o.pop) + '^2); wm <- max(w / s$' + bt(o.pop) + ')',
+      '  c(kasar = sum(s$' + bt(o.cases) + ') / sum(s$' + bt(o.pop) + ') * per, ASR = y * per, bawah = if (v > 0) v / (2 * y) * qchisq(a / 2, 2 * y^2 / v) * per else 0,',
+      '    atas = (v + wm^2) / (2 * (y + wm)) * qchisq(1 - a / 2, 2 * (y + wm)^2 / (v + wm^2)) * per) })); print(langsung)');
+    if (o.stdRate) code.push('# standardisasi tidak langsung (SMR)',
+      'tidak_langsung <- t(sapply(split(x, kel), function(s) { O <- sum(s$' + bt(o.cases) + '); E <- sum(s$' + bt(o.stdRate) + ' / ' + num(rp) + ' * s$' + bt(o.pop) + ')',
+      '  ci <- c(if (O > 0) qchisq(a / 2, 2 * O) / 2 else 0, qchisq(1 - a / 2, 2 * O + 2) / 2); p <- min(1, 2 * min(if (O > 0) ppois(O - 1, E, lower.tail = FALSE) else 1, ppois(O, E)))',
+      '  c(O = O, E = E, SMR = O / E, bawah = ci[1] / E, atas = ci[2] / E, p = p) })); print(tidak_langsung)');
+    c.step(L('Standardisasi angka', 'Rate standardisation'), code);
+    var dr = c.allRows(['asr'])[0]; if (dr && o.stdPop) c.chk('ASR', 'langsung[1, "ASR"]', dr.asr);
+    var ir = c.allRows(['smr'])[0]; if (ir && o.stdRate) c.chk('SMR', 'tidak_langsung[1, "SMR"]', ir.smr);
+    c.read(L('ASR adalah angka terstandardisasi umur (metode langsung). SMR = kasus teramati / kasus harapan; SMR > 1 berarti kematian/kejadian lebih tinggi daripada populasi standar.', 'ASR is the age-standardised rate (direct method). SMR = observed / expected; SMR > 1 means more deaths or cases than the standard population.'));
+  };
+
+  // 31. SEIR
+  T.seir = function (c) {
+    var o = c.o, intDay = o.intDay === '' || isNaN(D.toNum(o.intDay)) ? 'NA' : num(o.intDay);
+    c.step(L('Parameter model', 'Model parameters'), ['model <- ' + q(o.model) + '; N <- ' + num(o.N) + '; I0 <- ' + num(o.I0) + '; R0 <- ' + num(o.R0) + '; hari_infeksius <- ' + num(o.infDays) + '; hari_laten <- ' + (o.model === 'SEIR' ? num(o.latDays) : '0'),
+      'hari <- ' + Math.round(numOr(o.days, 180)) + '; vaksin <- ' + num(pct(o.vacc, 0)) + '; hari_intervensi <- ' + intDay + '; penurunan <- ' + num(pct(o.intReduce, 0)),
+      'gamma <- 1 / hari_infeksius; sigma <- if (hari_laten > 0) 1 / hari_laten else 0; beta <- R0 * gamma; dt <- 0.1']);
+    c.step(L('Selesaikan persamaan diferensial dengan Runge-Kutta orde 4 (langkah 0,1 hari, sama dengan aplikasi)', 'Solve the differential equations with 4th-order Runge-Kutta (step 0.1 day, as in the app)'), [
+      'turunan <- function(s, t) { b <- beta * (if (!is.na(hari_intervensi) && t >= hari_intervensi) 1 - penurunan else 1); inf <- b * s[1] * s[3] / N',
+      '  if (model == "SEIR") c(-inf, inf - sigma * s[2], sigma * s[2] - gamma * s[3], gamma * s[3], inf) else c(-inf, 0, inf - gamma * s[3], gamma * s[3], inf) }',
+      's <- c(max(0, N - I0 - N * vaksin), 0, I0, N * vaksin); kum <- I0; per_hari <- 0; hasil <- data.frame(hari = 0, S = s[1], E = s[2], I = s[3], R = s[4], baru = 0, kumulatif = kum)',
+      'for (k in 1:round(hari / dt)) { t <- (k - 1) * dt; y <- c(s, 0)',
+      '  k1 <- turunan(y, t); k2 <- turunan(y + dt / 2 * k1, t + dt / 2); k3 <- turunan(y + dt / 2 * k2, t + dt / 2); k4 <- turunan(y + dt * k3, t + dt)',
+      '  y <- y + dt / 6 * (k1 + 2 * k2 + 2 * k3 + k4); per_hari <- per_hari + y[5]; kum <- kum + y[5]; s <- y[1:4]',
+      '  if (k %% round(1 / dt) == 0) { hasil <- rbind(hasil, data.frame(hari = k * dt, S = s[1], E = s[2], I = s[3], R = s[4], baru = per_hari, kumulatif = kum)); per_hari <- 0 } }',
+      'puncak <- hasil[which.max(hasil$I), ]; puncak; c(attack_rate = kum / N, R_efektif = R0 * (1 - vaksin), ambang_kekebalan = if (R0 > 1) 1 - 1 / R0 else 0)',
+      'matplot(hasil$hari, hasil[, c("S", "E", "I", "R")], type = "l", lty = 1, col = c("#2166ac", "#f4a582", "#b2182b", "#1b7837"), xlab = "Hari", ylab = "Jumlah orang"); legend("right", c("S", "E", "I", "R"), col = c("#2166ac", "#f4a582", "#b2182b", "#1b7837"), lty = 1)']);
+    var tr = c.allRows(['day', 'cum']); if (tr.length) { var last = tr[tr.length - 1]; c.chk(L('kumulatif hari ', 'cumulative day ') + last.day, 'hasil$kumulatif[hasil$hari == ' + last.day + ']', last.cum).chk('I ' + L('hari ', 'day ') + last.day, 'hasil$I[hasil$hari == ' + last.day + ']', last.I); }
+    c.read(L('Kolom I adalah jumlah orang yang sedang infeksius per hari. Puncak epidemi adalah hari dengan I tertinggi; attack rate adalah proporsi penduduk yang pernah terinfeksi.', 'Column I is the number currently infectious each day. The epidemic peak is the day with the highest I; the attack rate is the share of the population ever infected.'));
+  };
+
+  // 32. R0 from growth
+  T.r0 = function (c) {
+    var o = c.o, lo = numOr(o.from, -Infinity), hi = numOr(o.to, Infinity);
+    c.step(L('Model Poisson laju pertumbuhan', 'Poisson growth-rate model'), [sub(c, [o.time, o.cases]),
+      'x <- x[x$' + bt(o.time) + ' >= ' + (isFinite(lo) ? num(lo) : '-Inf') + ' & x$' + bt(o.time) + ' <= ' + (isFinite(hi) ? num(hi) : 'Inf') + ', ]',
+      'model <- glm(' + bt(o.cases) + ' ~ ' + bt(o.time) + ', data = x, family = poisson); summary(model)',
+      'r <- coef(model)[2]; se <- sqrt(vcov(model)[2, 2]); z <- qnorm(0.975)',
+      'Tinf <- ' + num(numOr(o.infDays, 7)) + '; Tlat <- ' + num(numOr(o.latDays, 0)),
+      'keR <- function(rr) if (Tlat > 0) (1 + rr * Tinf) * (1 + rr * Tlat) else 1 + rr * Tinf',
+      'c(r = r, waktu_ganda = log(2) / r, R0 = keR(r), R0_bawah = keR(r - z * se), R0_atas = keR(r + z * se))']);
+    var rr = c.row(['m', 'v', 'ci'], { m: 'R0' }); if (rr) c.chk('R0', 'keR(r)', rr.v);
+    c.read(L('r adalah laju pertumbuhan harian. R0 dihitung dengan rumus Wallinga-Lipsitch untuk masa infeksius (dan laten) yang tetap.', 'r is the daily growth rate. R0 uses the Wallinga-Lipsitch relation for fixed infectious (and latent) periods.'));
+  };
+
+  // 33. life expectancy
+  T.lifeExp = function (c) {
+    var o = c.o;
+    c.step(L('Tabel kehidupan ringkas (metode Chiang)', 'Abridged life table (Chiang)'), [sub(c, [o.age, o.pop, o.deaths].concat(o.group ? [o.group] : [])),
+      'tabel_hidup <- function(umur, pop, mati, radix = 1e5) {',
+      '  o_ <- order(umur); umur <- umur[o_]; pop <- pop[o_]; mati <- mati[o_]; k <- length(umur); l <- radix; out <- NULL',
+      '  for (i in 1:k) { n <- if (i < k) umur[i + 1] - umur[i] else Inf; M <- mati[i] / pop[i]',
+      '    a <- if (i == k) (if (M > 0) 1 / M else 0) else if (umur[i] == 0 && n == 1) (if (M >= 0.107) 0.33 else 0.045 + 2.684 * M) else if (umur[i] == 1 && n == 4) (if (M >= 0.107) 1.352 else 1.651 - 2.816 * M) else n / 2',
+      '    q <- if (i == k) 1 else min(1, n * M / (1 + (n - a) * M)); dd <- l * q; L <- if (i == k) (if (M > 0) l / M else 0) else n * (l - dd) + a * dd',
+      '    out <- rbind(out, data.frame(umur = umur[i], m = M, q = q, l = l, d = dd, L = L)); l <- l - dd }',
+      '  out$T <- rev(cumsum(rev(out$L))); out$e <- ifelse(out$l > 0, out$T / out$l, 0); out',
+      '}',
+      o.group ? 'th <- lapply(split(x, droplevels(x$' + bt(o.group) + ')), function(s) tabel_hidup(s$' + bt(o.age) + ', s$' + bt(o.pop) + ', s$' + bt(o.deaths) + ')); sapply(th, function(t) t$e[1])   # e0 per kelompok'
+        : 'th <- tabel_hidup(x$' + bt(o.age) + ', x$' + bt(o.pop) + ', x$' + bt(o.deaths) + '); print(th); th$e[1]   # harapan hidup saat lahir (e0)']);
+    var e0 = c.allRows(['x', 'e', 'T'])[0]; if (e0) c.chk('e0', o.group ? 'th[[1]]$e[1]' : 'th$e[1]', e0.e).chk('T0', o.group ? 'th[[1]]$T[1]' : 'th$T[1]', e0.T);
+    c.read(L('Kolom e adalah harapan hidup pada awal kelompok umur; baris pertama (e0) adalah harapan hidup saat lahir.', 'Column e is life expectancy at the start of each age group; the first row (e0) is life expectancy at birth.'));
+  };
+
+  // 34. DALY
+  T.daly = function (c) {
+    var o = c.o, r = pct(o.discount, 0);
+    function col(v) { return v ? 'ifelse(is.na(x$' + bt(v) + '), 0, x$' + bt(v) + ')' : '0'; }
+    c.step(L('Hitung YLL, YLD, dan DALY per penyebab', 'Compute YLL, YLD and DALY per cause'), ['x <- d[!is.na(' + V(o.label) + '), ]', 'r <- ' + num(r),
+      'diskon <- function(th, r) if (r > 0) (1 - exp(-r * th)) / r else th',
+      'x$YLL <- ' + col(o.deaths) + ' * sapply(' + col(o.lifeExp) + ', diskon, r = r)',
+      'x$YLD <- ' + col(o.cases) + ' * ' + col(o.dw) + ' * sapply(' + col(o.duration) + ', diskon, r = r)',
+      'daly <- aggregate(cbind(YLL, YLD) ~ ' + bt(o.label) + ', data = x, FUN = sum); daly$DALY <- daly$YLL + daly$YLD',
+      'daly$persen <- 100 * daly$DALY / sum(daly$DALY); daly[order(-daly$DALY), ]', 'colSums(daly[, c("YLL", "YLD", "DALY")])']);
+    var tot = c.allRows(['label', 'daly']).filter(function (x) { return x._bold; })[0]; if (tot) c.chk('DALY total', 'sum(daly$DALY)', tot.daly);
+    c.read(L('YLL = tahun hidup yang hilang karena kematian dini, YLD = tahun hidup dengan disabilitas, DALY = YLL + YLD. Diskon memakai rumus kontinu (1 - e^(-rt)) / r.', 'YLL = years of life lost, YLD = years lived with disability, DALY = YLL + YLD. Discounting uses the continuous formula (1 - e^(-rt)) / r.'));
+  };
+
+  // 35. prediction model
+  T.predModel = function (c) {
+    var o = c.o, covs = o.covs || [], facs = o.facs || [], nb = Math.round(numOr(o.nBoot, 200));
+    c.pkg('pROC').use('rng');
+    c.step(L('Model logistik dan kinerja apparent', 'Logistic model and apparent performance'), [sub(c, [o.dep].concat(covs, facs)), 'x$y <- as.integer(x$' + bt(o.dep) + ' == ' + q(o.event) + ')'].concat(facs.map(function (f) { return dropF(c, f); }), [
+      'model <- glm(y ~ ' + rhs(covs, facs) + ', data = x, family = binomial); summary(model)',
+      'X <- model.matrix(model); lp <- as.vector(X %*% coef(model)); pr <- plogis(lp)',
+      'auc_app <- as.numeric(pROC::auc(pROC::roc(x$y, lp, levels = c(0, 1), direction = "<", quiet = TRUE)))',
+      'brier <- mean((pr - x$y)^2); c(AUC = auc_app, Brier = brier, kalibrasi_umum = mean(pr) - mean(x$y))']));
+    c.step(L('Validasi internal bootstrap ' + nb + ' kali (seed 7, sama dengan aplikasi)', 'Bootstrap internal validation, ' + nb + ' resamples (seed 7, as in the app)'), [
+      'r <- rng_primajana(7); n <- nrow(x); opt <- c(); slope <- c(); auc <- function(s, y) as.numeric(pROC::auc(pROC::roc(y, s, levels = c(0, 1), direction = "<", quiet = TRUE)))',
+      'for (k in 1:' + nb + ') { idx <- vapply(1:n, function(j) floor(r() * n) + 1, numeric(1)); yb <- x$y[idx]; if (sum(yb) == 0 || sum(yb) == n) next',
+      '  fb <- tryCatch(glm.fit(X[idx, ], yb, family = binomial()), error = function(e) NULL); if (is.null(fb)) next',
+      '  lpb <- as.vector(X[idx, ] %*% fb$coefficients); lpo <- as.vector(X %*% fb$coefficients)',
+      '  opt <- c(opt, auc(lpb, yb) - auc(lpo, x$y)); slope <- c(slope, coef(glm(x$y ~ lpo, family = binomial))[2]) }',
+      'c(optimisme = mean(opt), AUC_terkoreksi = auc_app - mean(opt), slope_kalibrasi = mean(slope))']);
+    var rows = c.allRows(['m', 'v']);
+    var au = c.row(['m', 'app', 'cor'], { m: 'AUC (C-statistic)' }); if (au) c.chk('AUC', 'auc_app', au.app).chk(L('AUC terkoreksi', 'corrected AUC'), 'auc_app - mean(opt)', au.cor, 1e-6);
+    var br = c.row(['m', 'app'], { m: 'Brier' }); if (br) c.chk('Brier', 'brier', br.app);
+    c.read(L('AUC terkoreksi optimisme menggambarkan kinerja model pada data baru. Slope kalibrasi < 1 menandakan model terlalu menyesuaikan diri (overfitting).', 'The optimism-corrected AUC estimates performance in new data. A calibration slope below 1 signals overfitting.'));
+  };
+
+  // health-economics helpers
+  function ceaCode(c, wtp) {
+    return ['wtp <- ' + num(wtp),
+      'st$NMB <- wtp * st$efek - st$biaya   # net monetary benefit',
+      'st <- st[order(st$biaya, -st$efek), ]; st$status <- ""',
+      'for (i in seq_len(nrow(st))) for (j in seq_len(nrow(st))) if (i != j && st$biaya[j] <= st$biaya[i] && st$efek[j] >= st$efek[i] && (st$biaya[j] < st$biaya[i] || st$efek[j] > st$efek[i])) st$status[i] <- "didominasi"',
+      'kand <- st[st$status != "didominasi", ]; ulang <- TRUE',
+      'while (ulang && nrow(kand) > 2) { ulang <- FALSE; for (i in 2:(nrow(kand) - 1)) { ic1 <- (kand$biaya[i] - kand$biaya[i - 1]) / (kand$efek[i] - kand$efek[i - 1]); ic2 <- (kand$biaya[i + 1] - kand$biaya[i]) / (kand$efek[i + 1] - kand$efek[i])',
+      '  if (ic1 > ic2) { st$status[st$nama == kand$nama[i]] <- "dominasi diperluas"; kand <- kand[-i, ]; ulang <- TRUE; break } } }',
+      'kand$ICER <- c(NA, diff(kand$biaya) / diff(kand$efek)); st$status[st$nama == kand$nama[1]] <- "rujukan"; st$status[st$nama %in% kand$nama[-1]] <- "frontier"',
+      'print(st); print(kand)   # ICER = tambahan biaya per tambahan unit efek'];
+  }
+
+  // 36. CEA
+  T.cea = function (c) {
+    var o = c.o, wtp = numOr(o.wtp, NaN), nSim = Math.round(numOr(o.nSim, 1000));
+    c.use('rng');
+    if (o.mode !== 'vars') {
+      var rows = parseLines(o.summary).map(function (l) { var x = splitCells(l); return { n: x[0], c: D.toNum(x[1]), e: D.toNum(x[2]), sc: x.length > 3 ? numOr(x[3], 0) : 0, se: x.length > 4 ? numOr(x[4], 0) : 0 }; }).filter(function (x) { return !isNaN(x.c); });
+      c.step(L('Data ringkasan strategi', 'Strategy summary'), ['st <- data.frame(nama = ' + vec(rows.map(function (x) { return x.n; })) + ', biaya = ' + vec(rows.map(function (x) { return x.c; }), num) + ', efek = ' + vec(rows.map(function (x) { return x.e; }), num) + ',',
+        '                 se_biaya = ' + vec(rows.map(function (x) { return x.sc; }), num) + ', se_efek = ' + vec(rows.map(function (x) { return x.se; }), num) + ')', 'st0 <- st']);
+      c.step(L('Dominasi, frontier efisiensi, dan ICER', 'Dominance, efficiency frontier and ICER'), ceaCode(c, wtp));
+      if (rows.some(function (x) { return x.sc > 0 || x.se > 0; })) c.step(L('Analisis sensitivitas probabilistik ' + nSim + ' simulasi (seed 99, sama dengan aplikasi)', 'Probabilistic sensitivity analysis, ' + nSim + ' draws (seed 99, as in the app)'), [
+        'r <- rng_primajana(99); sim <- array(0, c(' + nSim + ', nrow(st0), 2))',
+        'for (k in 1:' + nSim + ') for (j in 1:nrow(st0)) { sim[k, j, 1] <- st0$biaya[j] + st0$se_biaya[j] * rnorm_primajana(r); sim[k, j, 2] <- st0$efek[j] + st0$se_efek[j] * rnorm_primajana(r) }',
+        'menang <- apply(sim, 1, function(m) which.max(wtp * m[, 2] - m[, 1])); peluang <- tabulate(menang, nrow(st0)) / ' + nSim + '; names(peluang) <- st0$nama; peluang   # peluang paling cost-effective pada WTP']);
+    } else {
+      c.step(L('Rerata biaya dan efek per strategi', 'Mean cost and effect per strategy'), [sub(c, [o.group, o.cost, o.effect]), dropF(c, o.group),
+        'st <- aggregate(cbind(biaya = x$' + bt(o.cost) + ', efek = x$' + bt(o.effect) + '), list(nama = x$' + bt(o.group) + '), mean); st$nama <- as.character(st$nama); st']);
+      c.step(L('Dominasi, frontier efisiensi, dan ICER', 'Dominance, efficiency frontier and ICER'), ceaCode(c, wtp));
+      c.step(L('Bootstrap ' + nSim + ' kali (seed 99, sama dengan aplikasi)', 'Bootstrap, ' + nSim + ' resamples (seed 99, as in the app)'), [
+        'r <- rng_primajana(99); grp <- split(seq_len(nrow(x)), x$' + bt(o.group) + ')',
+        'sim <- t(sapply(1:' + nSim + ', function(k) unlist(lapply(grp, function(ix) { pk <- ix[vapply(seq_along(ix), function(j) floor(r() * length(ix)) + 1, numeric(1))]; c(mean(x$' + bt(o.cost) + '[pk]), mean(x$' + bt(o.effect) + '[pk])) }))))',
+        'head(sim)']);
+    }
+    var icer = c.allRows(['icer']).filter(function (x) { return typeof x.icer === 'number' && isFinite(x.icer); })[0];
+    if (icer) c.chk('ICER ' + icer.n, 'kand$ICER[kand$nama == ' + q(icer.n) + ']', icer.icer);
+    c.read(L('ICER = selisih biaya / selisih efek terhadap strategi sebelumnya di frontier. Strategi dengan NMB terbesar pada WTP ' + F.money(wtp) + ' adalah pilihan paling efisien.', 'ICER = incremental cost / incremental effect versus the previous strategy on the frontier. The strategy with the largest NMB at WTP ' + F.money(wtp) + ' is the most efficient.'));
+  };
+
+  // 37. decision tree
+  T.dtree = function (c) {
+    var o = c.o, wtp = numOr(o.wtp, NaN), rows = [];
+    parseLines(o.tree).forEach(function (l, i) { var x = splitCells(l); if (i === 0 && isNaN(D.toNum(x[2]))) return; var p = D.toNum(x[2]); if (p > 1) p /= 100; rows.push({ s: x[0], b: x[1], p: p, c: D.toNum(x[3]), e: D.toNum(x[4]) }); });
+    c.step(L('Cabang pohon keputusan', 'Decision-tree branches'), ['cabang <- data.frame(strategi = ' + vec(rows.map(function (x) { return x.s; })) + ',', '  cabang = ' + vec(rows.map(function (x) { return x.b; })) + ',',
+      '  p = ' + vec(rows.map(function (x) { return x.p; }), num) + ', biaya = ' + vec(rows.map(function (x) { return x.c; }), num) + ', efek = ' + vec(rows.map(function (x) { return x.e; }), num) + ')',
+      'cabang$strategi <- factor(cabang$strategi, levels = unique(cabang$strategi))']);
+    c.step(L('Nilai harapan per strategi (jumlah p × nilai)', 'Expected values per strategy (sum of p × value)'), ['st <- data.frame(nama = levels(cabang$strategi), total_p = as.vector(tapply(cabang$p, cabang$strategi, sum)),',
+      '  biaya = as.vector(tapply(cabang$p * cabang$biaya, cabang$strategi, sum)), efek = as.vector(tapply(cabang$p * cabang$efek, cabang$strategi, sum))); st'].concat(ceaCode(c, wtp)));
+    var first = c.allRows(['icer']).filter(function (x) { return typeof x.icer === 'number' && isFinite(x.icer); })[0];
+    if (first) c.chk('ICER ' + first.n, 'kand$ICER[kand$nama == ' + q(first.n) + ']', first.icer);
+    c.allRows(['n', 'c', 'e', 'icer']).forEach(function (x) { c.chk(L('biaya harapan ', 'expected cost ') + x.n, 'st$biaya[st$nama == ' + q(x.n) + ']', x.c); });
+    c.note(L('Diagram tornado (sensitivitas satu arah) dibuat di aplikasi; skrip ini mengulang nilai dasar dan ICER-nya.', 'The tornado diagram (one-way sensitivity) is produced in the app; this script repeats the base-case values and ICER.'));
+    c.read(L('Biaya dan efek harapan adalah jumlah probabilitas × nilai pada semua cabang. Total probabilitas setiap strategi harus 1.', 'Expected cost and effect are the sums of probability × value over all branches. Each strategy\'s probabilities must add up to 1.'));
+  };
+
+  // 38. Markov
+  T.markov = function (c) {
+    var o = c.o, lines = parseLines(o.model), states = null, start = null, dead = [], strats = [], cur = null;
+    lines.forEach(function (l) {
+      var m = /^([A-Za-z]+)\s*:\s*(.*)$/.exec(l), head = /^==\s*(.+)$/.exec(l);
+      if (head) { cur = { name: head[1].trim(), P: [] }; strats.push(cur); return; }
+      if (!m) return; var key = m[1].toUpperCase(), cells = splitCells(m[2]);
+      if (key === 'STATES') states = cells; else if (key === 'START') start = cells.map(D.toNum); else if (key === 'DEAD') dead = cells;
+      else if (cur) { var nums = cells.map(D.toNum); if (key === 'P') cur.P.push(nums); else if (key === 'COST') cur.cost = nums; else if (key === 'UTIL') cur.util = nums; }
+    });
+    if (!states) return;
+    var code = ['status <- ' + vec(states) + '; awal <- ' + vec(start || [], num) + '; mati <- ' + vec(dead)];
+    strats.forEach(function (s, i) {
+      code.push('S' + (i + 1) + ' <- list(nama = ' + q(s.name) + ', P = matrix(' + vec([].concat.apply([], s.P), num) + ', nrow = ' + states.length + ', byrow = TRUE), biaya = ' + vec(s.cost || [], num) + ', utilitas = ' + vec(s.util || [], num) + ')');
+    });
+    code.push('strategi <- list(' + strats.map(function (_, i) { return 'S' + (i + 1); }).join(', ') + ')');
+    c.step(L('Status, matriks transisi, biaya, dan utilitas', 'States, transition matrices, costs and utilities'), code);
+    c.step(L('Jalankan kohort Markov', 'Run the Markov cohort'), ['siklus <- ' + Math.round(numOr(o.cycles, 20)) + '; panjang <- ' + num(numOr(o.cycleLen, 1)) + '; dc <- ' + num(pct(o.dc, 3)) + '; de <- ' + num(pct(o.de, 3)) + '; setengah <- ' + (o.halfCycle ? 'TRUE' : 'FALSE'),
+      'markov <- function(s) { dist <- awal; C <- 0; E <- 0; LY <- 0; jejak <- matrix(awal, 1)',
+      '  for (t in 1:siklus) { baru <- as.vector(dist %*% s$P); okup <- if (setengah) (dist + baru) / 2 else baru; dist <- baru; jejak <- rbind(jejak, dist)',
+      '    th <- (t - if (setengah) 0.5 else 0) * panjang; fc <- (1 + dc)^(-th); fe <- (1 + de)^(-th)',
+      '    C <- C + sum(okup * s$biaya) * fc; E <- E + sum(okup * s$utilitas * panjang) * fe; LY <- LY + sum(okup[!(status %in% mati)] * panjang) * fe }',
+      '  list(nama = s$nama, biaya = C, efek = E, tahun_hidup = LY, jejak = jejak) }',
+      'hasil <- lapply(strategi, markov); st <- data.frame(nama = sapply(hasil, `[[`, "nama"), biaya = sapply(hasil, `[[`, "biaya"), efek = sapply(hasil, `[[`, "efek"), tahun_hidup = sapply(hasil, `[[`, "tahun_hidup")); st'].concat(ceaCode(c, numOr(o.wtp, NaN))));
+    c.allRows(['n', 'c', 'q', 'ly']).forEach(function (x) { c.chk(L('biaya ', 'cost ') + x.n, 'st$biaya[st$nama == ' + q(x.n) + ']', x.c).chk('QALY ' + x.n, 'st$efek[st$nama == ' + q(x.n) + ']', x.q); });
+    c.read(L('Biaya dan QALY dihitung per siklus, didiskon, lalu dijumlahkan. Koreksi setengah siklus memakai rerata okupansi awal dan akhir siklus.', 'Costs and QALYs are computed per cycle, discounted and summed. The half-cycle correction uses the mean occupancy at the start and end of each cycle.'));
+  };
+
+  // 39. costing
+  T.costing = function (c) {
+    var o = c.o;
+    function lab(v) { return v ? 'ifelse(is.na(x$' + bt(v) + '), "(hilang)", as.character(x$' + bt(v) + '))' : '"(tidak ada)"'; }
+    c.step(L('Biaya per baris = jumlah × harga satuan', 'Cost per row = quantity × unit price'), [sub(c, [o.item, o.price].concat(o.qty ? [o.qty] : [])), 'x$biaya <- x$' + bt(o.price) + (o.qty ? ' * x$' + bt(o.qty) : ''), 'total <- sum(x$biaya); total']);
+    var code = [];
+    if (o.category) code.push('per_kategori <- sort(tapply(x$biaya, ' + lab(o.category) + ', sum), decreasing = TRUE); cbind(biaya = per_kategori, persen = 100 * per_kategori / total)');
+    if (o.activity) code.push('per_kegiatan <- sort(tapply(x$biaya, ' + lab(o.activity) + ', sum), decreasing = TRUE); cbind(biaya = per_kegiatan, persen = 100 * per_kegiatan / total)');
+    if (o.group) code.push('per_kelompok <- sort(tapply(x$biaya, ' + lab(o.group) + ', sum), decreasing = TRUE); cbind(biaya = per_kelompok, persen = 100 * per_kelompok / total)');
+    code.push('head(x[order(-x$biaya), c(' + q(o.item) + ', "biaya")], 10)');
+    if (numOr(o.outputs, NaN) > 0) code.push('biaya_satuan <- total / ' + num(numOr(o.outputs, NaN)) + '; biaya_satuan');
+    c.step(L('Rekap biaya', 'Cost summary'), code);
+    var tot = c.allRows(['k', 'v', 'p']).filter(function (x) { return x._bold; })[0]; if (tot) c.chk(L('total biaya', 'total cost'), 'total', tot.v);
+    c.read(L('Biaya satuan = total biaya / jumlah luaran (misalnya jumlah pasien atau kunjungan).', 'Unit cost = total cost / number of outputs (for example patients or visits).'));
+  };
+
+  // 40. cost comparison
+  T.costCompare = function (c) {
+    var o = c.o, nb = Math.round(numOr(o.nBoot, 2000));
+    c.use('rng');
+    c.step(L('Deskripsi biaya per kelompok', 'Cost description per group'), [sub(c, [o.cost, o.group]), dropF(c, o.group),
+      'a <- x$' + bt(o.cost) + '[x$' + bt(o.group) + ' == levels(x$' + bt(o.group) + ')[1]]; b <- x$' + bt(o.cost) + '[x$' + bt(o.group) + ' == levels(x$' + bt(o.group) + ')[2]]',
+      'rbind(a = c(n = length(a), rerata = mean(a), sd = sd(a), median = median(a), total = sum(a)), b = c(n = length(b), rerata = mean(b), sd = sd(b), median = median(b), total = sum(b)))']);
+    c.step(L('Selisih rerata: uji t, Mann-Whitney, dan bootstrap ' + nb + ' kali (seed 13, sama dengan aplikasi)', 'Mean difference: t-test, Mann-Whitney and a ' + nb + '-resample bootstrap (seed 13, as in the app)'), [
+      'welch <- t.test(a, b, var.equal = FALSE); print(welch); wilcox.test(a, b, correct = TRUE)',
+      'r <- rng_primajana(13); boot <- numeric(' + nb + ')',
+      'for (k in 1:' + nb + ') { sa <- 0; for (i in seq_along(a)) sa <- sa + a[floor(r() * length(a)) + 1]; sb <- 0; for (i in seq_along(b)) sb <- sb + b[floor(r() * length(b)) + 1]; boot[k] <- sa / length(a) - sb / length(b) }',
+      'c(selisih = mean(a) - mean(b), quantile(boot, c(0.025, 0.975), type = 7), se_boot = sd(boot))']);
+    var rws = c.allRows(['m', 'd', 'ci']); if (rws[0]) c.chk(L('selisih rerata', 'mean difference'), 'mean(a) - mean(b)', rws[0].d).chk(L('IK bootstrap bawah', 'bootstrap CI lower'), 'quantile(boot, 0.025, type = 7)', rws[0].ci && rws[0].ci[0]).chk(L('IK bootstrap atas', 'bootstrap CI upper'), 'quantile(boot, 0.975, type = 7)', rws[0].ci && rws[0].ci[1]);
+    if (rws[1]) c.chk('p Welch', 'welch$p.value', rws[1].p);
+    c.read(L('Data biaya biasanya menceng ke kanan, karena itu IK bootstrap lebih dapat dipercaya daripada uji t untuk selisih rerata biaya.', 'Cost data are usually right-skewed, so the bootstrap CI is more trustworthy than the t-test for the mean cost difference.'));
+  };
+
+  // 41. budget impact
+  T.bia = function (c) {
+    var o = c.o, up = splitCells(String(o.uptake || '')).filter(Boolean).map(function (v) { var x = D.toNum(v); return x > 1 ? x / 100 : x; });
+    c.step(L('Analisis dampak anggaran', 'Budget impact analysis'), ['populasi <- ' + num(o.population) + '; eligibel <- ' + num(pct(o.eligible)) + '; tumbuh <- ' + num(pct(o.growth, 0)) + '; tahun <- ' + Math.round(numOr(o.years, 5)),
+      'serapan <- ' + vec(up, num) + '; biaya_lama <- ' + num(o.costCurrent) + '; biaya_baru <- ' + num(o.costNew) + '; diskon <- ' + num(pct(o.discount, 0)),
+      'bia <- do.call(rbind, lapply(1:tahun, function(y) { pop <- populasi * (1 + tumbuh)^(y - 1); pas <- pop * eligibel; u <- serapan[min(y, length(serapan))]; df <- (1 + diskon)^(-(y - 1))',
+      '  lama <- pas * biaya_lama * df; baru <- (pas * (1 - u) * biaya_lama + pas * u * biaya_baru) * df',
+      '  data.frame(tahun = y, populasi = pop, pasien = pas, serapan = u, anggaran_lama = lama, anggaran_baru = baru, dampak = baru - lama, per_kapita = (baru - lama) / pop) }))',
+      'print(bia); colSums(bia[, c("anggaran_lama", "anggaran_baru", "dampak")])']);
+    var tot = c.allRows(['imp']).filter(function (x) { return x._bold; })[0]; if (tot) c.chk(L('total dampak', 'total impact'), 'sum(bia$dampak)', tot.imp);
+    c.read(L('Dampak anggaran = anggaran dengan teknologi baru dikurangi anggaran saat ini, per tahun dan total.', 'Budget impact = budget with the new technology minus the current budget, per year and in total.'));
+  };
+
+  // ------------------------------------------------------------------ maps
+  // region key and value per boundary feature, computed exactly as the app does (P.geo.match)
+  function regionKey(c, o) {
+    var entry = P.geo.get(o.geo); if (!entry) return null;
+    var specs = [{ name: o.region }]; if (o.measure && o.measure !== 'count') specs.push({ name: o.value, num: true }); if (o.measure === 'rate') specs.push({ name: o.denom, num: true });
+    var rows = D.complete(c.ds, specs), names = D.strsAt(c.ds, o.region, rows), seen = {}, key = [];
+    names.forEach(function (nm) { if (seen[nm] !== undefined) return; var fi = P.geo.match(entry, nm); seen[nm] = fi; key.push({ nm: nm, fi: fi }); });
+    return { entry: entry, key: key };
+  }
+  function geoFile(c, entry) {
+    var name = 'batas_' + safeName(entry.id || entry.name) + '.geojson';
+    if (!c.files.some(function (f) { return f.name === name; })) {
+      var fc = { type: 'FeatureCollection', features: entry.features.map(function (f, i) { return { type: 'Feature', properties: Object.assign({ fid: i + 1, label: P.geo.label(entry, i) }, f.properties || {}), geometry: f.geometry }; }) };
+      c.files.push({ name: name, text: JSON.stringify(fc) });
+    }
+    return name;
+  }
+  function mapPrep(c) {
+    var o = c.o, rk = regionKey(c, o); if (!rk) return null;
+    c.pkg('sf');
+    var gj = geoFile(c, rk.entry), kname = 'kunci_wilayah_' + (c.k + 1) + '.csv';
+    c.files.push({ name: kname, text: 'nama_di_data,fid\n' + rk.key.map(function (r) { return '"' + r.nm.replace(/"/g, '""') + '",' + (r.fi >= 0 ? r.fi + 1 : 'NA'); }).join('\n') + '\n' });
+    var per = +o.per || 100000;
+    c.step(L('Baca batas wilayah dan kunci pencocokan nama wilayah', 'Read the boundaries and the region-name key'), [
+      'peta <- sf::st_read(' + q(gj) + ', quiet = TRUE)   # batas wilayah yang sama dengan aplikasi',
+      'kunci <- read.csv(' + q(kname) + ', check.names = FALSE, stringsAsFactors = FALSE, encoding = "UTF-8")   # nama wilayah di data dan nomor fitur peta pasangannya (hasil pencocokan aplikasi)',
+      'kunci[is.na(kunci$fid), ]   # nama yang tidak cocok dengan batas wilayah (bila ada)']);
+    var vars = [o.region].concat(o.measure && o.measure !== 'count' ? [o.value] : [], o.measure === 'rate' ? [o.denom] : []);
+    var agg = o.measure === 'count' ? 'nilai <- tapply(rep(1, nrow(x)), x$fid, sum)' : o.measure === 'sum' ? 'nilai <- tapply(x$' + bt(o.value) + ', x$fid, sum)'
+      : o.measure === 'mean' ? 'nilai <- tapply(x$' + bt(o.value) + ', x$fid, mean)' : 'nilai <- tapply(x$' + bt(o.value) + ', x$fid, sum) / tapply(x$' + bt(o.denom) + ', x$fid, sum) * ' + num(per);
+    c.step(L('Gabungkan data ke wilayah dan hitung nilai peta', 'Join the data to regions and compute the map value'), [sub(c, vars),
+      'x$fid <- kunci$fid[match(trimws(as.character(x$' + bt(o.region) + ')), kunci$nama_di_data)]; x <- x[!is.na(x$fid), ]',
+      agg, 'nilai <- nilai[is.finite(nilai)]',
+      'peta$nilai <- as.vector(nilai[as.character(peta$fid)]); summary(peta$nilai)']);
+    return rk;
+  }
+  function mapBase(c, kind) {
+    var o = c.o, rk = mapPrep(c); if (!rk) return;
+    if (kind === 'choro') {
+      c.pkg('classInt');
+      var method = o.method === 'jenks' ? '"fisher"' : o.method === 'equal' ? '"equal"' : o.method === 'manual' ? '"fixed"' : '"quantile"';
+      var k = Math.round(numOr(o.classes, 5)), manual = String(o.breaks || '').split(/[;\s]+/).map(D.toNum).filter(function (x) { return !isNaN(x); });
+      c.step(L('Pembagian kelas dan peta tematik', 'Classification and thematic map'), [
+        'v <- peta$nilai[!is.na(peta$nilai)]',
+        o.method === 'manual' ? 'kelas <- classInt::classIntervals(v, style = "fixed", fixedBreaks = ' + vec(manual, num) + ')' : 'kelas <- classInt::classIntervals(v, n = ' + k + ', style = ' + method + (o.method === 'quantile' ? ', type = 7' : '') + ')',
+        'kelas$brks', 'warna <- hcl.colors(length(kelas$brks) - 1, ' + q(o.scheme === 'YlOrRd' ? 'YlOrRd' : o.scheme === 'Blues' ? 'Blues 3' : o.scheme === 'Greens' ? 'Greens 3' : o.scheme === 'Reds' ? 'Reds 3' : 'YlOrRd') + ', rev = ' + (o.reverse ? 'FALSE' : 'TRUE') + ')',
+        'plot(peta["nilai"], breaks = kelas$brks, pal = warna, main = ' + q(c.res ? c.res.title : '') + ', border = "white", lwd = 0.2)']);
+      c.read(L('Pembagian kuantil memakai type = 7 dan Jenks memakai algoritme Fisher (style = "fisher"), sama dengan aplikasi. Warna dari hcl.colors mendekati skema ColorBrewer di aplikasi; untuk warna yang persis sama gunakan paket RColorBrewer.', 'Quantile breaks use type = 7 and Jenks uses Fisher\'s algorithm (style = "fisher"), as in the app. hcl.colors approximates the app\'s ColorBrewer scheme; use RColorBrewer for identical colours.'));
+    } else if (kind === 'bubble') {
+      c.step(L('Peta simbol proporsional', 'Proportional symbol map'), ['titik <- sf::st_point_on_surface(peta); plot(sf::st_geometry(peta), col = "grey92", border = "white")',
+        'ukuran <- sqrt(titik$nilai / max(titik$nilai, na.rm = TRUE)) * 4; plot(sf::st_geometry(titik), pch = 21, bg = adjustcolor("#2166ac", 0.6), cex = ukuran, add = TRUE)']);
+    } else if (kind === 'dot') {
+      var perDot = numOr(o.perDot, NaN);
+      c.step(L('Peta dot density', 'Dot density map'), ['satu_titik <- ' + (perDot > 0 ? num(perDot) : 'max(1, round(max(peta$nilai, na.rm = TRUE) / 100))'),
+        'set.seed(1); n_titik <- round(ifelse(is.na(peta$nilai), 0, peta$nilai) / satu_titik)',
+        'pts <- sf::st_sample(peta, n_titik); plot(sf::st_geometry(peta), col = "grey95", border = "grey70"); plot(pts, pch = 16, cex = 0.3, col = "#b2182b", add = TRUE)']);
+      c.note(L('Posisi titik dot density diacak, sehingga sebarannya tidak sama persis dengan aplikasi, tetapi jumlah titik per wilayah sama.', 'Dot positions are random, so their placement differs from the app, but the number of dots per region is the same.'));
+    }
+    var rows = c.allRows(['r', 'n', 'v']);
+    if (rows[0]) { var fi = -1; rk.entry.features.forEach(function (f, i) { if (P.geo.label(rk.entry, i) === rows[0].r) fi = i; }); if (fi >= 0) c.chk(L('nilai ', 'value ') + rows[0].r, 'peta$nilai[peta$fid == ' + (fi + 1) + ']', rows[0].v); }
+  }
+  T.mapChoro = function (c) { mapBase(c, 'choro'); };
+  T.mapBubble = function (c) { mapBase(c, 'bubble'); };
+  T.mapDot = function (c) { c.o = Object.assign({}, c.o, { measure: 'sum' }); mapBase(c, 'dot'); };
+  function pointPrep(c) {
+    var o = c.o; c.pkg('sf');
+    c.step(L('Ubah koordinat menjadi titik peta (WGS84)', 'Turn coordinates into map points (WGS84)'), [sub(c, [o.lat, o.lon].concat(o.weight ? [o.weight] : [])),
+      'titik <- sf::st_as_sf(x, coords = c(' + q(o.lon) + ', ' + q(o.lat) + '), crs = 4326); nrow(titik)']);
+    if (o.outline) { var e = P.geo.get(o.outline); if (e) c.step(L('Batas wilayah sebagai latar', 'Boundaries as background'), ['latar <- sf::st_read(' + q(geoFile(c, e)) + ', quiet = TRUE)']); }
+  }
+  T.mapPoint = function (c) {
+    var o = c.o; pointPrep(c);
+    c.step(L('Peta titik', 'Point map'), [(o.outline ? 'plot(sf::st_geometry(latar), col = "grey95", border = "grey70", xlim = sf::st_bbox(titik)[c(1, 3)], ylim = sf::st_bbox(titik)[c(2, 4)]); ' : '') +
+      'plot(sf::st_geometry(titik), pch = 16, cex = 0.6, col = ' + (o.color ? 'as.integer(factor(titik$' + bt(o.color) + '))' : '"#2166ac"') + (o.outline ? ', add = TRUE' : '') + ')',
+      '# peta interaktif dengan peta dasar OpenStreetMap: install.packages("leaflet"); leaflet::leaflet(titik) |> leaflet::addTiles() |> leaflet::addCircleMarkers(radius = 4)']);
+  };
+  T.mapHeat = function (c) {
+    var o = c.o; pointPrep(c); c.pkg('MASS');
+    c.step(L('Peta kepadatan kernel', 'Kernel density map'), ['xy <- sf::st_coordinates(titik)',
+      'kd <- MASS::kde2d(xy[, 1], xy[, 2], n = 200' + (numOr(o.radius, 0) > 0 ? ', h = rep(' + num(numOr(o.radius, 0)) + ' / 111.32 * 2, 2)' : '') + ')',
+      'image(kd, col = hcl.colors(30, "YlOrRd", rev = TRUE), asp = 1, xlab = "Bujur", ylab = "Lintang")' + (o.outline ? '; plot(sf::st_geometry(latar), add = TRUE, border = "grey40")' : '')]);
+    c.note(L('Aplikasi memakai kernel kuartik pada grid kilometer, sedangkan MASS::kde2d memakai kernel normal; pola kepadatannya sama, tetapi angka intensitas per sel tidak identik.', 'The app uses a quartic kernel on a kilometre grid, while MASS::kde2d uses a normal kernel; the density pattern is the same but the per-cell intensities are not identical.'));
+  };
+  T.mapCluster = function (c) {
+    pointPrep(c);
+    c.step(L('Indeks tetangga terdekat Clark-Evans', 'Clark-Evans nearest-neighbour index'), [
+      'xy <- sf::st_coordinates(titik); n <- nrow(xy); R <- 6371',
+      'hav <- function(a, b) { la1 <- a[2] * pi / 180; la2 <- b[, 2] * pi / 180; dla <- la2 - la1; dlo <- (b[, 1] - a[1]) * pi / 180; 2 * R * asin(sqrt(sin(dla / 2)^2 + cos(la1) * cos(la2) * sin(dlo / 2)^2)) }',
+      'nn <- sapply(1:n, function(i) min(hav(xy[i, ], xy[-i, , drop = FALSE]))); mean(nn)   # jarak rata-rata ke tetangga terdekat (km)']);
+    c.note(L('Luas wilayah studi pada aplikasi dihitung dari batas wilayah atau kotak pembatas titik; bandingkan jarak rata-rata tetangga terdekat dengan tabel aplikasi.', 'The study-area size in the app comes from the boundaries or the points\' bounding box; compare the mean nearest-neighbour distance with the app table.'));
+  };
+  function spatialPrep(c) {
+    var o = c.o, rk = mapPrep(c); if (!rk) return null;
+    c.pkg('spdep');
+    // neighbour list exactly as the app built it
+    var entry = rk.entry, specs = [{ name: o.region }]; if (o.measure !== 'count') specs.push({ name: o.value, num: true }); if (o.measure === 'rate') specs.push({ name: o.denom, num: true });
+    var rows = D.complete(c.ds, specs), names = D.strsAt(c.ds, o.region, rows), agg = {};
+    var v = o.measure !== 'count' ? D.numsAt(c.ds, o.value, rows) : null, dd = o.measure === 'rate' ? D.numsAt(c.ds, o.denom, rows) : null, cache = {};
+    names.forEach(function (nm, i) { var fi = cache[nm] !== undefined ? cache[nm] : (cache[nm] = P.geo.match(entry, nm)); if (fi < 0) return; var a = agg[fi] || (agg[fi] = { n: 0, s: 0, d: 0 }); a.n++; if (v) a.s += v[i]; if (dd) a.d += dd[i]; });
+    var fis = Object.keys(agg).map(Number).filter(function (fi) { var a = agg[fi]; return o.measure !== 'rate' || a.d > 0; }).sort(function (a, b) { return a - b; });
+    var w = P.geo.weights(entry, fis, o.weights, Math.round(D.toNum(o.k) || 4));
+    var nbName = 'tetangga_' + (c.k + 1) + '.csv', lines = ['dari_fid,ke_fid'];
+    w.nb.forEach(function (l, i) { l.forEach(function (j) { lines.push((fis[i] + 1) + ',' + (fis[j] + 1)); }); });
+    c.files.push({ name: nbName, text: lines.join('\n') + '\n' });
+    c.step(L('Matriks bobot spasial (tetangga) yang sama dengan aplikasi', 'The same spatial weights (neighbours) as the app'), [
+      'sp <- peta[!is.na(peta$nilai), ]; sp <- sp[order(sp$fid), ]',
+      'tt <- read.csv(' + q(nbName) + ')   # daftar pasangan tetangga yang dipakai aplikasi',
+      'nb <- lapply(sp$fid, function(f) { j <- match(tt$ke_fid[tt$dari_fid == f], sp$fid); if (length(j)) sort(as.integer(j)) else 0L })',
+      'class(nb) <- "nb"; attr(nb, "region.id") <- as.character(sp$fid); summary(nb)',
+      '# cara membuat sendiri: ' + (o.weights === 'knn' ? 'spdep::knn2nb(spdep::knearneigh(sf::st_point_on_surface(sp), k = ' + Math.round(D.toNum(o.k) || 4) + ', longlat = TRUE))' : 'spdep::poly2nb(sp, queen = TRUE, snap = 1e-5)'),
+      'lw <- spdep::nb2listw(nb, style = "W", zero.policy = TRUE)   # bobot baris terstandar']);
+    return { rk: rk, fis: fis };
+  }
+  T.moran = function (c) {
+    var o = c.o, s = spatialPrep(c); if (!s) return;
+    var perms = Math.round(D.toNum(o.perms)); if (!(perms >= 99)) perms = 999;
+    c.step(L('Moran\'s I global', 'Global Moran\'s I'), [
+      'm_norm <- spdep::moran.test(sp$nilai, lw, randomisation = FALSE, zero.policy = TRUE); print(m_norm)',
+      'm_rand <- spdep::moran.test(sp$nilai, lw, randomisation = TRUE, zero.policy = TRUE); print(m_rand)',
+      'set.seed(20261); m_perm <- spdep::moran.mc(sp$nilai, lw, nsim = ' + perms + ', zero.policy = TRUE); print(m_perm)']);
+    c.step(L('LISA (Moran lokal)', 'LISA (local Moran)'), [
+      'lisa <- spdep::localmoran(sp$nilai, lw, zero.policy = TRUE, mlvar = FALSE)   # mlvar = FALSE: pembagi n - 1 seperti PySAL dan aplikasi',
+      'z <- sp$nilai - mean(sp$nilai); lag <- spdep::lag.listw(lw, z, zero.policy = TRUE)',
+      'kuadran <- ifelse(z > 0 & lag > 0, "Tinggi-Tinggi", ifelse(z < 0 & lag > 0, "Rendah-Tinggi", ifelse(z < 0 & lag < 0, "Rendah-Rendah", "Tinggi-Rendah")))',
+      'set.seed(4242); lp <- spdep::localmoran_perm(sp$nilai, lw, nsim = ' + perms + ', zero.policy = TRUE)',
+      'kol <- grep("Sim", colnames(lp), fixed = TRUE); kol <- c(kol[grepl("!=", colnames(lp)[kol], fixed = TRUE)], kol)[1]   # nama kolom berbeda antarversi spdep',
+      'lisa_p <- lp[, kol]',
+      'sp$lisa <- factor(ifelse(lisa_p < 0.05, kuadran, "Tidak bermakna"), levels = c("Tinggi-Tinggi", "Tinggi-Rendah", "Rendah-Tinggi", "Rendah-Rendah", "Tidak bermakna")); table(sp$lisa)',
+      'plot(sp["lisa"], pal = c("#d7191c", "#fdae61", "#abd9e9", "#2c7bb6", "#eceff2"), main = "LISA")']);
+    var rows = c.allRows(['m', 'v']);
+    function g(lbl) { var r = rows.filter(function (x) { return x.m === lbl; })[0]; return r ? r.v : undefined; }
+    c.chk("Moran's I", 'm_rand$estimate[1]', g("Moran's I")).chk('E[I]', 'm_rand$estimate[2]', g('E[I]'));
+    c.chk('z (' + L('normalitas', 'normality') + ')', 'm_norm$statistic', g('z (' + c.t('lbl.normality') + ')')).chk('z (' + L('randomisasi', 'randomisation') + ')', 'm_rand$statistic', g('z (' + c.t('lbl.randomization') + ')'));
+    var lr = c.allRows(['r', 'ii'])[0]; if (lr) { var fi = -1; s.rk.entry.features.forEach(function (f, i) { if (P.geo.label(s.rk.entry, i) === lr.r) fi = i; }); if (fi >= 0) c.chk('I lokal ' + lr.r, 'lisa[sp$fid == ' + (fi + 1) + ', "Ii"]', lr.ii); }
+    c.note(L('Nilai I, E[I], z, dan p (normalitas dan randomisasi) serta I lokal identik dengan aplikasi. Nilai p permutasi memakai bilangan acak, sehingga bisa sedikit berbeda dan kategori LISA di batas p = 0,05 dapat bergeser.', 'I, E[I], z and p (normality and randomisation) and the local I values are identical to the app. Permutation p values use random numbers, so they can differ slightly and LISA categories near p = 0.05 may shift.'));
+    c.read(L('Moran\'s I positif dan bermakna berarti wilayah bernilai tinggi cenderung berdekatan dengan wilayah bernilai tinggi (mengelompok). LISA menunjukkan di mana kelompok itu berada: Tinggi-Tinggi (hotspot), Rendah-Rendah (coldspot), atau pencilan.', 'A positive, significant Moran\'s I means high values cluster near high values. LISA shows where: High-High (hot spots), Low-Low (cold spots) or outliers.'));
+  };
+  T.hotspot = function (c) {
+    var o = c.o, s = spatialPrep(c); if (!s) return;
+    c.step(L('Getis-Ord Gi* (bobot biner termasuk diri sendiri)', 'Getis-Ord Gi* (binary weights including self)'), [
+      'lw_b <- spdep::nb2listw(spdep::include.self(nb), style = "B", zero.policy = TRUE)',
+      'gi <- as.vector(spdep::localG(sp$nilai, lw_b, zero.policy = TRUE)); p <- 2 * pnorm(-abs(gi))' + (o.fdr ? '; p <- p.adjust(p, "BH")' : ''),
+      'sp$gi_z <- gi; sp$kategori <- cut(ifelse(gi > 0, 1, -1) * (p < 0.01) * 3 + ifelse(gi > 0, 1, -1) * (p >= 0.01 & p < 0.05) * 2 + ifelse(gi > 0, 1, -1) * (p >= 0.05 & p < 0.1), c(-4, -2.5, -1.5, -0.5, 0.5, 1.5, 2.5, 4),',
+      '  labels = c("Coldspot 99%", "Coldspot 95%", "Coldspot 90%", "Tidak bermakna", "Hotspot 90%", "Hotspot 95%", "Hotspot 99%")); table(sp$kategori)',
+      'plot(sp["kategori"], pal = c("#2166ac", "#67a9cf", "#d1e5f0", "#eceff2", "#fddbc7", "#ef8a62", "#b2182b"), main = "Getis-Ord Gi*")']);
+    var r = c.allRows(['r', 'z'])[0]; if (r) { var fi = -1; s.rk.entry.features.forEach(function (f, i) { if (P.geo.label(s.rk.entry, i) === r.r) fi = i; }); if (fi >= 0) c.chk('Gi* z ' + r.r, 'sp$gi_z[sp$fid == ' + (fi + 1) + ']', r.z); }
+    c.read(L('Nilai z Gi* positif besar berarti wilayah itu dan tetangganya bernilai tinggi (hotspot); negatif besar berarti coldspot.', 'A large positive Gi* z means the region and its neighbours are high (hot spot); a large negative z marks a cold spot.'));
+  };
+
+  // ------------------------------------------------------------------ build
+  function dataCsv(ds) {
+    var head = ds.vars.map(function (v) { return '"' + v.name.replace(/"/g, '""') + '"'; }).join(',');
+    var body = ds.rows.map(function (r) {
+      return r.map(function (x, j) {
+        if (D.isMissing(x)) return '';
+        if (ds.vars[j].type === 'continuous') { var n = D.toNum(x); return isNaN(n) ? '' : String(n); }
+        return '"' + String(x).trim().replace(/"/g, '""') + '"';
+      }).join(',');
+    });
+    return '﻿' + head + '\n' + body.join('\n') + '\n';
+  }
+
+  function build(state) {
+    var t = state.t, ds = state.ds, list = state.analyses || [], ab = P.about, now = new Date();
+    var sections = [], pkgs = [], help = [], files = [];
+    list.forEach(function (it, idx) {
+      var inst = it.inst, def = P.analysisById(inst.type), c = new Ctx(inst, idx, ds, t), title = (inst.custom && inst.custom.title) || (inst.result && inst.result.title) || t(def.title);
+      var ok = !!inst.result && !!T[inst.type] && (ds || !def.fields.some(function (f) { return f.type === 'var' || f.type === 'vars'; }) || inst.options.mode === 'counts');
+      if (ok) { try { T[inst.type](c); } catch (e) { c.steps = []; c.note(L('Bagian ini tidak dapat dibuat otomatis: ', 'This section could not be generated: ') + (e && e.message)); } }
+      else c.note(inst.result ? L('Analisis ini tidak memerlukan data atau tidak tersedia untuk R.', 'This analysis is not available for R.') : L('Analisis ini belum memiliki hasil (masih ada kesalahan atau isian kosong), sehingga dilewati.', 'This analysis has no results yet (an error or empty field), so it is skipped.'));
+      c.pkgs.forEach(function (p) { if (pkgs.indexOf(p) < 0) pkgs.push(p); });
+      c.help.forEach(function (h) { if (help.indexOf(h) < 0) help.push(h); });
+      files = files.concat(c.files.filter(function (f) { return !files.some(function (g) { return g.name === f.name; }); }));
+      sections.push({ n: it.n, title: title, def: def, c: c, inst: inst });
+    });
+    var base = safeName((ds && ds.name) || 'primajana'), stamp = now.toISOString().slice(0, 10);
+    var hasData = !!ds && sections.some(function (s) { return s.c.steps.length && s.def.fields.some(function (f) { return f.type === 'var' || f.type === 'vars'; }) && s.inst.options.mode !== 'counts'; });
+    var dataName = 'data_' + base + '.csv', scriptName = 'analisis_' + base + '.R';
+    // ---- R script
+    var R = [], bar = '# ' + new Array(78).join('=');
+    R.push(bar, '# ' + L('Migrasi analisis Primajana Stats ke R / RStudio', 'Primajana Stats analysis migrated to R / RStudio'),
+      '# ' + L('Dibuat', 'Created') + ': ' + stamp + ' | Primajana Stats ' + ab.version + ' | ' + ab.url,
+      ds ? '# ' + L('Dataset', 'Dataset') + ': ' + (ds.name || 'data') + ' (' + ds.rows.length + L(' baris, ', ' rows, ') + ds.vars.length + L(' variabel)', ' variables)') : '# ' + L('Tanpa dataset', 'No dataset'),
+      '# ' + L('Cara pakai: buka berkas .Rproj di RStudio, buka skrip ini, lalu klik Source (atau Ctrl+Shift+Enter).', 'How to use: open the .Rproj file in RStudio, open this script, then click Source (or Ctrl+Shift+Enter).'),
+      '# ' + L('Setiap langkah diikuti cek(): baris "SAMA" berarti angka R sama dengan angka Primajana Stats.', 'Each step is followed by cek(): "SAMA" (same) means R agrees with Primajana Stats.'),
+      '# ' + L('Kutip: ', 'Cite: ') + ab.citations().apa, bar, '');
+    R.push('## ' + L('Langkah 0. Paket R yang dibutuhkan (dipasang otomatis bila belum ada)', 'Step 0. Required R packages (installed automatically if missing)'));
+    R.push('if (getRversion() < "3.4.0") stop(' + q(L('Skrip ini memerlukan R versi 3.4 atau lebih baru. Versi Anda: ', 'This script needs R 3.4 or newer. Your version: ')) + ', getRversion())',
+      'options(warn = 1)');
+    if (pkgs.length) R.push('paket <- ' + vec(pkgs),
+      '.pasang <- function(p) {',
+      '  if (requireNamespace(p, quietly = TRUE)) return(TRUE)',
+      '  repo <- getOption("repos"); if (is.null(repo) || !length(repo) || any(repo == "@CRAN@")) repo <- c(CRAN = "https://cloud.r-project.org")',
+      '  message(' + q(L('Memasang paket ', 'Installing package ')) + ', p, " ...")',
+      '  tryCatch(utils::install.packages(p, repos = repo), error = function(e) message("  ", conditionMessage(e)))',
+      '  requireNamespace(p, quietly = TRUE)',
+      '}',
+      '.paket_ok <- vapply(paket, .pasang, logical(1))',
+      'for (p in paket[.paket_ok]) suppressPackageStartupMessages(library(p, character.only = TRUE))',
+      'if (any(!.paket_ok)) message(' + q(L('Paket belum dapat dipasang: ', 'Packages that could not be installed: ')) + ', paste(paket[!.paket_ok], collapse = ", "), ' + q(L('. Analisis yang memerlukannya dilewati; analisis lain tetap berjalan.', '. Analyses that need them are skipped; the others still run.')) + ')',
+      pkgs.indexOf('sf') >= 0 ? 'if (isTRUE(.paket_ok["sf"]) && exists("sf_use_s2", envir = asNamespace("sf"))) suppressMessages(sf::sf_use_s2(FALSE))   # geometri datar, sama dengan aplikasi' : null);
+    else R.push('# ' + L('Tidak ada paket tambahan; semua memakai R dasar.', 'No extra packages; base R only.'), '.paket_ok <- logical(0)');
+    R = R.filter(function (x) { return x !== null; });
+    R.push('', '## ' + L('Langkah 0b. Fungsi bantu', 'Step 0b. Helper functions'),
+      '.hasil_cek <- data.frame(bagian = character(0), label = character(0), r = numeric(0), primajana = numeric(0), sama = logical(0))',
+      '.bagian <- ""',
+      'cek <- function(label, r, app, tol = 1e-6) {',
+      '  r <- tryCatch(suppressWarnings(as.numeric(r)[1]), error = function(e) NA_real_)   # ' + L('angka yang tidak dapat diambil dicatat sebagai BEDA, skrip tetap berjalan', 'a value that cannot be read is recorded as different; the script keeps going'),
+      '  if (!length(r)) r <- NA_real_; ok <- isTRUE(abs(r - app) <= tol * max(1, abs(app)))',
+      '  cat(sprintf("  %-46s R = %-16s Primajana = %-16s %s\\n", substr(label, 1, 46), format(signif(r, 10)), format(signif(app, 10)), if (ok) "SAMA" else "BEDA"))',
+      '  .hasil_cek <<- rbind(.hasil_cek, data.frame(bagian = .bagian, label = label, r = r, primajana = app, sama = ok, stringsAsFactors = FALSE)); invisible(ok)',
+      '}',
+      '# ' + L('Setiap analisis dijalankan terpisah: bila satu gagal, pesannya dicatat dan analisis berikutnya tetap berjalan.', 'Each analysis runs on its own: if one fails, the message is recorded and the next one still runs.'),
+      '.gagal <- data.frame(bagian = character(0), pesan = character(0), stringsAsFactors = FALSE)',
+      '.perlu <- function(p) { kurang <- p[!vapply(p, requireNamespace, logical(1), quietly = TRUE)]',
+      '  if (length(kurang)) stop(' + q(L('paket belum terpasang: ', 'package not installed: ')) + ', paste(kurang, collapse = ", "), call. = FALSE) }',
+      '.catat_gagal <- function(e) { .gagal <<- rbind(.gagal, data.frame(bagian = .bagian, pesan = conditionMessage(e), stringsAsFactors = FALSE))',
+      '  message("\\n", ' + q(L('GAGAL di analisis ', 'FAILED in analysis ')) + ', .bagian, ": ", conditionMessage(e)) }');
+    help.forEach(function (h) { R.push(''); R = R.concat(HELP[h]); });
+    if (hasData) {
+      var cls = ds.vars.map(function (v) { return v.type === 'continuous' ? '"numeric"' : '"character"'; });
+      R.push('', '## ' + L('Langkah 1. Baca data', 'Step 1. Read the data'),
+        '# ' + L('Folder kerja diarahkan ke folder skrip ini bila berkas data belum ditemukan.', 'The working folder is moved to this script\'s folder if the data file is not found.'),
+        'if (!file.exists(' + q(dataName) + ')) {',
+        '  .lokasi <- tryCatch(dirname(normalizePath(sys.frames()[[1]]$ofile)), error = function(e) NULL)',
+        '  if (!is.null(.lokasi) && file.exists(file.path(.lokasi, ' + q(dataName) + '))) setwd(.lokasi)',
+        '}',
+        'if (!file.exists(' + q(dataName) + ')) stop(' + q(L('Berkas ' + dataName + ' tidak ditemukan di folder kerja ', 'File ' + dataName + ' not found in the working folder ')) + ', getwd(), ' + q(L('. Buka berkas .Rproj hasil ekstrak zip, atau jalankan setwd() ke folder tersebut.', '. Open the .Rproj file from the extracted zip, or setwd() to that folder.')) + ', call. = FALSE)',
+        '# ' + L('Data hilang ditulis sebagai sel kosong; angka desimal memakai titik.', 'Missing values are empty cells; decimals use a dot.'),
+        'd <- read.csv(' + q(dataName) + ', na.strings = "", check.names = FALSE, stringsAsFactors = FALSE, fileEncoding = "UTF-8-BOM",',
+        '              colClasses = c(' + cls.join(', ') + '))');
+      var fac = ds.vars.filter(function (v) { return v.type !== 'continuous'; });
+      if (fac.length) {
+        R.push('# ' + L('Variabel kategori dengan urutan kategori yang sama seperti di aplikasi (kategori pertama = rujukan)', 'Categorical variables with the same category order as in the app (first = reference)'));
+        fac.forEach(function (v) { var lv = D.levelsOf(ds, v.name); if (lv.length <= 200) R.push(V(v.name) + ' <- factor(' + V(v.name) + ', levels = ' + vec(lv) + (v.type === 'ordinal' ? ', ordered = FALSE' : '') + ')'); });
+      }
+      R.push('str(d)');
+    }
+    sections.forEach(function (s, i) {
+      R.push('', '', bar, '## ' + L('Analisis ', 'Analysis ') + s.n + '. ' + s.title, bar, '.bagian <- ' + q(s.n + '. ' + s.title),
+        'options(contrasts = c("contr.treatment", "contr.poly"))   # ' + L('pengaturan bawaan R di awal setiap analisis', 'R defaults at the start of every analysis'));
+      var wrapped = s.c.steps.length > 0;
+      if (wrapped) R.push('tryCatch(withAutoprint({', s.c.pkgs.length ? '.perlu(' + vec(s.c.pkgs) + ')' : null);
+      R = R.filter(function (x) { return x !== null; });
+      var headDone = false;
+      function cekLines(list) {
+        if (!list.length) return;
+        if (!headDone) { R.push('cat("\\n' + L('Pengecekan analisis ', 'Checks for analysis ') + s.n + ':\\n")'); headDone = true; }
+        list.forEach(function (ck) { R.push('cek(' + q(ck.label) + ', ' + ck.r + ', ' + num(ck.app) + (ck.tol ? ', tol = ' + ck.tol : '') + ')'); });
+      }
+      s.c.steps.forEach(function (st, j) {
+        R.push('', '# ' + L('Langkah ', 'Step ') + s.n + '.' + (j + 1) + '. ' + st.say); R = R.concat(st.code);
+        var cks = s.c.checks.filter(function (ck) { return ck.step === j; });
+        if (cks.length) { R.push('# ' + L('Bandingkan dengan hasil Primajana Stats', 'Compare with Primajana Stats')); cekLines(cks); }
+      });
+      cekLines(s.c.checks.filter(function (ck) { return ck.step < 0 || ck.step >= s.c.steps.length; }));
+      if (wrapped) R.push('}, echo = FALSE), error = .catat_gagal)');
+      s.c.notes.forEach(function (nt) { R.push('# ' + L('Catatan: ', 'Note: ') + nt); });
+      var ip = (s.inst.result && s.inst.result.interp) || [];
+      if (ip.length) { R.push('', '# ' + L('Interpretasi dari Primajana Stats:', 'Interpretation from Primajana Stats:')); ip.forEach(function (x) { wrap(x.text, 100).forEach(function (l) { R.push('#   ' + l); }); }); }
+    });
+    R.push('', '', bar, '## ' + L('Ringkasan pengecekan', 'Summary of checks'), bar,
+      'cat(sprintf("\\n%d dari %d angka sama dengan Primajana Stats.\\n", sum(.hasil_cek$sama), nrow(.hasil_cek)))',
+      'if (any(!.hasil_cek$sama)) print(.hasil_cek[!.hasil_cek$sama, ])',
+      'if (nrow(.gagal)) { cat(' + q(L('\nAnalisis yang gagal dijalankan:\n', '\nAnalyses that failed:\n')) + '); print(.gagal)',
+      '  cat(' + q(L('Kirim pesan di atas beserta keluaran sessionInfo() berikut ke pengembang bila perlu bantuan.\n', 'Send the messages above with the sessionInfo() output below to the developer if you need help.\n')) + '); print(sessionInfo()) }',
+      '# ' + L('Kutip R dan paket yang dipakai: citation(); citation("nama_paket")', 'Cite R and packages: citation(); citation("package")'), '');
+    var script = asciiR(R.join('\n'));
+    // ---- guide (Word)
+    var blocks = guideBlocks(state, sections, pkgs, { data: hasData ? dataName : null, script: scriptName, files: files.map(function (f) { return f.name; }), base: base });
+    var proj = 'Version: 1.0\n\nRestoreWorkspace: No\nSaveWorkspace: No\nAlwaysSaveHistory: Default\n\nEnableCodeIndexing: Yes\nUseSpacesForTab: Yes\nNumSpacesForTab: 2\nEncoding: UTF-8\n\nRnwWeave: Sweave\nLaTeX: pdfLaTeX\n';
+    var readme = [L('PAKET MIGRASI PRIMAJANA STATS KE RSTUDIO', 'PRIMAJANA STATS TO RSTUDIO MIGRATION PACKAGE'), '',
+      L('1. Ekstrak seluruh isi zip ke satu folder.', '1. Extract the whole zip into one folder.'),
+      L('2. Buka ' + base + '.Rproj dengan RStudio (klik dua kali).', '2. Open ' + base + '.Rproj in RStudio (double-click).'),
+      L('3. Buka ' + scriptName + ' dari panel Files, lalu klik Source.', '3. Open ' + scriptName + ' from the Files pane and click Source.'),
+      L('4. Baca Panduan_migrasi_RStudio.docx untuk penjelasan setiap langkah dan cara membaca hasilnya.', '4. Read Panduan_migrasi_RStudio.docx for an explanation of every step and how to read the output.'), '',
+      L('Isi paket:', 'Contents:'), '- ' + scriptName, hasData ? '- ' + dataName : null, '- ' + base + '.Rproj', '- Panduan_migrasi_RStudio.docx'].concat(files.map(function (f) { return '- ' + f.name; }), ['', ab.citations().apa]).filter(function (x) { return x !== null; }).join('\r\n');
+    var out = [{ name: scriptName, text: script }, { name: base + '.Rproj', text: proj }, { name: 'BACA-SAYA.txt', text: readme }];
+    if (hasData) out.push({ name: dataName, text: dataCsv(ds) });
+    out = out.concat(files);
+    return { files: out, guide: { title: L('Panduan migrasi ke RStudio', 'Guide: migrating to RStudio'), subtitle: (ds && ds.name ? ds.name + ' · ' : '') + stamp + ' · Primajana Stats ' + ab.version, blocks: blocks }, base: base,
+      nChecks: sections.reduce(function (a, s) { return a + s.c.checks.length; }, 0), nSections: sections.length };
+  }
+  // Make the script pure ASCII so it parses in every R version and locale (older Windows R reads scripts as Latin-1):
+  // comments are transliterated, non-ASCII characters inside strings become \uXXXX escapes (exactly the same text in R).
+  var TR = { '\u2013': '-', '\u2014': '-', '\u2212': '-', '\u00d7': 'x', '\u00b2': '2', '\u00b3': '3', '\u2080': '0', '\u2081': '1', '\u209b': 's', '\u03c7': 'chi', '\u03b7': 'eta', '\u03b1': 'alpha', '\u03b2': 'beta', '\u03c1': 'rho', '\u03b5': 'eps', '\u039b': 'Lambda', '\u0394': 'Delta', '\u03bc': 'mu', '\u03c3': 'sigma', '\u00b1': '+/-', '\u2265': '>=', '\u2264': '<=', '\u2260': '!=', '\u00b7': '.', '\u2032': "'", '\u2019': "'", '\u2018': "'", '\u201c': '"', '\u201d': '"', '\u2026': '...', '\u00a0': ' ', '\ufeff': '' };
+  function translit(s) { return s.replace(/[^\x00-\x7f]/g, function (ch) { if (TR[ch] !== undefined) return TR[ch]; var b = ch.normalize ? ch.normalize('NFKD').replace(/[^\x00-\x7f]/g, '') : ''; return b || '?'; }); }
+  function esc(ch) { var cp = ch.codePointAt(0); return cp > 0xffff ? '\\U{' + cp.toString(16) + '}' : '\\u' + ('000' + cp.toString(16)).slice(-4); }
+  function asciiR(src) {
+    var out = '', i = 0, n = src.length;
+    while (i < n) {
+      var ch = src[i];
+      if (ch === '#') { var j = src.indexOf('\n', i); if (j < 0) j = n; out += translit(src.slice(i, j)); i = j; continue; }
+      if (ch === '"' || ch === "'") {
+        var qch = ch; out += ch; i++;
+        while (i < n && src[i] !== qch) { if (src[i] === '\\') { out += src[i] + (src[i + 1] || ''); i += 2; continue; } var cp = src.codePointAt(i), c2 = String.fromCodePoint(cp); out += cp > 127 ? esc(c2) : c2; i += c2.length; }
+        if (i < n) { out += src[i]; i++; } continue;
+      }
+      if (ch === '`') { var k = src.indexOf('`', i + 1); if (k < 0) k = n - 1; out += src.slice(i, k + 1); i = k + 1; continue; }   // non-syntactic names are kept as written
+      out += ch.charCodeAt(0) > 127 ? translit(ch) : ch; i++;
+    }
+    return out;
+  }
+  function wrap(s, w) { var words = String(s).split(/\s+/), out = [], cur = ''; words.forEach(function (x) { if ((cur + ' ' + x).trim().length > w) { out.push(cur.trim()); cur = x; } else cur += ' ' + x; }); if (cur.trim()) out.push(cur.trim()); return out; }
+
+  function guideBlocks(state, sections, pkgs, names) {
+    var t = state.t, ds = state.ds, b = [];
+    function h(text, level) { b.push({ type: 'heading', text: text, level: level || 1 }); }
+    function p(text, style) { b.push({ type: 'para', text: text, style: style }); }
+    function code(lines) { b.push({ type: 'para', text: lines.join('\n'), style: 'Code' }); }
+    h(L('1. Tentang paket ini', '1. About this package'));
+    p(L('Paket ini memindahkan seluruh analisis yang kamu kerjakan di Primajana Stats ke R dan RStudio. Isinya: data yang sama persis, skrip R yang mengulang setiap analisis langkah demi langkah, berkas proyek RStudio, dan panduan ini. Setiap bagian skrip diakhiri pengecekan otomatis yang membandingkan angka hasil R dengan angka Primajana Stats.',
+      'This package moves every analysis you did in Primajana Stats to R and RStudio. It holds the same data, an R script that repeats each analysis step by step, an RStudio project file and this guide. Every section of the script ends with automatic checks that compare R\'s numbers with Primajana Stats.'));
+    b.push({ type: 'table', caption: L('Isi paket', 'Package contents'), cols: [L('Berkas', 'File'), L('Kegunaan', 'Purpose')], aligns: ['left', 'left'],
+      rows: [[names.script, L('Skrip R lengkap dengan komentar', 'Complete, commented R script')]].concat(names.data ? [[names.data, L('Data yang dipakai (UTF-8, desimal titik, sel kosong = data hilang)', 'The data used (UTF-8, dot decimals, empty cell = missing)')]] : [],
+        [[names.base + '.Rproj', L('Proyek RStudio; membukanya mengatur folder kerja secara otomatis', 'RStudio project; opening it sets the working folder automatically')], ['Panduan_migrasi_RStudio.docx', L('Panduan ini', 'This guide')]],
+        names.files.map(function (f) { return [f, /\.geojson$/.test(f) ? L('Batas wilayah peta (GeoJSON)', 'Map boundaries (GeoJSON)') : /^kunci/.test(f) ? L('Pencocokan nama wilayah di data dengan batas peta', 'Matching of region names to map features') : L('Daftar tetangga untuk bobot spasial', 'Neighbour list for spatial weights')]; })) });
+    h(L('2. Persiapan (sekali saja)', '2. Setting up (once)'));
+    [[L('Pasang R', 'Install R'), L('Unduh dan pasang R dari https://cran.r-project.org (pilih Windows, macOS, atau Linux). Gunakan R versi 4.2 atau lebih baru.', 'Download and install R from https://cran.r-project.org (Windows, macOS or Linux). Use R 4.2 or newer.')],
+      [L('Pasang RStudio', 'Install RStudio'), L('Unduh RStudio Desktop gratis dari https://posit.co/download/rstudio-desktop dan pasang setelah R.', 'Download the free RStudio Desktop from https://posit.co/download/rstudio-desktop and install it after R.')],
+      [L('Ekstrak paket', 'Extract the package'), L('Ekstrak zip ini ke satu folder, misalnya Dokumen/primajana_r. Jangan menjalankan skrip langsung dari dalam zip.', 'Extract this zip into one folder, e.g. Documents/primajana_r. Do not run the script from inside the zip.')],
+      [L('Buka proyek', 'Open the project'), L('Klik dua kali berkas ' + names.base + '.Rproj. RStudio terbuka dengan folder kerja yang sudah benar, sehingga data terbaca tanpa perlu mengatur lokasi berkas.', 'Double-click ' + names.base + '.Rproj. RStudio opens with the right working folder, so the data load without setting file paths.')],
+      [L('Jalankan skrip', 'Run the script'), L('Di panel Files (kanan bawah), klik ' + names.script + '. Klik tombol Source untuk menjalankan semuanya, atau letakkan kursor di sebuah baris dan tekan Ctrl+Enter (Cmd+Enter di Mac) untuk menjalankan baris demi baris sambil membaca penjelasannya.', 'In the Files pane (bottom right), click ' + names.script + '. Click Source to run everything, or put the cursor on a line and press Ctrl+Enter (Cmd+Enter on a Mac) to run line by line while reading the notes.')],
+      [L('Paket R', 'R packages'), pkgs.length ? L('Skrip memasang paket berikut secara otomatis saat pertama dijalankan (perlu internet): ', 'The script installs these packages automatically on the first run (internet needed): ') + pkgs.join(', ') + '.' : L('Tidak ada paket tambahan yang diperlukan.', 'No extra packages are needed.')]
+    ].forEach(function (x, i) { h((i + 1) + '. ' + x[0], 3); p(x[1]); });
+    h(L('3. Membaca hasil pengecekan', '3. Reading the checks'));
+    p(L('Setiap analisis diakhiri baris seperti di bawah. "SAMA" berarti angka R sama dengan angka Primajana Stats sampai 6 angka penting (atau 4 sampai 5 untuk model iteratif). "BEDA" berarti ada perbedaan yang perlu diperiksa: biasanya data atau isian berbeda dari yang dipakai di aplikasi. Di akhir skrip tercetak jumlah angka yang sama.',
+      'Each analysis ends with lines like those below. "SAMA" (same) means R agrees with Primajana Stats to 6 significant digits (4 to 5 for iterative models). "BEDA" (different) means something to check, usually different data or settings. The end of the script prints how many numbers agree.'));
+    code(['Pengecekan analisis 1:', '  Mean                                           R = 52.41667        Primajana = 52.41667        SAMA']);
+    if (names.data) {
+      h(L('4. Data', '4. Data'));
+      p(L('Data dibaca dengan read.csv(). Variabel numerik dibaca sebagai angka, sel kosong menjadi NA (data hilang), dan variabel kategori diubah menjadi factor dengan urutan kategori yang sama seperti di aplikasi. Kategori pertama dipakai sebagai kategori rujukan pada regresi, sama dengan Primajana Stats. Setiap analisis memakai baris yang lengkap untuk variabel yang dipakai (complete case), seperti di aplikasi.',
+        'The data are read with read.csv(). Numeric variables are read as numbers, empty cells become NA (missing), and categorical variables become factors with the same category order as in the app. The first category is the reference in regressions, as in Primajana Stats. Each analysis uses complete cases for its variables, as in the app.'));
+      b.push({ type: 'table', caption: L('Variabel dalam data', 'Variables in the data'), cols: [L('Variabel', 'Variable'), L('Jenis', 'Type'), L('Kategori (urutan)', 'Categories (order)')], aligns: ['left', 'left', 'left'],
+        rows: ds.vars.map(function (v) { var lv = v.type === 'continuous' ? [] : D.levelsOf(ds, v.name); return [v.name, t('type.' + v.type), lv.length ? (lv.slice(0, 12).join(', ') + (lv.length > 12 ? ', ...' : '')) : '']; }) });
+    }
+    var nH = names.data ? 5 : 4;
+    h(nH + L('. Analisis langkah demi langkah', '. Step-by-step analyses'));
+    sections.forEach(function (s) {
+      h(s.n + '. ' + s.title, 2);
+      var gd = P.guide && P.guide.tests && P.guide.tests[s.inst.type];
+      if (gd) p(L('Tujuan: ', 'Purpose: ') + P.guide.pick(gd.d));
+      if (!s.c.steps.length) { s.c.notes.forEach(function (x) { p(x, 'Warn'); }); return; }
+      s.c.steps.forEach(function (st, j) { h(L('Langkah ', 'Step ') + s.n + '.' + (j + 1) + '. ' + st.say, 3); code(st.code); });
+      if (s.c.reads.length) { h(L('Cara membaca keluaran R', 'How to read the R output'), 3); s.c.reads.forEach(function (x) { p(x); }); }
+      s.c.notes.forEach(function (x) { p(x, 'Note'); });
+      var res = s.inst.result;
+      if (res) {
+        h(L('Hasil di Primajana Stats (untuk dibandingkan)', 'Results in Primajana Stats (to compare)'), 3);
+        res.tables.slice(0, 4).forEach(function (tb) {
+          var rows = (tb.rows || []).slice(0, 25).map(function (r) { return tb.cols.map(function (cl) { var f = (tb.rowFmt || r['_fmt_' + cl.key]) ? (r['_fmt_' + cl.key] || cl.fmt) : cl.fmt; return F.cell(r[cl.key], f); }); });
+          b.push({ type: 'table', caption: tb.title, cols: tb.cols.map(function (cl) { return cl.label; }), aligns: tb.cols.map(function (cl, k) { return k ? 'right' : 'left'; }), rows: rows, boldRows: (tb.rows || []).slice(0, 25).map(function (r, k) { return r._bold ? k : -1; }).filter(function (k) { return k >= 0; }) });
+        });
+        if (s.c.checks.length) {
+          b.push({ type: 'table', caption: L('Angka yang dicek otomatis oleh skrip', 'Numbers checked automatically by the script'), cols: [L('Besaran', 'Quantity'), L('Nilai Primajana', 'Primajana value'), L('Ekspresi R', 'R expression')], aligns: ['left', 'right', 'left'],
+            rows: s.c.checks.map(function (ck) { return [ck.label, F.num(ck.app, 6), ck.r]; }) });
+        }
+        var ip = res.interp || [];
+        if (ip.length) { h(L('Interpretasi', 'Interpretation'), 3); ip.forEach(function (x) { p(x.text, x.kind === 'conclusion' ? 'Conclusion' : x.kind === 'apa' ? 'Apa' : x.kind === 'note' ? 'Note' : null); }); }
+      }
+    });
+    h((nH + 1) + L('. Bila ada masalah', '. Troubleshooting'));
+    [[L('Paket gagal terpasang', 'A package fails to install'), L('Pastikan internet tersambung, lalu jalankan install.packages("nama_paket") secara manual. Di Windows, tutup lalu buka ulang RStudio bila muncul pesan bahwa paket sedang dipakai.', 'Check the internet connection and run install.packages("package") by hand. On Windows, restart RStudio if a package is reported as in use.')],
+      [L('Berkas data tidak ditemukan', 'Data file not found'), L('Buka skrip melalui berkas .Rproj agar folder kerja benar, atau pilih Session > Set Working Directory > To Source File Location.', 'Open the script through the .Rproj file so the working folder is right, or choose Session > Set Working Directory > To Source File Location.')],
+      [L('Ada baris BEDA', 'Some checks say BEDA'), L('Periksa apakah data atau isian analisis di aplikasi sudah berubah setelah paket ini dibuat. Buat ulang paket dari aplikasi bila perlu. Untuk model iteratif (binomial negatif, multinomial, Cox), selisih kecil di desimal ke-5 masih wajar.', 'Check whether the data or settings changed in the app after this package was made, and recreate it if needed. For iterative models (negative binomial, multinomial, Cox), small differences in the 5th decimal are expected.')],
+      [L('Ada analisis yang GAGAL', 'An analysis FAILED'), L('Setiap analisis dijalankan terpisah. Bila satu gagal, R menulis GAGAL beserta pesannya, lalu tetap melanjutkan analisis berikutnya. Di akhir skrip ada daftar analisis yang gagal dan keluaran sessionInfo(); kirimkan keduanya ke pengembang bila perlu bantuan.', 'Each analysis runs on its own. If one fails, R prints FAILED with the message and carries on with the next one. The end of the script lists the failed analyses and the sessionInfo() output; send both to the developer if you need help.')],
+      [L('Paket peta (sf, spdep) gagal di Linux', 'Map packages (sf, spdep) fail on Linux'), L('Paket sf memerlukan pustaka sistem GDAL, GEOS, PROJ, dan UDUNITS. Di Ubuntu/Debian pasang dulu: sudo apt install libgdal-dev libgeos-dev libproj-dev libudunits2-dev, lalu jalankan ulang skrip. Di Windows dan macOS, paket ini terpasang langsung tanpa langkah tambahan.', 'Package sf needs the GDAL, GEOS, PROJ and UDUNITS system libraries. On Ubuntu/Debian install them first: sudo apt install libgdal-dev libgeos-dev libproj-dev libudunits2-dev, then run the script again. On Windows and macOS the package installs directly.')],
+      [L('Versi R', 'R version'), L('Skrip memerlukan R 3.4 atau lebih baru dan hanya memakai karakter ASCII, sehingga dapat dibaca di semua sistem operasi dan pengaturan bahasa. Versi R terbaru tetap disarankan agar paket dapat dipasang dalam bentuk biner.', 'The script needs R 3.4 or newer and uses ASCII characters only, so it reads correctly on every operating system and language setting. A recent R is still recommended so packages install as binaries.')]].forEach(function (x) { h(x[0], 3); p(x[1]); });
+    h((nH + 2) + L('. Mengutip', '. Citing'));
+    p(L('Bila hasil dilaporkan, kutip Primajana Stats dan R beserta paket yang dipakai. Sitasi R dan paket dapat dicetak di R dengan citation() dan citation("nama_paket").', 'When reporting, cite Primajana Stats and R with the packages used. Print the R and package citations with citation() and citation("package").'));
+    p(P.about.citations().apa, 'Apa');
+    p(P.about.citations().methods, 'Apa');
+    return b;
+  }
+
+  P.rexport = { build: build, templates: T, help: HELP };
+})(PJS);
+if (typeof module !== 'undefined' && module.exports) module.exports = PJS;
+</script>

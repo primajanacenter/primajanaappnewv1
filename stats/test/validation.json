@@ -1,0 +1,182 @@
+{
+ "geo|queen contiguity, Moran, LISA and Getis-Ord Gi* match PySAL": {
+  "file": "geo",
+  "test": "queen contiguity, Moran, LISA and Getis-Ord Gi* match PySAL",
+  "n": 1036,
+  "max": 1.4894107522848052e-14
+ },
+ "geo|classification breaks match mapclassify": {
+  "file": "geo",
+  "test": "classification breaks match mapclassify",
+  "n": 12,
+  "max": 0
+ },
+ "stats-adv|Poisson regression with offset": {
+  "file": "stats-adv",
+  "test": "Poisson regression with offset",
+  "n": 9,
+  "max": 9.226119868088745e-12
+ },
+ "stats-adv|negative binomial (NB2)": {
+  "file": "stats-adv",
+  "test": "negative binomial (NB2)",
+  "n": 8,
+  "max": 0.000013474243528488472
+ },
+ "stats-adv|ordinal logistic regression": {
+  "file": "stats-adv",
+  "test": "ordinal logistic regression",
+  "n": 8,
+  "max": 1.6846249673019287e-8
+ },
+ "stats-adv|multinomial logistic regression": {
+  "file": "stats-adv",
+  "test": "multinomial logistic regression",
+  "n": 14,
+  "max": 1.696424224538782e-10
+ },
+ "stats-adv|factorial ANCOVA, type III sums of squares": {
+  "file": "stats-adv",
+  "test": "factorial ANCOVA, type III sums of squares",
+  "n": 7,
+  "max": 1.0413084667003862e-14
+ },
+ "stats-adv|repeated-measures ANOVA, sphericity and Friedman": {
+  "file": "stats-adv",
+  "test": "repeated-measures ANOVA, sphericity and Friedman",
+  "n": 9,
+  "max": 0.00016271449985394426
+ },
+ "stats-adv|Cox regression (Efron ties)": {
+  "file": "stats-adv",
+  "test": "Cox regression (Efron ties)",
+  "n": 6,
+  "max": 6.118197219961985e-7
+ },
+ "stats-adv|actuarial life table": {
+  "file": "stats-adv",
+  "test": "actuarial life table",
+  "n": 16,
+  "max": 0
+ },
+ "stats-adv|sample size & power": {
+  "file": "stats-adv",
+  "test": "sample size & power",
+  "n": 1,
+  "max": 1.6331380692236053e-13
+ },
+ "stats-adv|PCA, KMO, Bartlett, varimax": {
+  "file": "stats-adv",
+  "test": "PCA, KMO, Bartlett, varimax",
+  "n": 32,
+  "max": 0.000004364229618879223
+ },
+ "stats-adv|k-means": {
+  "file": "stats-adv",
+  "test": "k-means",
+  "n": 1,
+  "max": 2.27540708720858e-16
+ },
+ "stats-adv|discriminant analysis": {
+  "file": "stats-adv",
+  "test": "discriminant analysis",
+  "n": 2,
+  "max": 1.1102230246251565e-16
+ },
+ "stats-adv|mediation (Sobel)": {
+  "file": "stats-adv",
+  "test": "mediation (Sobel)",
+  "n": 5,
+  "max": 3.885780586188048e-16
+ },
+ "stats-adv|Mantel-Haenszel, Breslow-Day": {
+  "file": "stats-adv",
+  "test": "Mantel-Haenszel, Breslow-Day",
+  "n": 8,
+  "max": 8.801952716300218e-16
+ },
+ "stats-adv|rates and standardisation": {
+  "file": "stats-adv",
+  "test": "rates and standardisation",
+  "n": 9,
+  "max": 3.673155021610042e-13
+ },
+ "stats-adv|SEIR model": {
+  "file": "stats-adv",
+  "test": "SEIR model",
+  "n": 10,
+  "max": 2.846878469076053e-9
+ },
+ "stats-adv|life table, DALY, Markov, budget impact": {
+  "file": "stats-adv",
+  "test": "life table, DALY, Markov, budget impact",
+  "n": 16,
+  "max": 1.915757082321088e-16
+ },
+ "stats-adv|CEA frontier with strong and extended dominance": {
+  "file": "stats-adv",
+  "test": "CEA frontier with strong and extended dominance",
+  "n": 2,
+  "max": 0
+ },
+ "stats|distributions": {
+  "file": "stats",
+  "test": "distributions",
+  "n": 6,
+  "max": 2.9349048309837513e-13
+ },
+ "stats|descriptives & Shapiro-Wilk": {
+  "file": "stats",
+  "test": "descriptives & Shapiro-Wilk",
+  "n": 10,
+  "max": 1.3988810110276972e-14
+ },
+ "stats|t-tests, Levene, Mann-Whitney, Wilcoxon": {
+  "file": "stats",
+  "test": "t-tests, Levene, Mann-Whitney, Wilcoxon",
+  "n": 17,
+  "max": 6.494804694057166e-15
+ },
+ "stats|ANOVA, Welch ANOVA, Kruskal-Wallis": {
+  "file": "stats",
+  "test": "ANOVA, Welch ANOVA, Kruskal-Wallis",
+  "n": 7,
+  "max": 2.10314737935409e-15
+ },
+ "stats|chi-square, Fisher, 2x2 epidemiology, Wilson": {
+  "file": "stats",
+  "test": "chi-square, Fisher, 2x2 epidemiology, Wilson",
+  "n": 13,
+  "max": 5.233251947511077e-16
+ },
+ "stats|ROC AUC & DeLong SE": {
+  "file": "stats",
+  "test": "ROC AUC & DeLong SE",
+  "n": 2,
+  "max": 1.1102230246251565e-16
+ },
+ "stats|correlation": {
+  "file": "stats",
+  "test": "correlation",
+  "n": 4,
+  "max": 9.71445146547012e-16
+ },
+ "stats|linear regression": {
+  "file": "stats",
+  "test": "linear regression",
+  "n": 12,
+  "max": 5.747225470711366e-15
+ },
+ "stats|logistic regression": {
+  "file": "stats",
+  "test": "logistic regression",
+  "n": 12,
+  "max": 9.90251461117221e-10
+ },
+ "stats|Kaplan-Meier & log-rank": {
+  "file": "stats",
+  "test": "Kaplan-Meier & log-rank",
+  "n": 109,
+  "max": 3.219646771412954e-15
+ }
+}

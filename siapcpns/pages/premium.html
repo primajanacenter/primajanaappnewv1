@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <script src="/assets/pj/net-indicator.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Paket Premium — Siap CPNS</title>
+  <meta name="robots" content="index">
+  <meta name="description" content="Paket Premium Siap CPNS: materi level 2–4, rencana belajar adaptif, latihan tanpa batas, dan pembahasan lengkap. Sekali bayar, tanpa perpanjangan otomatis.">
+  <meta property="og:title" content="Paket Premium — Siap CPNS">
+  <meta property="og:description" content="Paket Premium Siap CPNS: materi level 2–4, rencana belajar adaptif, latihan tanpa batas, dan pembahasan lengkap. Sekali bayar, tanpa perpanjangan otomatis.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="../assets/img/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#0f2d55">
+  <link rel="icon" href="../assets/img/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="icon" href="../assets/img/favicon-64.png" sizes="64x64" type="image/png">
+  <link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="preconnect" href="https://script.google.com" crossorigin>
+  <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap">
+  <link rel="stylesheet" href="../assets/css/base.css">
+  <link rel="stylesheet" href="../assets/css/components.css">
+  <link rel="stylesheet" href="../assets/css/pages/app.css">
+  <link rel="modulepreload" href="../assets/js/core/config.js">
+  <link rel="modulepreload" href="../assets/js/core/store.js">
+  <link rel="modulepreload" href="../assets/js/core/auth.js">
+  <link rel="modulepreload" href="../assets/js/core/ui.js">
+  <link rel="modulepreload" href="../assets/js/core/api.js">
+  <link rel="modulepreload" href="../assets/js/features/premium.js">
+  <link rel="stylesheet" href="../assets/css/pages/premium.css">
+  <link rel="stylesheet" href="../assets/css/pages/fase8.css">
+</head>
+<body>
+<div class="notice-bar" role="note">
+  <div class="container"><span><strong>Aplikasi latihan independen.</strong> Bukan situs resmi BKN atau KemenPANRB. Pendaftaran CPNS hanya melalui <a data-link="sscasn" href="https://sscasn.bkn.go.id" target="_blank" rel="noopener">SSCASN</a>.</span></div>
+</div>
+<header class="site-header">
+  <div class="container">
+    <a class="brand" href="../"><span class="brand-mark"><img src="../assets/img/primajana-mark-96.png" alt="" width="30" height="30"></span><span class="brand-text"><b data-app-name>Siap CPNS</b><small>oleh <span data-org-name>Primajana</span></small></span></a>
+    <nav class="nav" aria-label="Navigasi utama"><a class="hide-sm" href="../">Beranda</a><a class="hide-sm" href="rapot.html">Rapot</a><a class="nav-cta" href="masuk.html" data-nav-auth="akun.html" data-nav-label="Akun">Masuk</a></nav>
+  </div>
+</header>
+<section class="page-band">
+  <div class="container stack" style="gap:10px">
+    <nav class="crumbs" aria-label="Lokasi halaman"><a href="../">Beranda</a> / <span>Premium</span></nav>
+    <h1>Belajar lebih tuntas dengan Premium</h1>
+    <p class="lead">Satu langganan membuka semua <b>Paket Materi</b> dan <b>Paket Latihan Soal per Materi</b> TWK, TIU, TKP. Mulai Rp30.000/bulan, bayar sekali sesuai durasi, tanpa perpanjangan otomatis.</p>
+  </div>
+</section>
+
+<main class="app-main">
+  <div class="container stack-lg">
+    <p id="pr-status" class="status-msg" role="status" hidden></p>
+    <div id="pr-env" class="callout callout-warn" hidden>
+      <div><strong>Mode uji pembayaran.</strong> <span id="pr-env-text">Pembayaran di halaman ini tidak memotong saldo sungguhan.</span></div>
+    </div>
+    <div id="pr-current" class="callout" hidden></div>
+    <div id="pr-referral" class="callout" hidden></div>
+    <div id="pr-pending" class="callout" hidden></div>
+
+    <section aria-labelledby="pl-title">
+      <h2 id="pl-title" class="sr-only">Pilihan paket</h2>
+      <div class="plan-grid" id="pr-plans">
+        <div class="plan-card"><div class="skeleton" style="width:60%"></div><div class="skeleton" style="width:40%;height:28px"></div></div>
+        <div class="plan-card"><div class="skeleton" style="width:60%"></div><div class="skeleton" style="width:40%;height:28px"></div></div>
+        <div class="plan-card"><div class="skeleton" style="width:60%"></div><div class="skeleton" style="width:40%;height:28px"></div></div>
+      </div>
+      <p class="xsmall muted pr-consent">Dengan menekan tombol beli, kamu menyetujui <a href="/#/syarat">Syarat &amp; Ketentuan</a> dan <a href="/#/privasi">Kebijakan Privasi</a>. Pembayaran diproses oleh Mayar.id (QRIS, virtual account, e-wallet, dan gerai ritel).</p>
+    </section>
+
+    <section class="panel" aria-labelledby="cmp-title">
+      <div class="panel-head"><h2 id="cmp-title">Gratis vs Premium</h2></div>
+      <div class="table-wrap">
+        <table class="cmp-table">
+          <thead><tr><th scope="col">Fitur</th><th scope="col">Gratis</th><th scope="col">Premium</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Cek Kesiapan &amp; panduan CPNS</th><td>Ya</td><td>Ya</td></tr>
+            <tr><th scope="row">Paket Materi (21 topik TWK, TIU, TKP)</th><td>3 judul contoh (judul teratas tiap subtes)</td><td><b>Semua 21 judul</b></td></tr>
+            <tr><th scope="row">Contoh soal mudah, sedang, sulit + pembahasan</th><td>Di 3 judul contoh</td><td><b>Di semua judul</b></td></tr>
+            <tr><th scope="row">Paket Latihan Soal per Materi (50 soal HOTS/topik)</th><td>3 topik contoh</td><td><b>Semua 21 topik</b></td></tr>
+            <tr><th scope="row">Latihan harian campuran</th><td>10 soal/hari</td><td><b>Tanpa batas</b></td></tr>
+            <tr><th scope="row">Rencana belajar</th><td>Dasar (pola tetap)</td><td><b>Adaptif</b> dari skor tryout &amp; latihan</td></tr>
+            <tr><th scope="row">Pengingat belajar</th><td>Di perangkat</td><td><b>+ Email</b></td></tr>
+            <tr><th scope="row">Paket Tryout (Rp10.000/paket) &amp; Tryout Akbar (Rp10.000/tiket)</th><td colspan="2">Dibeli satuan · rapor &amp; pembahasan lengkap untuk pembeli</td></tr>
+            <tr><th scope="row">Live Mentoring (Rp25.000/sesi), rekaman (Rp10.000), Konsultasi (Rp30.000/jam)</th><td colspan="2">Dibeli satuan</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="xsmall muted">Harga Premium berlaku untuk semua materi TWK, TIU, dan TKP pada Paket Materi dan Paket Latihan Soal per Materi.</p>
+    </section>
+
+    <section class="panel" aria-labelledby="faq-title">
+      <div class="panel-head"><h2 id="faq-title">Pertanyaan umum</h2></div>
+      <div class="faq">
+        <details><summary>Apakah Premium termasuk paket tryout?</summary><p>Tidak. Paket tryout (Rp10.000 per paket, bebas diulang), Tryout Akbar, mentoring, dan konsultasi dibeli satuan. Pengguna yang membeli Premium dengan harga lama tetap mendapat akses paket tryout reguler sampai masa Premium-nya habis.</p></details>
+        <details><summary>Apakah Premium diperpanjang otomatis?</summary><p>Tidak. Premium berlaku sesuai durasi paket sejak pembayaran berhasil. Jika kamu membeli lagi saat masih aktif, durasinya ditambahkan ke masa aktif yang tersisa.</p></details>
+        <details><summary>Berapa lama sampai Premium aktif?</summary><p>Biasanya beberapa detik setelah pembayaran berhasil. Jika belum aktif, buka halaman status pembayaran atau tunggu paling lama ±15 menit karena sistem mengecek ulang secara otomatis.</p></details>
+        <details><summary>Metode pembayaran apa saja yang tersedia?</summary><p>Metode yang tersedia ditampilkan di halaman pembayaran Mayar, misalnya QRIS, virtual account bank, e-wallet, dan gerai ritel.</p></details>
+        <details><summary>Bagaimana cara memakai kode ajakan teman?</summary><p>Buka tautan ajakan dari temanmu sebelum masuk, atau isi kodenya di halaman <a href="ajak.html">Ajak teman</a>. Diskon 10% otomatis berlaku untuk pembelian Premium pertamamu.</p></details>
+        <details><summary>Apakah Premium menjamin lolos CPNS?</summary><p>Tidak ada layanan yang dapat menjamin kelulusan. Premium membantu kamu berlatih lebih banyak dan memahami kelemahan secara lebih rinci.</p></details>
+        <details><summary>Bagaimana jika ada kendala pembayaran?</summary><p>Hubungi kami melalui kontak di <a href="syarat.html#kontak">Syarat &amp; Ketentuan</a> dengan menyertakan kode transaksi (diawali <code>trx_</code>).</p></details>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer class="site-footer"><div class="container"><div class="footer-org"><img src="../assets/img/primajana-logo-112.png" alt="Logo Primajana" width="56" height="57"><p class="small"><strong><span data-app-name>Siap CPNS</span></strong> adalah layanan persiapan belajar dari <strong data-org-name>Primajana</strong>.</p></div><div class="footer-links"><a href="panduan.html">Panduan CPNS</a><a href="/#/privasi">Kebijakan Privasi</a><a href="/#/syarat">Syarat &amp; Ketentuan</a></div><p class="xsmall">© <span data-year>2026</span> <span data-org-name>Primajana</span>. Tidak berafiliasi dengan BKN, KemenPANRB, maupun instansi pemerintah mana pun.</p></div></footer>
+<script type="module">
+  import { hydrateCommon } from "../assets/js/core/ui.js";
+  hydrateCommon();
+  import("../assets/js/features/premium.js").then((m) => m.initPremium());
+</script>
+</body>
+</html>

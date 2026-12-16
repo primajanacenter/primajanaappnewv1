@@ -1,0 +1,29 @@
+cff-version: 1.2.0
+message: "Jika Anda memakai Primajana Stats, mohon kutip perangkat lunak ini seperti di bawah. If you use Primajana Stats, please cite it as below."
+type: software
+title: "Primajana Stats"
+abstract: "Statistical analysis, health modelling, health economics and mapping for health research, in Bahasa Indonesia and English."
+authors:
+  - family-names: "Harjana"
+    given-names: "Ngakan Putu Anom"
+    affiliation: "Udayana University"
+version: "4.3.0"
+date-released: "2026-12-02"
+url: "https://primajana.com/stats/"
+license-url: "https://primajana.com/stats/LICENSE.txt"
+keywords:
+  - statistics
+  - biostatistics
+  - epidemiology
+  - health economics
+  - spatial analysis
+  - Indonesia
+doi: "10.5281/zenodo.24717471"
+identifiers:
+  - type: doi
+    value: "10.5281/zenodo.24717471"
+  - type: url
+    value: "https://zenodo.org/records/24717471"
+contact:
+  - name: "PT Primajana Bagia Mesari"
+    website: "https://primajana.com"

@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <script src="/assets/pj/net-indicator.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Paket Tryout — Siap CPNS</title>
+  <meta name="robots" content="index">
+  <meta name="description" content="Paket tryout SKD CPNS format terbaru: Tryout Akbar mingguan berperingkat nasional, coba paket gratis, dan paket tryout Rp10.000 yang bisa diulang.">
+  <meta property="og:title" content="Paket Tryout — Siap CPNS">
+  <meta property="og:description" content="Paket tryout SKD CPNS format terbaru: Tryout Akbar mingguan berperingkat nasional, coba paket gratis, dan paket tryout Rp10.000 yang bisa diulang.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="../assets/img/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#0f2d55">
+  <link rel="icon" href="../assets/img/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="icon" href="../assets/img/favicon-64.png" sizes="64x64" type="image/png">
+  <link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="preconnect" href="https://script.google.com" crossorigin>
+  <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap">
+  <link rel="stylesheet" href="../assets/css/base.css">
+  <link rel="stylesheet" href="../assets/css/components.css">
+  <link rel="stylesheet" href="../assets/css/pages/app.css">
+  <link rel="modulepreload" href="../assets/js/core/config.js">
+  <link rel="modulepreload" href="../assets/js/core/store.js">
+  <link rel="modulepreload" href="../assets/js/core/auth.js">
+  <link rel="modulepreload" href="../assets/js/core/ui.js">
+  <link rel="modulepreload" href="../assets/js/core/api.js">
+  <link rel="modulepreload" href="../assets/js/features/tryout.js">
+  <link rel="stylesheet" href="../assets/css/cat.css">
+  <link rel="stylesheet" href="../assets/css/pages/tryout.css">
+  <link rel="stylesheet" href="../assets/css/pages/hub.css">
+</head>
+<body>
+<div class="notice-bar" role="note">
+  <div class="container"><span><strong>Aplikasi latihan independen.</strong> Bukan situs resmi BKN atau KemenPANRB. Pendaftaran CPNS hanya melalui <a data-link="sscasn" href="https://sscasn.bkn.go.id" target="_blank" rel="noopener">SSCASN</a>.</span></div>
+</div>
+<header class="site-header">
+  <div class="container">
+    <a class="brand" href="../"><span class="brand-mark"><img src="../assets/img/primajana-mark-96.png" alt="" width="30" height="30"></span><span class="brand-text"><b data-app-name>Siap CPNS</b><small>oleh <span data-org-name>Primajana</span></small></span></a>
+    <nav class="nav" aria-label="Navigasi utama"><a class="hide-sm" href="../">Beranda</a><a class="hide-sm" href="rapot.html">Rapot</a><a class="nav-cta" href="masuk.html" data-nav-auth="akun.html" data-nav-label="Akun">Masuk</a></nav>
+  </div>
+</header>
+<!-- ================= LOBI ================= -->
+<div id="view-lobby">
+  <section class="page-top">
+    <div class="container">
+      <a class="back-link" href="../">‹ Beranda</a>
+      <h1 id="lobby-h">Paket Tryout</h1>
+      <p id="lobby-p">Simulasi CAT SKD format terbaru: 110 soal (TWK 30 · TIU 35 · TKP 45), 100 menit, rapor & pembahasan lengkap.</p>
+    </div>
+  </section>
+
+  <main class="app-main">
+    <div class="container mid stack-lg">
+      <p id="lobby-status" class="status-msg" role="status" hidden></p>
+
+      <section id="sec-akbar" aria-labelledby="h-akbar">
+        <div class="sec-title"><h2 id="h-akbar">1. Tryout Akbar mingguan</h2><a class="small" href="akbar.html">Peringkat & jadwal ›</a></div>
+        <div id="t-akbar"><div class="pcard"><div class="skeleton" style="width:60%"></div><div class="skeleton" style="width:85%"></div></div></div>
+      </section>
+
+      <section id="sec-demo" aria-labelledby="h-demo">
+        <div class="sec-title"><h2 id="h-demo">2. Coba Paket Tryout</h2><span class="muted">gratis</span></div>
+        <div id="t-demo"><div class="pcard"><div class="skeleton" style="width:60%"></div></div></div>
+      </section>
+
+      <section id="sec-paid" aria-labelledby="h-paid">
+        <div class="sec-title"><h2 id="h-paid">3. Paket Tryout SKD</h2><span class="muted" id="t-paid-note">Rp10.000 per paket · bebas diulang</span></div>
+        <div class="cards" id="pkg-list"><div class="pcard"><div class="skeleton" style="width:60%"></div><div class="skeleton" style="width:85%"></div></div></div>
+      </section>
+
+      <details class="card">
+        <summary><b>Aturan pengerjaan</b></summary>
+        <ol class="rules" style="margin-top:10px">
+          <li>Waktu dihitung server sejak kamu menekan <b>Mulai</b>, dan tetap berjalan walau halaman ditutup.</li>
+          <li>Jawaban tersimpan otomatis. Jika koneksi terputus, lanjutkan dari perangkat yang sama.</li>
+          <li>Kerjakan semua soal lalu kirim. Kunci jawaban dan pembahasan tampil setelah dikirim.</li>
+          <li>TWK dan TIU: benar 5, salah atau kosong 0. TKP: setiap opsi bernilai 1–5, kosong 0.</li>
+          <li>Lolos SKD membutuhkan skor di atas ambang batas pada <b>ketiga</b> subtes (TWK 65 · TIU 80 · TKP 166).</li>
+        </ol>
+      </details>
+    </div>
+  </main>
+</div>
+
+<!-- ================= UJIAN ================= -->
+<section id="view-exam" class="cat" hidden aria-labelledby="q-text">
+  <div class="cat-bar">
+    <div class="container">
+      <div class="cat-title">
+        <b id="ex-title">Tryout</b>
+        <span><span id="ex-subtest">TWK</span> · <span class="save-state" id="ex-save">Tersimpan</span></span>
+      </div>
+      <span class="cat-timer exam-timer" id="ex-timer-box" role="timer" aria-live="off"><small>Sisa waktu</small><span id="ex-timer">--:--:--</span></span>
+    </div>
+  </div>
+
+  <div class="container cat-layout">
+    <div class="cat-main">
+      <div class="cat-qhead">
+        <span class="qno">Soal nomor <span id="q-no" class="num">1</span> <span class="muted small">dari <span id="q-total" class="num">110</span></span></span>
+        <span class="chip chip-primary" id="q-badge">TWK</span>
+      </div>
+      <div class="cat-qbody">
+        <p class="question-text" id="q-text" tabindex="-1">Memuat soal…</p>
+        <div class="question-context" id="q-context" hidden></div>
+        <div class="options" id="options" role="radiogroup" aria-labelledby="q-text"></div>
+      </div>
+      <div class="cat-actions">
+        <button class="btn btn-secondary" type="button" id="btn-prev">‹ Sebelumnya</button>
+        <button class="btn btn-doubt" type="button" id="btn-doubt" aria-pressed="false">Ragu-ragu</button>
+        <button class="btn btn-primary" type="button" id="btn-next">Selanjutnya ›</button>
+      </div>
+    </div>
+
+    <aside class="cat-side" aria-label="Navigasi nomor soal">
+      <details class="nav-details" id="nav-details" open>
+        <summary>Nomor soal <span class="chip num" id="q-answered">0 / 110</span></summary>
+        <div>
+          <div class="qgrid big" id="q-grid"></div>
+          <div class="qlegend">
+            <span><i class="l-a"></i>Dijawab</span>
+            <span><i class="l-r"></i>Ragu-ragu</span>
+            <span><i></i>Belum</span>
+          </div>
+        </div>
+      </details>
+      <div class="subcount" id="sub-count"></div>
+      <button class="btn btn-primary btn-block" type="button" id="btn-finish">Selesai ujian</button>
+      <p class="xsmall muted">Tombol: 1–5 pilih jawaban, ← → pindah soal.</p>
+    </aside>
+  </div>
+</section>
+
+<!-- ================= KONFIRMASI MULAI ================= -->
+<div class="confirm" id="start-modal" hidden role="dialog" aria-modal="true" aria-labelledby="start-title">
+  <div class="card card-elevated">
+    <h3 id="start-title">Mulai tryout sekarang?</h3>
+    <p class="small muted" id="start-text"></p>
+    <label class="check"><input type="checkbox" id="start-ready"> <span>Saya sudah siap dan berada di tempat yang tenang dengan koneksi internet stabil.</span></label>
+    <div class="row" style="justify-content:flex-end">
+      <button class="btn btn-secondary" type="button" id="start-cancel">Nanti saja</button>
+      <button class="btn btn-primary" type="button" id="start-ok" disabled>Mulai</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= KONFIRMASI SELESAI ================= -->
+<div class="confirm" id="finish-modal" hidden role="dialog" aria-modal="true" aria-labelledby="finish-title">
+  <div class="card card-elevated">
+    <h3 id="finish-title">Akhiri ujian?</h3>
+    <p class="small" id="finish-text"></p>
+    <p id="finish-error" class="status-msg error" hidden></p>
+    <div class="row" style="justify-content:flex-end">
+      <button class="btn btn-secondary" type="button" id="finish-cancel">Kembali ke soal</button>
+      <button class="btn btn-primary" type="button" id="finish-ok">Ya, kirim jawaban</button>
+    </div>
+  </div>
+</div>
+
+<footer class="site-footer"><div class="container"><div class="footer-org"><img src="../assets/img/primajana-logo-112.png" alt="Logo Primajana" width="56" height="57"><p class="small"><strong><span data-app-name>Siap CPNS</span></strong> adalah layanan persiapan belajar dari <strong data-org-name>Primajana</strong>.</p></div><div class="footer-links"><a href="panduan.html">Panduan CPNS</a><a href="/#/privasi">Kebijakan Privasi</a><a href="/#/syarat">Syarat &amp; Ketentuan</a></div><p class="xsmall">© <span data-year>2026</span> <span data-org-name>Primajana</span>. Tidak berafiliasi dengan BKN, KemenPANRB, maupun instansi pemerintah mana pun.</p></div></footer>
+<script type="module">
+  import { hydrateCommon } from "../assets/js/core/ui.js";
+  hydrateCommon();
+  import("../assets/js/features/tryout.js").then((m) => m.initTryout());
+</script>
+</body>
+</html>

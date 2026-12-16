@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Siap CPNS — Tryout, Materi & Latihan SKD CPNS</title>
+  <meta name="description" content="Persiapan SKD CPNS dalam satu aplikasi: Tryout Akbar mingguan, paket tryout, materi TWK TIU TKP, latihan soal HOTS per topik, mentoring, dan konsultasi CPNS.">
+  <meta name="theme-color" content="#0f2d55">
+  <meta property="og:title" content="Cek Kesiapan CPNS 2026">
+  <meta property="og:description" content="10 pertanyaan, 3 menit, tanpa daftar. Lihat seberapa siap kamu ikut CPNS.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="assets/img/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="assets/img/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="icon" href="assets/img/favicon-64.png" sizes="64x64" type="image/png">
+  <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+
+  <link rel="preconnect" href="https://script.google.com" crossorigin>
+  <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap">
+
+  <link rel="stylesheet" href="assets/css/base.css">
+  <link rel="stylesheet" href="assets/css/components.css">
+  <link rel="stylesheet" href="assets/css/cat.css">
+  <link rel="stylesheet" href="assets/css/pages/landing.css">
+  <link rel="stylesheet" href="assets/css/pages/hub.css">
+</head>
+<body>
+
+<div class="notice-bar" role="note">
+  <div class="container"><span><strong>Aplikasi latihan independen.</strong> Bukan situs resmi BKN atau KemenPANRB. Pendaftaran CPNS hanya melalui <a data-link="sscasn" href="https://sscasn.bkn.go.id" target="_blank" rel="noopener">SSCASN</a>.</span></div>
+</div>
+<header class="site-header">
+  <div class="container">
+    <a class="brand" href="./"><span class="brand-mark"><img src="assets/img/primajana-mark-96.png" alt="" width="30" height="30"></span><span class="brand-text"><b data-app-name>Siap CPNS</b><small>oleh <span data-org-name>Primajana</span></small></span></a>
+    <nav class="nav" aria-label="Navigasi utama">
+      <a class="hide-sm" href="pages/panduan.html">Panduan</a>
+      <a class="hide-sm" href="pages/rapot.html">Rapot</a>
+      <a class="nav-cta" href="pages/masuk.html" data-nav-auth="pages/akun.html" data-nav-label="Akun" id="nav-auth">Masuk</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+
+  <!-- =========================================================
+       VIEW 1: INTRO / LANDING
+       ========================================================= -->
+  <div id="view-intro">
+    <section class="home-hero">
+      <div class="container">
+        <div class="hello">
+          <div>
+            <h1 id="h-title">Persiapan CPNS jadi lebih mudah</h1>
+            <p id="h-sub">Pilih menu di bawah untuk mulai belajar, latihan, atau tryout.</p>
+          </div>
+          <span class="chip" id="h-plan" hidden></span>
+        </div>
+      </div>
+    </section>
+
+    <div class="container home-wrap stack-lg" style="padding-bottom:var(--sp-7)">
+      <nav class="tiles" aria-label="Menu utama">
+        <a class="tile" data-k="a" href="pages/tryout.html"><span class="ic" data-icon="tryout"></span><b>Paket Tryout</b><small>Akbar, coba gratis, paket SKD</small></a>
+        <a class="tile" data-k="b" href="pages/materi.html"><span class="ic" data-icon="materi"></span><b>Paket Materi</b><small>TWK · TIU · TKP</small></a>
+        <a class="tile" data-k="c" href="pages/latihan-soal.html"><span class="ic" data-icon="latihan"></span><b>Latihan Soal per Materi</b><small>50 soal HOTS per topik</small></a>
+        <a class="tile" data-k="d" href="pages/mentoring.html"><span class="ic" data-icon="mentoring"></span><b>Mentoring CPNS</b><small>Live Jumat malam & rekaman</small></a>
+        <a class="tile" data-k="e" href="pages/konsultasi.html"><span class="ic" data-icon="konsultasi"></span><b>Konsultasi CPNS</b><small>Chat 1 jam dengan konsultan</small></a>
+        <a class="tile" data-k="f" href="pages/rapot.html"><span class="ic" data-icon="rapot"></span><b>Cek Kesiapan & Rapot</b><small>Semua hasilmu di sini</small></a>
+        <a class="tile" data-k="g" href="pages/paket-skb.html"><span class="ic" data-icon="skb"></span><b>Paket SKB</b><small>Per instansi + wawancara</small></a>
+        <a class="tile" data-k="h" href="pages/panduan.html"><span class="ic" data-icon="info"></span><b>Panduan & Info CPNS</b><small>Alur seleksi & dokumen</small></a>
+      </nav>
+
+      <div class="promo-list" id="h-promos">
+        <a class="promo" href="pages/tryout.html" id="h-akbar" hidden><span class="ic" data-icon="trophy"></span><span><b id="h-akbar-title">Tryout Akbar minggu ini</b><span id="h-akbar-sub"></span></span><span class="go">›</span></a>
+        <a class="promo" href="pages/akun.html" id="h-ticket" hidden><span class="ic" data-icon="mentoring"></span><span><b id="h-ticket-title"></b><span id="h-ticket-sub"></span></span><span class="go">›</span></a>
+        <a class="promo" href="#cek-kesiapan" data-start-assessment id="h-cek"><span class="ic" data-icon="star"></span><span><b>Cek kesiapan CPNS-mu (gratis, 3 menit)</b><span>10 pertanyaan tanpa daftar. Dapatkan skor kesiapan dan 3 rekomendasi.</span></span><span class="go">›</span></a>
+      </div>
+      <button class="btn btn-secondary" type="button" id="btn-last-result" hidden>Lihat hasil cek kesiapan terakhir</button>
+      <p id="resume-note" class="small resume" hidden>Kamu punya jawaban cek kesiapan yang belum selesai. Ketuk "Cek kesiapan" untuk melanjutkan.</p>
+
+      <section class="card stack" aria-labelledby="about-h">
+        <h2 id="about-h" style="font-size:var(--fs-lg)">Tentang Siap CPNS</h2>
+        <p class="small muted">Aplikasi latihan SKD CPNS dari Primajana dengan format soal terbaru (TWK 30 · TIU 35 · TKP 45, termasuk soal figural bergambar), simulasi CAT 100 menit, Tryout Akbar mingguan berperingkat nasional, materi per topik, mentoring, dan konsultasi.</p>
+        <div class="row" style="gap:8px"><a class="btn btn-ghost" href="pages/panduan.html">Panduan CPNS</a><a class="btn btn-ghost" href="pages/premium.html">Langganan Premium</a></div>
+      </section>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       VIEW 2 & 3: kuis cek kesiapan & hasil (assessment.js)
+       ========================================================= -->
+  <section id="view-quiz" class="cat" hidden aria-labelledby="q-text">
+    <div class="cat-bar">
+      <div class="container">
+        <div class="cat-title">
+          <b>Cek Kesiapan CPNS</b>
+          <span>Latihan · 10 soal · tanpa batas waktu</span>
+        </div>
+        <div class="row" style="gap:8px">
+          <span class="cat-timer" aria-live="off"><small>Waktu</small><span id="q-timer">00:00</span></span>
+          <button class="btn btn-ghost" type="button" id="btn-exit">Keluar</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="container cat-layout">
+      <div class="cat-main">
+        <div class="cat-qhead">
+          <span class="qno">Soal nomor <span id="q-no" class="num">1</span></span>
+          <span class="chip chip-primary" id="q-section">Alur seleksi</span>
+        </div>
+        <div class="cat-qbody">
+          <p class="question-text" id="q-text" tabindex="-1">Memuat pertanyaan…</p>
+          <div class="question-context" id="q-context" hidden></div>
+          <div class="options" id="options" role="radiogroup" aria-labelledby="q-text"></div>
+        </div>
+        <div class="cat-actions">
+          <button class="btn btn-secondary" type="button" id="btn-prev">‹ Sebelumnya</button>
+          <button class="btn btn-doubt" type="button" id="btn-doubt" aria-pressed="false">Ragu-ragu</button>
+          <button class="btn btn-primary" type="button" id="btn-next">Selanjutnya ›</button>
+        </div>
+      </div>
+
+      <aside class="cat-side" aria-label="Navigasi nomor soal">
+        <h3>Nomor soal</h3>
+        <div class="qgrid" id="q-grid"></div>
+        <div class="qlegend">
+          <span><i class="l-a"></i>Dijawab</span>
+          <span><i class="l-r"></i>Ragu-ragu</span>
+          <span><i></i>Belum</span>
+        </div>
+        <div class="summary"><span class="muted">Terjawab</span><b class="num" id="q-answered">0 / 10</b></div>
+        <button class="btn btn-primary btn-block" type="button" id="btn-finish">Selesai</button>
+        <p class="xsmall muted">Tips: tekan 1–5 untuk memilih jawaban, Enter untuk lanjut.</p>
+      </aside>
+    </div>
+
+    <div class="confirm" id="confirm" hidden role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+      <div class="card card-elevated">
+        <h3 id="confirm-title">Selesaikan cek kesiapan?</h3>
+        <p class="small muted" id="confirm-text"></p>
+        <div class="row" style="justify-content:flex-end">
+          <button class="btn btn-secondary" type="button" id="confirm-back">Periksa lagi</button>
+          <button class="btn btn-primary" type="button" id="confirm-ok">Ya, lihat hasil</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       VIEW 3: LEMBAR HASIL
+       ========================================================= -->
+  <section id="view-result" class="section" hidden>
+    <div class="container">
+      <div class="result-shell">
+
+        <div class="report">
+          <div class="report-head">
+            <b>LEMBAR HASIL · CEK KESIAPAN CPNS</b>
+            <span id="r-date"></span>
+          </div>
+          <div class="report-body">
+            <div class="score-hero">
+              <div class="gauge" role="img" aria-label="Skor kesiapan">
+                <svg viewBox="0 0 150 150" aria-hidden="true">
+                  <circle class="track" cx="75" cy="75" r="64" fill="none" stroke-width="14"></circle>
+                  <circle class="bar" id="r-gauge-bar" cx="75" cy="75" r="64" fill="none" stroke-width="14" stroke-linecap="round"></circle>
+                </svg>
+                <div class="value"><div><b id="r-score">0</b><small>dari 100</small></div></div>
+              </div>
+              <div class="stack" style="gap:10px">
+                <span class="eyebrow">Skor kesiapan</span>
+                <div><span id="r-level" class="chip">Level</span></div>
+                <h2 id="r-headline" style="font-size:var(--fs-xl)">…</h2>
+                <p id="r-message" class="muted"></p>
+              </div>
+            </div>
+
+            <div class="table-wrap">
+              <table class="table score-table">
+                <thead><tr><th>Aspek</th><th>Skor</th><th>Capaian</th><th>Status</th></tr></thead>
+                <tbody id="r-aspects"></tbody>
+              </table>
+            </div>
+            <p class="xsmall muted" id="r-disclaimer"></p>
+          </div>
+        </div>
+
+        <div class="card stack">
+          <span class="eyebrow">Langkah berikutnya</span>
+          <h2 style="font-size:var(--fs-xl)">3 rekomendasi prioritas untukmu</h2>
+          <ol class="reco-list" id="r-recos"></ol>
+        </div>
+
+        <div class="save-cta">
+          <h2 style="font-size:var(--fs-xl)">Simpan hasil dan dapatkan rencana belajar personal</h2>
+          <p class="muted">Masuk gratis dengan akun Google. Hasil ini otomatis tersimpan ke akunmu, lalu kami bantu menyusun target dan komitmen belajarmu.</p>
+          <div class="row">
+            <a class="btn btn-accent" href="pages/masuk.html?next=dashboard.html">Masuk &amp; simpan hasil</a>
+            <button class="btn btn-outline-light" type="button" id="btn-save">Simpan di perangkat ini saja</button>
+          </div>
+        </div>
+
+        <div class="card stack">
+          <span class="eyebrow">Pembahasan</span>
+          <h2 style="font-size:var(--fs-xl)">Contoh soal dan aturan seleksi</h2>
+          <div class="stack" id="r-review"></div>
+        </div>
+
+        <div class="row">
+          <button class="btn btn-secondary" type="button" id="btn-share">Bagikan hasil</button>
+          <button class="btn btn-ghost" type="button" id="btn-retake">Ulangi cek kesiapan</button>
+          <a class="btn btn-ghost" href="pages/panduan.html">Baca panduan CPNS</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-org"><img src="assets/img/primajana-logo-112.png" alt="Logo Primajana" width="56" height="57"><p class="small"><strong><span data-app-name>Siap CPNS</span></strong> adalah layanan persiapan belajar dari <strong data-org-name>Primajana</strong>.</p></div>
+    <div class="footer-links">
+      <a href="pages/panduan.html">Panduan CPNS</a>
+      <a href="pages/akbar.html">Tryout Akbar</a>
+      <a href="pages/premium.html">Premium</a>
+      <a href="pages/syarat.html">Syarat &amp; Ketentuan</a>
+      <a data-link="sscasn" href="https://sscasn.bkn.go.id" target="_blank" rel="noopener">SSCASN</a>
+      <a data-link="bkn" href="https://www.bkn.go.id" target="_blank" rel="noopener">BKN</a>
+      <a data-link="menpan" href="https://www.menpan.go.id" target="_blank" rel="noopener">KemenPANRB</a>
+      <a href="pages/privasi.html">Kebijakan Privasi</a>
+    </div>
+    <p class="xsmall">© <span data-year>2026</span> <span data-org-name>Primajana</span>. Layanan persiapan belajar independen, tidak berafiliasi dengan BKN, KemenPANRB, maupun instansi pemerintah mana pun.</p>
+  </div>
+</footer>
+
+<script type="module">
+  import { hydrateCommon } from "./assets/js/core/ui.js";
+  import { initAssessment } from "./assets/js/features/assessment.js";
+  import { initHome } from "./assets/js/features/home.js";
+  hydrateCommon();
+  initAssessment();
+  initHome();
+</script>
+</body>
+</html>

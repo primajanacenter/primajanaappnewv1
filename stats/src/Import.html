@@ -1,0 +1,127 @@
+<script>
+/*
+ * Primajana Stats: file import (CSV/TSV in the browser, Excel via SheetJS loaded on demand).
+ */
+var PJS = (typeof PJS !== 'undefined') ? PJS : {};
+(function (P) {
+  'use strict';
+  var SHEETJS_URL = 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';
+  var MAX_CELLS = 2000000;
+  var ID_RE = /^(id|no|nomor|no_?urut|kode|code|nik|no_?rm|rm|no_?responden|responden_?id|subject_?id|patient_?id)$/i;
+
+  function detectDelimiter(text) {
+    var lines = text.split(/\r\n|\n|\r/).filter(function (l) { return l.trim() !== ''; }).slice(0, 10);
+    var best = ',', bestScore = -1;
+    [',', ';', '\t', '|'].forEach(function (d) {
+      var counts = lines.map(function (l) { var c = 0, q = false; for (var i = 0; i < l.length; i++) { var ch = l[i]; if (ch === '"') q = !q; else if (!q && ch === d) c++; } return c; });
+      if (!counts.length || counts[0] === 0) return;
+      var same = counts.filter(function (c) { return c === counts[0]; }).length;
+      var score = same * 1000 + counts[0];
+      if (score > bestScore) { bestScore = score; best = d; }
+    });
+    return best;
+  }
+
+  // RFC 4180 parser
+  function parseCSV(text, delim) {
+    if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+    delim = delim || detectDelimiter(text);
+    var rows = [], row = [], field = '', i = 0, q = false, n = text.length;
+    while (i < n) {
+      var ch = text[i];
+      if (q) {
+        if (ch === '"') { if (text[i + 1] === '"') { field += '"'; i += 2; continue; } q = false; i++; continue; }
+        field += ch; i++; continue;
+      }
+      if (ch === '"' && field === '') { q = true; i++; continue; }
+      if (ch === delim) { row.push(field); field = ''; i++; continue; }
+      if (ch === '\r' || ch === '\n') {
+        row.push(field); rows.push(row); row = []; field = '';
+        if (ch === '\r' && text[i + 1] === '\n') i++;
+        i++; continue;
+      }
+      field += ch; i++;
+    }
+    if (field !== '' || row.length) { row.push(field); rows.push(row); }
+    return { rows: rows, delimiter: delim };
+  }
+
+  // matrix (array of arrays) -> { vars, rows }
+  function fromMatrix(matrix, hasHeader) {
+    var m = matrix.map(function (r) { return r.map(function (v) { return v === null || v === undefined ? '' : String(v).trim(); }); });
+    while (m.length && m[m.length - 1].every(function (v) { return v === ''; })) m.pop();
+    var width = m.reduce(function (w, r) { return Math.max(w, r.length); }, 0);
+    // drop trailing empty columns
+    while (width > 0 && m.every(function (r) { return (r[width - 1] || '') === ''; })) width--;
+    if (!width) return { vars: [], rows: [] };
+    var header = hasHeader ? m[0] : [], body = hasHeader ? m.slice(1) : m, used = {};
+    var names = [];
+    for (var j = 0; j < width; j++) {
+      var nm = (header[j] || '').replace(/\s+/g, ' ').trim() || ('V' + (j + 1)), base = nm, k = 2;
+      while (used[nm.toLowerCase()]) nm = base + '_' + (k++);
+      used[nm.toLowerCase()] = 1; names.push(nm);
+    }
+    var rows = body.map(function (r) { var o = new Array(width); for (var c = 0; c < width; c++) o[c] = r[c] === undefined ? '' : r[c]; return o; });
+    var vars = names.map(function (name, c) {
+      var col = rows.map(function (r) { return r[c]; }), type = P.data.detectType(col);
+      if (ID_RE.test(name)) type = 'nominal';     // identifiers are never analysed as numbers
+      if (type === 'continuous') {
+        // normalise decimal commas (12,5 -> 12.5) so the data are stored unambiguously
+        rows.forEach(function (r) { var x = P.data.toNum(r[c]); if (!isNaN(x) && String(r[c]).indexOf(',') >= 0) r[c] = String(x); });
+      }
+      return { name: name, type: type, levels: [] };
+    });
+    return { vars: vars, rows: rows };
+  }
+
+  function loadSheetJS() {
+    if (window.XLSX) return Promise.resolve(window.XLSX);
+    return new Promise(function (resolve, reject) {
+      var s = document.createElement('script');
+      s.src = SHEETJS_URL;
+      s.onload = function () { window.XLSX ? resolve(window.XLSX) : reject(new Error('SheetJS')); };
+      s.onerror = function () { reject(new Error('SheetJS')); };
+      document.head.appendChild(s);
+    });
+  }
+
+  function readFile(file, asBuffer) {
+    return new Promise(function (resolve, reject) {
+      var fr = new FileReader();
+      fr.onload = function () { resolve(fr.result); };
+      fr.onerror = function () { reject(fr.error); };
+      if (asBuffer) fr.readAsArrayBuffer(file); else fr.readAsText(file, 'UTF-8');
+    });
+  }
+
+  // returns { kind: 'csv'|'excel', matrix, delimiter?, sheets?, sheet?, workbook? }
+  function readAny(file) {
+    var name = file.name.toLowerCase();
+    if (/\.(xlsx|xlsm|xls|ods)$/.test(name)) {
+      return Promise.all([loadSheetJS(), readFile(file, true)]).then(function (r) {
+        var XLSX = r[0], wb = XLSX.read(new Uint8Array(r[1]), { type: 'array', cellDates: false });
+        var sheet = wb.SheetNames[0];
+        return { kind: 'excel', workbook: wb, sheets: wb.SheetNames, sheet: sheet, matrix: sheetMatrix(XLSX, wb, sheet) };
+      });
+    }
+    return readFile(file, false).then(function (text) {
+      var p = parseCSV(text);
+      return { kind: 'csv', text: text, delimiter: p.delimiter, matrix: p.rows };
+    });
+  }
+  function sheetMatrix(XLSX, wb, sheet) {
+    return XLSX.utils.sheet_to_json(wb.Sheets[sheet], { header: 1, raw: false, defval: '', blankrows: false });
+  }
+
+  function toCSV(ds) {
+    function q(v) { v = String(v === undefined || v === null ? '' : v); return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+    var lines = [ds.vars.map(function (v) { return q(v.name); }).join(',')];
+    ds.rows.forEach(function (r) { lines.push(r.map(q).join(',')); });
+    return '﻿' + lines.join('\r\n');
+  }
+
+  P.importer = { detectDelimiter: detectDelimiter, parseCSV: parseCSV, fromMatrix: fromMatrix, readAny: readAny, sheetMatrix: sheetMatrix,
+    loadSheetJS: loadSheetJS, toCSV: toCSV, MAX_CELLS: MAX_CELLS };
+})(PJS);
+if (typeof module !== 'undefined' && module.exports) module.exports = PJS;
+</script>

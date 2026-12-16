@@ -1,0 +1,301 @@
+id,kelompok,jenis_kelamin,umur,imt,merokok,wilayah,fasilitas,lama_ikut_tahun,kunjungan,kepuasan,td_bulan0,td_bulan3,td_bulan6,q1,q2,q3,q4,q5,q6,q7,q8,dukungan_keluarga,kepatuhan,stroke,waktu_bulan,meninggal,biaya_rp,qaly
+1,Kontrol,Laki-laki,78,22.9,Tidak,Desa,Rumah Sakit,0.53,0,Tinggi,149,147,153,4,3,2,2,3,3,2,3,47.1,74.5,Tidak,1.0,1,3675000,0.732
+2,Intervensi,Perempuan,63,26.9,Tidak,Kota,Klinik,2.06,4,Sedang,143,145,135,2,3,4,3,2,2,2,2,60.8,63.2,Tidak,50.0,0,1018000,0.676
+3,Intervensi,Laki-laki,54,26.5,Tidak,Pinggiran,Rumah Sakit,2.63,0,Sedang,130,119,113,4,4,4,3,3,4,4,3,56.7,73.8,Tidak,35.2,0,752000,0.689
+4,Kontrol,Laki-laki,53,17.8,Tidak,Desa,Puskesmas,0.92,0,Rendah,154,154,150,5,3,3,4,5,4,4,3,47.3,67.7,Tidak,13.9,1,1234000,0.681
+5,Intervensi,Laki-laki,57,29.7,Tidak,Desa,Puskesmas,2.48,1,Sedang,143,142,114,3,3,4,3,4,4,2,3,48.8,71.5,Ya,28.0,0,1300000,0.801
+6,Intervensi,Perempuan,45,23.2,Tidak,Desa,Puskesmas,1.49,1,Rendah,161,158,156,5,4,4,4,5,5,4,5,47.4,82.7,Tidak,14.5,0,1594000,0.862
+7,Intervensi,Laki-laki,55,22.4,Ya,Pinggiran,Klinik,1.16,0,Rendah,155,148,144,2,2,4,3,2,3,4,2,55.8,71.1,Tidak,1.1,1,3843000,0.696
+8,Intervensi,Laki-laki,42,30.5,Ya,Kota,Puskesmas,1.94,1,Tinggi,137,119,132,3,4,3,3,2,1,2,2,66.3,83.8,Tidak,11.7,1,2268000,0.784
+9,Kontrol,Perempuan,57,30.7,Tidak,Kota,Klinik,0.95,1,Sedang,131,129,122,4,4,3,5,3,3,2,3,64.5,90.8,Tidak,21.0,1,2227000,0.734
+10,Intervensi,Perempuan,45,23.2,Tidak,Pinggiran,Puskesmas,1.26,1,Sedang,142,142,129,5,5,4,5,4,4,5,3,40.6,51.4,Tidak,25.2,1,3080000,0.877
+11,Kontrol,Laki-laki,62,24.6,Ya,Desa,Rumah Sakit,2.53,2,Rendah,156,158,142,2,3,1,3,3,3,2,4,52.1,61.5,Tidak,5.2,1,3398000,0.661
+12,Kontrol,Laki-laki,51,21.1,Tidak,Pinggiran,Klinik,1.59,3,Sedang,161,158,152,3,2,3,3,2,2,2,2,65.4,76.6,Tidak,13.4,1,2386000,0.799
+13,Kontrol,Laki-laki,55,29.3,Ya,Pinggiran,Puskesmas,2.91,0,Tinggi,121,128,123,4,4,5,4,4,4,3,4,35.3,54.9,Tidak,42.5,1,1559000,0.693
+14,Kontrol,Perempuan,85,29.6,Tidak,Desa,Puskesmas,1.18,1,Sedang,170,162,170,4,3,3,3,3,3,3,2,50.8,62.2,Tidak,28.5,1,1171000,0.776
+15,Kontrol,Laki-laki,61,24.2,Ya,Kota,Klinik,1.09,3,Sedang,154,155,160,2,3,2,2,2,3,2,4,63.2,79.6,Tidak,3.2,1,918000,0.704
+16,Intervensi,Laki-laki,55,31.6,Tidak,Kota,Klinik,1.84,0,Tinggi,145,149,141,4,3,3,2,1,1,2,3,64.7,91.0,Tidak,16.3,0,3229000,0.841
+17,Kontrol,Laki-laki,52,29.7,Tidak,Pinggiran,Klinik,2.52,0,Sedang,121,129,118,3,3,4,3,1,3,4,4,61.8,68.2,Tidak,22.3,0,2457000,0.663
+18,Kontrol,Laki-laki,41,25.5,Tidak,Desa,Puskesmas,2.49,1,Rendah,135,145,113,3,3,2,5,3,3,4,2,51.1,78.7,Tidak,24.6,1,838000,0.813
+19,Intervensi,Perempuan,64,28.9,Tidak,Desa,Puskesmas,1.09,2,Sedang,167,154,166,5,3,3,3,3,4,5,4,56.7,69.1,Tidak,14.6,1,1312000,0.677
+20,Intervensi,Perempuan,70,19.4,Tidak,Kota,Klinik,0.99,0,Tinggi,151,143,141,2,3,2,4,1,3,2,3,69.4,79.8,Tidak,24.2,1,5031000,0.832
+21,Intervensi,Perempuan,53,24.9,Tidak,Kota,Puskesmas,1.33,1,Sedang,151,147,162,2,3,3,3,3,4,2,2,57.5,83.7,Tidak,32.7,0,1942000,0.644
+22,Kontrol,Perempuan,70,27.0,Tidak,Pinggiran,Klinik,1.51,1,Tinggi,145,148,154,2,4,3,3,3,3,3,5,58.5,79.9,Tidak,18.5,0,2266000,0.775
+23,Kontrol,Laki-laki,51,26.0,Tidak,Desa,Rumah Sakit,0.97,1,Sedang,143,134,143,5,4,5,5,3,2,4,3,60.6,76.6,Tidak,4.8,1,1181000,0.591
+24,Kontrol,Laki-laki,32,34.2,Ya,Desa,Puskesmas,0.94,0,Sedang,145,145,143,4,4,5,3,5,5,5,4,46.6,67.8,Tidak,24.4,1,1655000,0.675
+25,Intervensi,Laki-laki,45,27.2,Ya,Pinggiran,Puskesmas,2.35,0,Sedang,163,152,149,1,1,1,1,4,1,4,3,60.3,77.7,Tidak,15.5,0,923000,0.833
+26,Kontrol,Laki-laki,40,27.5,Ya,Kota,Rumah Sakit,1.27,3,Tinggi,163,160,151,5,4,5,5,3,3,2,4,60.3,67.5,Tidak,5.1,1,4993000,0.72
+27,Kontrol,Laki-laki,49,20.7,Tidak,Kota,Rumah Sakit,2.82,2,Rendah,159,148,151,4,5,5,2,3,3,4,4,56.4,82.4,Ya,46.2,0,398000,0.559
+28,Kontrol,Perempuan,59,25.3,Ya,Desa,Puskesmas,1.83,3,Tinggi,147,149,142,1,2,1,2,3,3,3,4,54.2,76.5,Tidak,13.0,1,3491000,0.735
+29,Intervensi,Laki-laki,42,22.9,Tidak,Pinggiran,Klinik,0.58,0,Sedang,156,139,137,4,5,5,4,2,1,2,3,63.8,67.4,Tidak,18.8,0,971000,0.862
+30,Kontrol,Laki-laki,51,35.4,Ya,Pinggiran,Puskesmas,2.3,0,Sedang,173,174,167,4,4,5,5,3,3,4,3,62.0,84.4,Tidak,26.3,1,1854000,0.773
+31,Kontrol,Laki-laki,54,24.3,Tidak,Pinggiran,Klinik,0.95,0,Tinggi,163,154,167,3,3,4,4,3,4,4,3,56.9,64.7,Tidak,52.5,1,2648000,0.649
+32,Kontrol,Laki-laki,44,26.5,Ya,Kota,Puskesmas,1.54,2,Tinggi,170,164,160,4,4,2,4,5,3,3,5,54.1,77.1,Tidak,24.0,0,900000,0.711
+33,Kontrol,Perempuan,42,30.9,Ya,Pinggiran,Klinik,1.59,2,Sedang,130,131,124,3,3,2,3,5,4,5,4,46.1,58.2,Tidak,45.3,0,1613000,0.822
+34,Intervensi,Perempuan,53,28.6,Tidak,Pinggiran,Puskesmas,0.61,0,Tinggi,121,117,107,3,1,2,2,5,4,4,4,56.6,90.1,Ya,49.7,0,1686000,0.848
+35,Intervensi,Perempuan,62,20.4,Tidak,Kota,Klinik,2.77,0,Sedang,162,149,151,4,4,4,5,4,4,3,4,64.2,89.2,Tidak,5.6,1,2864000,0.598
+36,Intervensi,Laki-laki,45,28.6,Ya,Kota,Klinik,1.2,0,Rendah,148,128,130,4,4,3,3,3,2,3,3,55.1,82.1,Tidak,46.6,0,1827000,0.826
+37,Intervensi,Perempuan,44,28.8,Tidak,Desa,Klinik,2.01,5,Sedang,97,92,82,3,4,2,3,2,2,2,3,56.4,80.6,Tidak,4.5,1,750000,0.582
+38,Intervensi,Laki-laki,50,25.3,Tidak,Pinggiran,Puskesmas,1.14,0,Sedang,162,157,134,3,4,3,5,3,3,4,3,60.2,69.3,Tidak,39.8,0,3676000,0.608
+39,Intervensi,Perempuan,55,27.9,Ya,Kota,Klinik,1.97,5,Rendah,167,152,154,1,2,2,2,3,3,3,3,43.6,60.6,Tidak,13.0,1,6360000,0.738
+40,Intervensi,Laki-laki,46,26.4,Ya,Pinggiran,Puskesmas,2.63,7,Tinggi,155,160,148,2,3,3,2,4,4,4,4,49.0,80.9,Tidak,26.3,0,7644000,0.659
+41,Kontrol,Laki-laki,48,20.5,Tidak,Pinggiran,Puskesmas,0.95,1,Tinggi,153,156,153,4,4,4,4,1,1,1,1,51.9,74.7,Tidak,10.1,1,4955000,0.792
+42,Kontrol,Laki-laki,49,23.7,Tidak,Desa,Klinik,1.55,2,Sedang,128,117,131,1,1,1,2,2,3,3,3,63.6,81.5,Tidak,12.7,0,2126000,0.704
+43,Intervensi,Laki-laki,40,26.1,Ya,Kota,Puskesmas,1.81,3,Sedang,167,166,148,4,3,2,3,4,4,4,3,54.8,69.1,Tidak,18.4,0,2372000,0.634
+44,Intervensi,Laki-laki,50,23.7,Ya,Desa,Klinik,0.76,0,Rendah,188,174,178,2,3,3,3,4,3,4,3,66.8,78.5,Tidak,1.4,1,2269000,0.805
+45,Intervensi,Laki-laki,46,28.2,Tidak,Desa,Rumah Sakit,1.99,1,Tinggi,189,193,178,3,4,1,3,3,4,5,4,59.3,75.1,Tidak,33.8,0,5051000,0.591
+46,Kontrol,Perempuan,69,30.0,Tidak,Desa,Puskesmas,3.0,3,Tinggi,151,159,146,2,2,2,2,4,4,3,4,51.2,74.4,Tidak,2.9,1,1320000,0.745
+47,Kontrol,Perempuan,46,27.1,Tidak,Kota,Puskesmas,2.52,2,Sedang,153,162,151,3,2,2,3,1,2,1,3,53.5,80.6,Tidak,17.0,0,788000,0.748
+48,Intervensi,Perempuan,57,24.5,Ya,Pinggiran,Puskesmas,1.8,0,Sedang,162,149,151,2,3,3,2,5,4,4,3,56.4,90.2,Ya,2.3,1,1460000,0.768
+49,Intervensi,Laki-laki,56,31.5,Tidak,Pinggiran,Puskesmas,1.01,1,Rendah,133,125,115,2,3,3,3,4,3,3,4,55.6,75.4,Tidak,16.2,1,2985000,0.988
+50,Intervensi,Perempuan,40,26.6,Tidak,Desa,Puskesmas,0.77,0,Sedang,142,129,142,4,4,2,3,5,3,5,4,54.6,76.9,Tidak,33.8,1,3198000,0.697
+51,Kontrol,Perempuan,38,27.4,Ya,Desa,Rumah Sakit,2.69,4,Rendah,161,153,169,3,2,2,2,4,2,3,4,44.3,61.5,Tidak,42.2,0,3524000,0.589
+52,Intervensi,Laki-laki,47,22.9,Tidak,Desa,Rumah Sakit,2.35,1,Tinggi,155,161,134,1,3,1,2,3,2,3,4,65.7,66.9,Tidak,50.3,0,1887000,0.795
+53,Intervensi,Perempuan,59,25.1,Tidak,Desa,Puskesmas,2.42,1,Rendah,143,137,135,4,4,2,2,4,4,4,3,53.5,78.7,Tidak,12.5,1,2392000,0.691
+54,Intervensi,Perempuan,46,30.0,Ya,Pinggiran,Klinik,1.67,0,Rendah,149,142,133,2,2,2,3,2,2,3,3,48.9,59.7,Tidak,27.5,1,4100000,0.708
+55,Intervensi,Laki-laki,45,29.0,Tidak,Kota,Puskesmas,0.62,1,Rendah,132,125,126,2,2,2,2,1,2,3,2,48.8,67.8,Tidak,51.7,0,2991000,0.61
+56,Kontrol,Laki-laki,20,25.3,Tidak,Kota,Puskesmas,1.93,0,Rendah,145,138,136,4,2,4,4,1,1,1,1,53.1,72.5,Tidak,22.0,0,1912000,0.655
+57,Intervensi,Laki-laki,48,26.0,Tidak,Kota,Puskesmas,1.77,1,Sedang,167,158,148,5,2,2,3,2,1,2,2,57.8,80.4,Tidak,20.5,1,2051000,0.721
+58,Intervensi,Perempuan,55,26.8,Ya,Pinggiran,Rumah Sakit,0.61,0,Sedang,141,138,133,4,3,4,3,4,3,4,4,53.7,73.5,Tidak,31.0,1,4120000,0.594
+59,Kontrol,Perempuan,57,22.2,Ya,Pinggiran,Klinik,1.47,0,Sedang,140,136,132,2,3,2,1,2,3,2,1,40.3,70.7,Tidak,12.8,1,492000,0.778
+60,Intervensi,Laki-laki,57,25.3,Tidak,Desa,Klinik,2.12,0,Sedang,144,136,134,2,2,2,1,2,1,2,1,58.9,84.7,Tidak,33.3,0,3136000,0.643
+61,Kontrol,Laki-laki,48,24.0,Tidak,Kota,Klinik,0.83,0,Sedang,133,130,126,3,3,3,3,3,2,4,3,42.6,61.5,Tidak,15.9,1,4245000,0.679
+62,Intervensi,Perempuan,50,20.5,Tidak,Pinggiran,Rumah Sakit,1.18,0,Rendah,161,155,141,2,2,2,1,4,4,4,3,59.1,69.8,Tidak,44.6,1,2209000,0.759
+63,Kontrol,Laki-laki,61,26.6,Tidak,Pinggiran,Klinik,1.06,0,Tinggi,127,124,106,4,4,5,3,3,2,3,3,34.3,63.5,Ya,26.4,0,2645000,0.735
+64,Kontrol,Perempuan,51,25.4,Ya,Kota,Klinik,2.35,7,Tinggi,136,131,140,5,5,4,5,4,3,3,2,58.8,76.8,Tidak,0.5,1,1486000,0.869
+65,Kontrol,Laki-laki,27,20.1,Ya,Kota,Puskesmas,1.46,2,Rendah,154,150,153,4,4,4,3,2,3,2,2,54.2,74.0,Tidak,36.4,0,3081000,0.659
+66,Kontrol,Perempuan,63,22.8,Tidak,Desa,Klinik,2.1,2,Tinggi,120,121,102,2,4,4,2,3,4,4,3,47.5,72.4,Tidak,42.4,0,1806000,0.727
+67,Kontrol,Laki-laki,40,25.7,Ya,Pinggiran,Puskesmas,1.5,0,Rendah,173,169,162,2,3,2,4,2,2,4,4,46.5,56.5,Tidak,8.4,1,2543000,0.735
+68,Kontrol,Perempuan,67,14.4,Tidak,Pinggiran,Rumah Sakit,1.57,2,Rendah,171,167,165,2,2,2,2,2,1,1,2,46.4,65.5,Tidak,46.7,0,1868000,0.734
+69,Intervensi,Perempuan,71,26.7,Tidak,Pinggiran,Puskesmas,0.81,0,Rendah,151,141,149,3,2,2,2,3,3,2,2,60.4,89.8,Ya,11.5,1,4134000,0.531
+70,Intervensi,Laki-laki,60,27.1,Tidak,Kota,Puskesmas,1.57,2,Tinggi,169,163,162,1,3,2,2,3,2,1,2,54.1,71.0,Ya,22.1,0,4399000,0.738
+71,Intervensi,Perempuan,62,28.6,Ya,Kota,Klinik,3.0,5,Rendah,155,152,149,3,1,3,3,4,5,3,2,67.1,85.7,Ya,5.3,1,2271000,0.724
+72,Kontrol,Perempuan,72,23.6,Tidak,Desa,Klinik,2.38,5,Tinggi,160,147,159,4,5,4,4,2,2,3,3,47.0,63.3,Tidak,18.9,1,1075000,0.632
+73,Kontrol,Laki-laki,40,20.3,Tidak,Desa,Rumah Sakit,2.23,1,Sedang,168,167,164,3,4,1,3,1,2,2,1,57.0,81.7,Tidak,15.0,0,1122000,0.718
+74,Kontrol,Perempuan,55,28.5,Tidak,Pinggiran,Klinik,2.52,1,Tinggi,184,186,181,4,4,5,4,2,2,2,3,61.9,78.1,Tidak,38.4,1,695000,0.749
+75,Kontrol,Perempuan,55,20.5,Ya,Pinggiran,Klinik,0.66,0,Tinggi,155,153,154,4,5,5,4,4,4,4,3,46.7,61.5,Tidak,52.6,0,1324000,0.713
+76,Intervensi,Laki-laki,41,28.2,Tidak,Pinggiran,Rumah Sakit,2.5,1,Sedang,187,177,171,4,4,3,3,5,3,5,4,59.9,89.6,Tidak,55.4,0,2659000,0.778
+77,Intervensi,Laki-laki,74,23.3,Tidak,Desa,Rumah Sakit,2.49,0,Tinggi,168,168,142,4,3,4,3,3,3,3,3,47.5,52.4,Tidak,33.7,1,1830000,0.721
+78,Kontrol,Perempuan,46,22.0,Ya,Pinggiran,Klinik,2.15,4,Sedang,176,180,174,3,2,2,3,3,3,2,2,33.7,53.6,Tidak,13.0,1,4398000,0.601
+79,Intervensi,Laki-laki,44,27.2,Ya,Pinggiran,Puskesmas,2.79,2,Rendah,152,141,139,3,1,3,2,2,3,3,1,57.5,82.8,Tidak,27.8,1,1910000,0.899
+80,Intervensi,Laki-laki,55,30.5,Tidak,Pinggiran,Puskesmas,0.66,0,Sedang,157,154,135,2,3,2,3,2,3,4,2,56.8,68.4,Tidak,22.2,0,2595000,0.667
+81,Intervensi,Perempuan,63,25.4,Tidak,Pinggiran,Rumah Sakit,0.72,1,Sedang,185,181,172,3,4,4,2,2,3,3,4,59.2,68.5,Tidak,26.4,0,4080000,0.743
+82,Kontrol,Laki-laki,45,25.0,Ya,Desa,Klinik,2.8,6,Rendah,142,128,146,2,2,1,2,2,4,3,3,41.5,54.8,Ya,13.8,1,1764000,0.722
+83,Intervensi,Perempuan,45,19.2,Tidak,Pinggiran,Puskesmas,1.53,0,Tinggi,133,129,115,1,3,2,3,4,5,5,3,56.8,72.3,Tidak,36.9,0,4201000,0.643
+84,Intervensi,Perempuan,58,29.3,Tidak,Desa,Klinik,2.86,4,Tinggi,186,172,172,3,4,4,4,2,1,3,4,43.5,68.6,Tidak,51.2,0,6875000,0.737
+85,Intervensi,Laki-laki,36,26.3,Tidak,Pinggiran,Klinik,1.69,0,Sedang,120,115,105,3,4,3,3,4,5,4,4,50.9,63.0,Tidak,57.0,0,3598000,0.77
+86,Intervensi,Laki-laki,44,24.9,Ya,Kota,Puskesmas,1.58,4,Sedang,166,151,148,4,2,3,3,5,4,5,3,65.0,83.8,Tidak,41.2,1,1401000,0.758
+87,Intervensi,Perempuan,43,31.2,Tidak,Kota,Klinik,2.52,0,Rendah,141,138,124,4,2,3,2,4,2,3,3,43.9,71.7,Tidak,13.6,1,3939000,0.732
+88,Kontrol,Perempuan,47,19.7,Ya,Pinggiran,Rumah Sakit,1.66,1,Sedang,148,160,143,4,4,4,2,1,2,2,2,55.9,78.0,Tidak,24.1,1,1504000,0.746
+89,Intervensi,Perempuan,50,24.0,Tidak,Pinggiran,Puskesmas,0.95,0,Sedang,124,114,118,2,4,4,4,4,2,2,3,44.9,61.1,Tidak,28.6,0,1256000,0.619
+90,Intervensi,Perempuan,72,26.0,Ya,Kota,Klinik,1.57,2,Rendah,148,136,137,3,2,3,3,3,5,4,4,58.0,79.5,Tidak,3.5,1,5531000,0.79
+91,Kontrol,Laki-laki,62,24.8,Tidak,Desa,Rumah Sakit,1.02,0,Tinggi,130,118,132,3,4,5,2,3,3,3,2,42.2,58.5,Tidak,18.5,1,2156000,0.774
+92,Intervensi,Laki-laki,52,16.3,Ya,Pinggiran,Klinik,2.76,0,Tinggi,150,137,136,3,3,4,3,5,4,5,5,45.7,68.6,Tidak,5.1,1,1590000,0.722
+93,Intervensi,Laki-laki,50,27.4,Tidak,Desa,Klinik,2.63,5,Sedang,157,157,146,3,3,2,3,1,3,1,2,41.1,68.0,Tidak,13.1,1,3870000,0.648
+94,Kontrol,Perempuan,62,25.9,Tidak,Desa,Puskesmas,0.81,1,Sedang,129,127,114,3,4,5,3,5,3,5,3,52.8,83.9,Tidak,12.2,1,1981000,0.604
+95,Kontrol,Perempuan,57,30.0,Tidak,Kota,Klinik,1.36,2,Rendah,165,153,164,4,5,4,4,2,4,3,3,36.6,69.9,Tidak,10.7,1,1144000,0.691
+96,Intervensi,Laki-laki,62,34.2,Tidak,Pinggiran,Klinik,2.53,2,Tinggi,164,157,158,5,3,3,3,2,3,1,2,56.3,80.9,Ya,33.8,0,3584000,0.675
+97,Intervensi,Perempuan,67,25.2,Tidak,Kota,Rumah Sakit,0.56,3,Tinggi,118,110,107,1,1,1,1,3,2,2,3,53.4,84.6,Tidak,56.7,1,2214000,0.833
+98,Kontrol,Laki-laki,41,27.5,Ya,Desa,Klinik,0.51,0,Rendah,143,144,146,2,2,2,2,3,2,3,2,34.2,54.1,Tidak,56.3,0,1831000,0.584
+99,Kontrol,Perempuan,27,27.0,Tidak,Pinggiran,Puskesmas,0.96,0,Tinggi,138,133,143,4,5,4,3,1,1,1,1,47.0,63.0,Tidak,32.6,1,6333000,0.674
+100,Kontrol,Laki-laki,52,26.7,Tidak,Kota,Klinik,2.83,6,Sedang,204,205,201,2,2,1,3,2,1,2,1,41.7,65.5,Tidak,8.3,1,2279000,0.588
+101,Intervensi,Perempuan,53,25.4,Tidak,Desa,Puskesmas,1.7,0,Tinggi,150,144,142,4,3,3,3,2,3,2,1,58.0,84.3,Tidak,21.5,0,2757000,0.794
+102,Kontrol,Perempuan,55,27.5,Tidak,Pinggiran,Klinik,0.94,1,Tinggi,129,117,139,4,1,1,1,3,3,5,4,51.2,75.2,Tidak,32.0,0,2142000,0.782
+103,Intervensi,Perempuan,45,30.5,Ya,Kota,Rumah Sakit,1.03,1,Tinggi,153,141,136,4,3,4,4,4,4,2,3,66.3,83.7,Tidak,36.0,1,2569000,0.782
+104,Intervensi,Perempuan,49,22.6,Tidak,Kota,Puskesmas,0.84,2,Rendah,130,132,121,5,3,3,2,3,3,3,2,57.4,87.4,Tidak,23.0,0,3173000,0.796
+105,Intervensi,Laki-laki,58,33.6,Ya,Kota,Klinik,1.93,0,Tinggi,139,135,140,3,2,4,3,4,2,3,3,55.8,79.1,Tidak,20.2,0,2445000,0.784
+106,Intervensi,Laki-laki,59,28.0,Ya,Kota,Klinik,1.0,0,Sedang,170,166,154,1,4,3,3,5,4,4,5,58.5,78.2,Tidak,1.4,1,4382000,0.736
+107,Kontrol,Perempuan,67,27.2,Tidak,Pinggiran,Puskesmas,2.05,1,Sedang,150,148,159,4,3,2,5,1,2,2,2,52.3,68.9,Ya,0.9,1,4330000,0.73
+108,Intervensi,Perempuan,28,17.0,Ya,Pinggiran,Puskesmas,2.94,2,Rendah,152,136,141,2,1,2,2,4,4,3,4,53.3,80.5,Tidak,13.3,0,2314000,0.755
+109,Kontrol,Laki-laki,34,26.0,Tidak,Pinggiran,Klinik,2.05,1,Rendah,167,164,159,2,2,5,4,4,3,4,5,54.4,66.0,Tidak,11.9,1,724000,0.707
+110,Intervensi,Perempuan,68,22.1,Tidak,Desa,Klinik,1.09,0,Sedang,181,177,173,2,3,3,2,4,4,4,3,56.9,80.8,Tidak,58.4,0,1400000,0.716
+111,Intervensi,Perempuan,59,28.3,Ya,Pinggiran,Klinik,0.91,2,Rendah,156,154,149,4,4,5,4,4,2,3,2,58.9,82.5,Tidak,11.5,1,2720000,0.835
+112,Kontrol,Perempuan,61,29.8,Tidak,Desa,Puskesmas,1.2,0,Tinggi,134,138,127,1,2,1,1,4,3,3,4,40.4,66.3,Tidak,27.9,0,2527000,0.638
+113,Kontrol,Perempuan,49,30.6,Ya,Kota,Puskesmas,1.7,1,Rendah,150,150,147,3,3,3,4,3,3,4,3,49.4,78.3,Tidak,30.2,1,967000,0.737
+114,Kontrol,Laki-laki,47,25.3,Tidak,Kota,Puskesmas,1.03,5,Rendah,155,157,149,2,2,3,2,4,5,3,4,56.9,86.9,Tidak,22.3,1,3292000,0.89
+115,Kontrol,Laki-laki,54,25.7,Tidak,Kota,Rumah Sakit,0.52,0,Sedang,148,143,141,5,3,4,3,3,2,2,2,54.8,66.7,Ya,21.1,1,1138000,0.526
+116,Intervensi,Laki-laki,42,27.7,Tidak,Kota,Puskesmas,2.48,0,Tinggi,161,163,152,5,4,5,5,4,4,4,5,60.5,83.0,Tidak,27.3,0,630000,0.825
+117,Kontrol,Perempuan,35,17.6,Ya,Desa,Klinik,1.9,0,Tinggi,139,131,142,2,1,1,2,4,4,4,4,55.5,68.3,Tidak,1.8,1,1670000,0.618
+118,Intervensi,Perempuan,40,24.3,Ya,Kota,Puskesmas,2.32,1,Sedang,179,175,162,4,4,3,4,3,3,4,3,57.9,79.7,Tidak,26.5,0,3211000,0.826
+119,Intervensi,Laki-laki,53,23.8,Tidak,Kota,Klinik,1.49,4,Sedang,158,151,146,4,3,2,2,3,5,4,3,63.0,77.5,Tidak,59.5,0,1303000,0.551
+120,Kontrol,Perempuan,59,28.1,Ya,Pinggiran,Rumah Sakit,1.07,1,Rendah,126,131,136,3,4,2,3,4,4,4,3,43.3,62.4,Ya,38.8,0,811000,0.747
+121,Kontrol,Laki-laki,70,24.2,Tidak,Kota,Puskesmas,2.02,2,Tinggi,151,148,151,1,4,2,2,2,2,2,3,55.9,71.9,Ya,23.4,1,1552000,0.604
+122,Kontrol,Laki-laki,56,29.0,Tidak,Desa,Klinik,1.54,4,Rendah,162,164,148,1,1,1,1,3,1,3,3,51.7,75.4,Tidak,59.6,0,1181000,0.67
+123,Kontrol,Laki-laki,57,25.2,Tidak,Kota,Puskesmas,1.2,2,Rendah,157,151,159,3,2,1,3,1,1,1,3,47.9,70.1,Tidak,45.3,0,3208000,0.767
+124,Intervensi,Perempuan,71,29.4,Tidak,Pinggiran,Rumah Sakit,2.63,4,Rendah,175,176,155,2,2,1,2,3,2,4,4,56.6,75.2,Tidak,2.3,1,3614000,0.798
+125,Kontrol,Laki-laki,43,34.9,Tidak,Pinggiran,Rumah Sakit,2.93,1,Sedang,135,139,121,2,2,2,1,3,2,2,3,52.0,80.0,Ya,38.7,0,2517000,0.774
+126,Intervensi,Laki-laki,41,32.2,Tidak,Desa,Puskesmas,2.46,2,Rendah,127,130,115,4,4,4,5,2,3,3,4,45.4,77.7,Tidak,51.5,0,1154000,0.76
+127,Intervensi,Perempuan,46,29.8,Tidak,Desa,Puskesmas,2.74,7,Tinggi,164,156,162,3,4,4,5,5,5,5,4,47.9,72.2,Tidak,57.8,0,1249000,0.677
+128,Intervensi,Laki-laki,51,30.6,Ya,Pinggiran,Klinik,1.98,0,Tinggi,144,144,139,4,4,4,3,2,3,3,3,62.4,69.3,Tidak,42.8,0,1400000,0.754
+129,Intervensi,Perempuan,74,24.5,Tidak,Pinggiran,Rumah Sakit,1.13,0,Tinggi,145,143,143,1,1,1,2,3,3,1,3,48.7,54.6,Ya,32.4,1,7214000,0.719
+130,Kontrol,Laki-laki,48,22.9,Tidak,Desa,Klinik,2.61,0,Rendah,164,169,166,4,4,5,2,4,3,3,3,57.0,72.2,Tidak,58.0,0,2549000,0.792
+131,Intervensi,Laki-laki,66,22.6,Ya,Pinggiran,Rumah Sakit,2.32,3,Tinggi,135,134,122,3,2,3,4,4,4,4,4,60.8,83.3,Tidak,20.1,0,2141000,0.854
+132,Kontrol,Laki-laki,47,26.8,Tidak,Pinggiran,Klinik,0.86,0,Tinggi,130,129,130,2,2,2,2,3,1,3,2,54.1,65.0,Tidak,21.7,1,1843000,0.638
+133,Intervensi,Laki-laki,57,31.9,Tidak,Pinggiran,Puskesmas,2.96,0,Tinggi,133,134,133,2,1,2,2,4,4,3,4,56.3,84.7,Tidak,55.5,0,1377000,0.807
+134,Intervensi,Laki-laki,59,23.1,Tidak,Desa,Klinik,2.85,0,Sedang,161,139,164,2,3,2,3,2,2,3,2,66.3,75.7,Tidak,17.6,0,2332000,0.739
+135,Intervensi,Laki-laki,58,27.9,Ya,Desa,Puskesmas,1.43,0,Rendah,148,140,125,2,2,2,3,5,4,4,4,59.1,87.4,Tidak,21.2,0,4101000,0.775
+136,Intervensi,Perempuan,60,21.0,Tidak,Kota,Puskesmas,1.62,0,Tinggi,139,128,129,2,2,2,2,4,3,3,4,64.8,90.2,Tidak,20.2,0,2687000,0.841
+137,Kontrol,Laki-laki,44,21.1,Tidak,Kota,Puskesmas,1.52,0,Rendah,118,124,110,2,2,2,2,1,3,3,3,57.7,80.7,Tidak,37.5,0,1397000,0.8
+138,Kontrol,Perempuan,68,29.4,Tidak,Desa,Rumah Sakit,1.76,1,Rendah,161,158,164,4,3,3,3,2,2,2,4,49.2,64.3,Tidak,15.9,0,4547000,0.635
+139,Kontrol,Perempuan,63,23.3,Ya,Pinggiran,Rumah Sakit,1.17,0,Rendah,134,137,135,4,4,3,2,5,3,4,3,48.4,80.6,Ya,5.3,1,1162000,0.764
+140,Intervensi,Laki-laki,44,23.1,Tidak,Kota,Rumah Sakit,0.9,0,Sedang,160,156,149,4,3,5,4,4,5,5,4,54.8,74.1,Tidak,24.7,0,1654000,0.813
+141,Intervensi,Laki-laki,58,33.9,Tidak,Kota,Puskesmas,2.85,3,Tinggi,144,145,127,2,3,3,3,4,5,5,4,59.5,76.9,Tidak,48.0,0,1395000,0.767
+142,Kontrol,Laki-laki,40,26.3,Tidak,Pinggiran,Puskesmas,2.18,0,Rendah,155,158,154,1,2,2,3,4,5,5,4,42.3,65.8,Tidak,22.3,0,6030000,0.734
+143,Kontrol,Perempuan,53,25.8,Tidak,Pinggiran,Puskesmas,2.96,1,Rendah,139,138,135,1,3,2,2,3,3,3,2,37.5,52.9,Tidak,56.5,0,1971000,0.783
+144,Intervensi,Laki-laki,39,25.1,Tidak,Kota,Puskesmas,2.25,0,Rendah,155,153,145,1,1,1,1,1,1,1,1,54.3,80.0,Tidak,17.1,0,1324000,0.682
+145,Intervensi,Laki-laki,60,27.7,Tidak,Desa,Rumah Sakit,1.31,2,Tinggi,118,112,105,2,2,2,2,4,2,1,1,44.0,77.3,Tidak,9.6,1,2623000,0.853
+146,Kontrol,Perempuan,85,23.2,Tidak,Pinggiran,Klinik,2.5,2,Sedang,138,134,137,4,4,3,5,3,3,4,4,44.6,73.5,Ya,18.2,1,1983000,0.693
+147,Kontrol,Perempuan,68,26.2,Tidak,Kota,Klinik,1.11,1,Rendah,158,160,155,5,5,5,4,1,1,1,2,52.4,69.7,Tidak,14.5,1,2504000,0.724
+148,Kontrol,Perempuan,60,30.3,Ya,Kota,Rumah Sakit,3.0,8,Tinggi,173,181,175,3,3,3,3,4,3,3,2,53.0,67.4,Ya,4.8,1,5576000,0.637
+149,Kontrol,Perempuan,42,24.7,Ya,Pinggiran,Puskesmas,1.46,1,Sedang,157,161,135,3,2,3,4,4,4,3,4,61.8,73.6,Tidak,6.8,1,4383000,0.719
+150,Kontrol,Laki-laki,56,16.5,Tidak,Pinggiran,Rumah Sakit,1.54,3,Rendah,139,133,134,2,3,5,3,2,3,2,2,41.2,75.6,Tidak,6.9,1,751000,0.708
+151,Kontrol,Laki-laki,65,23.4,Ya,Pinggiran,Rumah Sakit,2.23,6,Sedang,140,144,133,3,4,3,4,3,2,2,1,37.0,70.0,Tidak,24.5,0,5219000,0.691
+152,Kontrol,Laki-laki,51,29.1,Tidak,Pinggiran,Klinik,1.26,0,Tinggi,152,145,150,3,3,3,4,3,3,4,3,55.7,72.4,Tidak,35.7,0,2479000,0.562
+153,Intervensi,Perempuan,53,30.5,Ya,Pinggiran,Klinik,1.61,3,Rendah,132,108,126,3,3,3,2,2,3,3,2,44.3,65.1,Tidak,1.8,1,6553000,0.802
+154,Intervensi,Perempuan,33,27.5,Tidak,Kota,Klinik,1.37,0,Tinggi,166,155,156,2,2,3,2,4,4,3,3,59.1,68.9,Tidak,19.4,0,5204000,0.657
+155,Intervensi,Laki-laki,43,31.7,Tidak,Desa,Puskesmas,0.56,1,Sedang,181,176,170,3,4,3,3,2,2,2,3,41.4,64.9,Tidak,27.1,0,1941000,0.719
+156,Kontrol,Perempuan,32,21.8,Ya,Desa,Puskesmas,1.97,2,Sedang,142,132,135,1,3,2,1,2,2,2,1,42.2,61.7,Tidak,24.3,0,2143000,0.73
+157,Intervensi,Laki-laki,73,31.1,Tidak,Desa,Puskesmas,1.94,1,Sedang,116,111,109,1,3,1,2,5,4,5,4,60.5,88.0,Tidak,28.3,0,5730000,0.703
+158,Intervensi,Perempuan,57,26.8,Ya,Pinggiran,Rumah Sakit,1.37,0,Sedang,138,139,139,5,4,5,5,4,2,3,4,43.1,56.6,Tidak,7.8,1,2292000,0.677
+159,Intervensi,Laki-laki,60,28.7,Ya,Desa,Klinik,1.43,2,Rendah,147,141,138,5,5,5,5,2,3,3,2,54.1,74.5,Tidak,12.9,0,1752000,0.797
+160,Intervensi,Perempuan,50,14.6,Ya,Desa,Klinik,0.6,0,Tinggi,141,138,131,3,3,2,2,2,3,3,4,57.8,88.0,Tidak,43.2,0,5205000,0.627
+161,Kontrol,Perempuan,36,29.6,Tidak,Kota,Puskesmas,1.27,0,Tinggi,169,166,169,3,3,4,1,4,4,4,3,39.7,64.3,Tidak,17.0,0,1469000,0.704
+162,Intervensi,Laki-laki,54,26.9,Tidak,Desa,Rumah Sakit,2.34,4,Sedang,166,146,150,5,4,4,5,3,3,1,3,57.8,74.6,Tidak,58.5,1,2804000,0.723
+163,Intervensi,Laki-laki,45,33.6,Tidak,Pinggiran,Puskesmas,1.73,0,Sedang,137,133,120,1,1,2,1,3,4,4,3,63.2,67.9,Ya,16.7,0,4309000,0.757
+164,Kontrol,Laki-laki,41,26.8,Ya,Desa,Puskesmas,0.96,0,Sedang,168,162,159,2,1,2,2,1,1,2,2,48.7,76.2,Ya,39.9,0,3297000,0.65
+165,Intervensi,Perempuan,53,22.1,Ya,Desa,Puskesmas,0.83,0,Tinggi,176,172,166,4,4,3,4,1,1,1,1,53.4,73.2,Tidak,13.2,1,2181000,0.692
+166,Intervensi,Perempuan,53,22.8,Tidak,Desa,Puskesmas,1.71,1,Tinggi,124,107,118,4,4,5,5,4,4,5,3,64.1,75.5,Tidak,15.3,0,2129000,0.809
+167,Intervensi,Perempuan,50,27.6,Ya,Desa,Klinik,1.68,1,Rendah,146,142,137,4,3,3,2,3,4,3,3,44.3,74.9,Tidak,28.0,0,2651000,0.848
+168,Intervensi,Perempuan,43,27.2,Ya,Desa,Puskesmas,1.65,1,Tinggi,152,150,138,1,3,2,3,1,4,3,4,60.3,77.8,Tidak,7.9,1,2931000,0.68
+169,Intervensi,Perempuan,41,23.5,Ya,Desa,Puskesmas,1.97,4,Tinggi,172,175,165,5,5,5,4,5,4,4,4,54.7,64.9,Ya,44.5,1,1808000,0.789
+170,Intervensi,Laki-laki,52,21.7,Tidak,Desa,Puskesmas,1.37,0,Tinggi,126,122,112,2,2,2,2,3,2,3,3,59.3,80.8,Tidak,32.8,0,1476000,0.783
+171,Kontrol,Perempuan,65,32.1,Tidak,Desa,Puskesmas,1.49,2,Rendah,145,136,144,4,2,3,2,4,4,4,4,49.3,76.5,Tidak,23.4,0,1764000,0.799
+172,Kontrol,Laki-laki,34,25.0,Tidak,Desa,Puskesmas,1.32,0,Sedang,139,138,132,3,3,3,2,1,1,1,2,41.1,60.3,Tidak,19.3,1,886000,0.845
+173,Kontrol,Laki-laki,45,25.7,Tidak,Pinggiran,Klinik,2.06,3,Sedang,137,123,135,2,1,3,2,2,2,3,3,53.5,85.1,Tidak,13.4,0,1798000,0.713
+174,Intervensi,Laki-laki,50,23.9,Ya,Pinggiran,Puskesmas,0.59,1,Tinggi,147,130,129,3,3,2,3,3,3,3,4,58.1,69.3,Tidak,46.5,0,1124000,0.752
+175,Kontrol,Perempuan,50,31.6,Ya,Kota,Klinik,2.26,1,Sedang,162,161,147,3,3,3,2,5,3,3,3,45.5,81.9,Tidak,19.5,0,2565000,0.663
+176,Kontrol,Perempuan,45,30.5,Ya,Kota,Klinik,2.51,0,Sedang,160,162,160,2,3,3,3,3,2,1,3,37.4,60.0,Tidak,10.8,1,916000,0.766
+177,Intervensi,Perempuan,73,21.9,Tidak,Desa,Puskesmas,1.41,2,Tinggi,171,166,169,4,3,3,3,5,5,5,4,56.8,91.2,Tidak,7.9,1,6011000,0.781
+178,Kontrol,Laki-laki,56,25.7,Ya,Desa,Rumah Sakit,0.57,0,Rendah,142,148,136,4,2,3,3,1,1,1,1,52.4,73.0,Tidak,13.9,1,2172000,0.692
+179,Kontrol,Laki-laki,41,22.3,Tidak,Pinggiran,Puskesmas,2.26,3,Tinggi,152,156,131,4,4,5,5,3,5,4,5,36.8,61.1,Tidak,19.6,1,3936000,0.648
+180,Kontrol,Laki-laki,31,33.4,Ya,Kota,Klinik,2.09,1,Sedang,158,160,162,2,2,3,3,1,1,1,2,40.8,58.2,Tidak,16.4,1,2109000,0.666
+181,Intervensi,Perempuan,50,27.8,Tidak,Kota,Klinik,2.38,3,Tinggi,172,157,162,2,2,3,2,5,4,4,4,36.6,61.0,Tidak,18.9,1,1949000,0.589
+182,Kontrol,Perempuan,68,24.9,Tidak,Desa,Klinik,0.85,0,Tinggi,136,130,149,2,2,1,2,4,5,3,4,52.3,61.4,Tidak,22.9,1,3118000,0.499
+183,Intervensi,Laki-laki,54,24.7,Ya,Kota,Puskesmas,1.93,0,Rendah,150,146,149,3,4,2,3,3,2,3,4,56.4,71.3,Tidak,30.6,1,2650000,0.709
+184,Intervensi,Perempuan,27,28.2,Tidak,Desa,Klinik,1.46,1,Sedang,135,121,120,4,4,2,2,4,3,4,3,50.6,81.4,Tidak,15.2,0,6744000,0.686
+185,Intervensi,Perempuan,37,25.0,Tidak,Kota,Puskesmas,0.66,1,Rendah,156,143,144,3,2,4,3,3,3,4,3,60.1,72.9,Tidak,13.1,0,1005000,0.776
+186,Kontrol,Perempuan,53,32.2,Tidak,Pinggiran,Puskesmas,2.09,1,Rendah,126,116,126,4,4,3,3,3,4,3,3,66.4,89.1,Ya,17.0,0,2457000,0.719
+187,Intervensi,Laki-laki,64,22.3,Tidak,Desa,Rumah Sakit,1.76,0,Sedang,132,122,116,4,4,3,3,4,4,3,2,50.3,71.3,Tidak,36.5,1,3054000,0.691
+188,Kontrol,Laki-laki,54,21.1,Ya,Kota,Puskesmas,2.51,4,Sedang,150,150,158,3,2,3,3,4,4,3,4,42.1,66.4,Tidak,1.9,1,6492000,0.684
+189,Kontrol,Perempuan,54,31.6,Tidak,Kota,Rumah Sakit,1.38,2,Sedang,133,139,134,4,3,4,4,4,3,3,3,59.4,76.7,Tidak,35.1,1,1429000,0.658
+190,Kontrol,Laki-laki,64,24.3,Ya,Pinggiran,Puskesmas,1.52,4,Tinggi,155,153,146,2,4,4,4,3,3,4,4,34.6,55.7,Tidak,28.7,1,1444000,0.791
+191,Intervensi,Laki-laki,66,31.7,Tidak,Desa,Rumah Sakit,1.15,0,Sedang,137,129,135,3,4,4,3,4,3,3,3,37.0,71.6,Tidak,0.3,1,3268000,0.775
+192,Kontrol,Laki-laki,45,29.5,Tidak,Desa,Puskesmas,1.72,0,Sedang,115,107,102,3,2,3,3,5,5,2,3,56.9,71.3,Tidak,31.4,1,4376000,0.705
+193,Intervensi,Laki-laki,57,20.6,Tidak,Pinggiran,Rumah Sakit,1.69,1,Sedang,139,141,132,5,3,3,3,3,4,4,4,53.7,69.6,Tidak,30.5,1,4298000,0.824
+194,Kontrol,Laki-laki,41,23.6,Tidak,Kota,Puskesmas,0.68,0,Tinggi,166,166,154,2,2,3,2,4,3,4,4,39.6,73.5,Tidak,42.0,0,3108000,0.818
+195,Kontrol,Laki-laki,40,26.2,Tidak,Kota,Puskesmas,2.9,2,Sedang,156,159,159,5,5,5,5,5,3,4,3,45.7,64.1,Tidak,19.2,1,802000,0.778
+196,Kontrol,Laki-laki,58,25.1,Ya,Desa,Klinik,2.56,5,Sedang,159,151,149,1,1,1,2,4,2,3,3,49.4,61.7,Tidak,6.5,1,1970000,0.723
+197,Kontrol,Perempuan,36,27.2,Ya,Pinggiran,Puskesmas,2.62,1,Rendah,108,99,100,3,1,3,2,2,3,2,3,48.1,65.4,Tidak,37.2,1,1212000,0.722
+198,Intervensi,Laki-laki,54,23.6,Tidak,Desa,Puskesmas,1.72,1,Sedang,142,138,133,4,2,1,3,2,2,3,2,58.2,81.8,Tidak,26.7,0,1159000,0.71
+199,Kontrol,Laki-laki,55,25.7,Tidak,Desa,Puskesmas,1.44,4,Sedang,159,158,158,4,5,4,4,3,3,5,4,45.7,64.7,Tidak,7.5,1,3366000,0.705
+200,Kontrol,Laki-laki,61,30.0,Tidak,Desa,Klinik,2.31,1,Tinggi,146,152,145,4,3,5,5,2,1,1,4,35.6,63.5,Tidak,25.0,0,1334000,0.705
+201,Kontrol,Perempuan,39,31.3,Tidak,Kota,Puskesmas,2.97,1,Rendah,162,157,160,3,1,2,3,3,3,3,4,37.3,67.3,Tidak,38.8,0,1583000,0.67
+202,Kontrol,Perempuan,56,22.8,Ya,Pinggiran,Puskesmas,2.39,4,Sedang,158,154,147,5,5,5,4,3,3,3,2,58.3,82.0,Tidak,5.0,1,1363000,0.71
+203,Intervensi,Laki-laki,51,25.1,Tidak,Pinggiran,Klinik,0.73,1,Tinggi,142,133,128,2,2,2,1,4,4,3,4,49.6,82.9,Tidak,16.2,0,6024000,0.756
+204,Intervensi,Laki-laki,68,25.5,Ya,Desa,Klinik,2.5,6,Sedang,165,165,153,5,5,4,5,3,3,4,3,50.1,80.7,Tidak,19.2,0,5661000,0.815
+205,Kontrol,Laki-laki,44,20.6,Ya,Desa,Klinik,1.64,1,Sedang,173,166,171,3,3,3,4,4,4,5,5,29.2,60.0,Tidak,31.2,0,3361000,0.7
+206,Kontrol,Laki-laki,40,29.8,Ya,Kota,Puskesmas,0.53,1,Tinggi,162,165,154,4,4,3,4,2,2,4,3,38.5,58.3,Tidak,20.1,1,6979000,0.777
+207,Intervensi,Laki-laki,58,28.3,Tidak,Desa,Klinik,1.14,1,Sedang,160,154,153,4,4,4,3,2,3,1,1,55.4,74.7,Tidak,22.8,1,6597000,0.827
+208,Intervensi,Perempuan,43,28.1,Tidak,Desa,Klinik,2.76,1,Tinggi,132,129,117,2,2,2,2,2,1,3,4,49.9,64.0,Tidak,33.0,0,7931000,0.62
+209,Intervensi,Laki-laki,38,25.6,Tidak,Desa,Klinik,1.72,3,Rendah,152,155,136,4,3,4,4,4,3,3,4,55.5,71.7,Tidak,44.3,0,841000,0.764
+210,Kontrol,Perempuan,62,29.5,Tidak,Desa,Klinik,2.37,2,Tinggi,154,156,144,3,4,5,4,1,3,4,2,53.1,77.9,Tidak,5.2,1,2534000,0.66
+211,Intervensi,Perempuan,57,29.9,Tidak,Kota,Puskesmas,1.6,0,Tinggi,135,141,116,3,2,3,1,2,2,3,2,50.9,74.1,Tidak,41.0,1,637000,0.705
+212,Intervensi,Perempuan,20,30.6,Tidak,Pinggiran,Puskesmas,0.52,1,Sedang,145,141,126,4,3,2,4,1,4,2,3,75.0,83.5,Tidak,37.9,0,3317000,0.562
+213,Intervensi,Laki-laki,42,25.3,Tidak,Kota,Puskesmas,2.01,2,Rendah,140,123,124,2,3,2,3,3,3,2,3,51.2,74.4,Tidak,14.9,0,1701000,0.851
+214,Kontrol,Laki-laki,40,27.4,Tidak,Kota,Puskesmas,1.21,1,Rendah,168,169,175,2,3,2,4,3,3,2,1,55.3,66.8,Tidak,2.2,1,1735000,0.723
+215,Kontrol,Laki-laki,59,24.4,Tidak,Kota,Klinik,0.85,0,Sedang,135,132,131,4,3,4,5,3,1,3,3,52.7,78.6,Tidak,30.2,0,2674000,0.709
+216,Kontrol,Perempuan,68,24.7,Ya,Desa,Puskesmas,2.22,3,Rendah,153,146,162,3,4,2,3,3,3,5,5,64.2,78.2,Tidak,3.6,1,469000,0.74
+217,Intervensi,Laki-laki,75,29.9,Tidak,Pinggiran,Puskesmas,2.03,3,Tinggi,149,142,125,1,1,2,2,1,2,2,2,52.2,86.4,Tidak,4.5,1,2835000,0.794
+218,Kontrol,Perempuan,60,26.2,Tidak,Pinggiran,Puskesmas,1.12,1,Sedang,158,151,160,4,3,4,4,1,1,2,2,45.1,59.5,Tidak,18.7,1,2461000,0.7
+219,Kontrol,Laki-laki,40,25.4,Tidak,Kota,Puskesmas,0.62,0,Tinggi,149,150,150,3,2,2,1,4,3,3,5,45.3,61.3,Ya,18.7,1,2909000,0.61
+220,Intervensi,Perempuan,40,28.4,Ya,Kota,Klinik,2.54,4,Tinggi,136,132,113,3,3,3,3,4,3,2,3,58.1,73.6,Tidak,15.2,0,2821000,0.712
+221,Intervensi,Laki-laki,42,28.7,Ya,Kota,Puskesmas,2.24,3,Sedang,154,153,143,1,2,2,1,5,4,5,5,59.7,79.3,Tidak,8.5,1,1401000,0.549
+222,Kontrol,Perempuan,57,23.0,Tidak,Desa,Klinik,0.82,0,Tinggi,179,181,177,4,4,5,4,3,1,1,2,43.9,66.6,Ya,25.9,1,5491000,0.536
+223,Kontrol,Perempuan,66,23.4,Tidak,Pinggiran,Rumah Sakit,2.46,2,Tinggi,157,159,156,3,3,3,3,4,3,4,4,51.7,70.5,Ya,16.8,0,1932000,0.666
+224,Intervensi,Perempuan,31,28.8,Ya,Desa,Puskesmas,1.46,1,Sedang,166,152,150,5,3,3,3,3,3,3,3,42.0,75.2,Tidak,43.7,1,3263000,0.803
+225,Kontrol,Laki-laki,59,28.1,Tidak,Kota,Puskesmas,2.46,2,Sedang,126,122,125,1,2,2,3,2,2,1,1,62.3,81.7,Tidak,5.7,1,7058000,0.61
+226,Kontrol,Laki-laki,62,25.2,Tidak,Desa,Klinik,2.64,4,Tinggi,177,164,181,3,1,4,2,4,4,2,3,59.0,66.2,Tidak,17.6,1,768000,0.651
+227,Kontrol,Laki-laki,55,30.8,Tidak,Pinggiran,Puskesmas,0.89,0,Rendah,168,170,157,3,2,3,3,5,5,5,5,56.3,73.8,Tidak,14.4,0,1362000,0.712
+228,Intervensi,Perempuan,85,25.6,Tidak,Pinggiran,Rumah Sakit,1.7,0,Sedang,148,143,134,4,4,4,4,4,3,5,3,54.0,63.8,Ya,12.8,1,4480000,0.823
+229,Intervensi,Laki-laki,58,18.3,Ya,Desa,Puskesmas,2.42,0,Tinggi,161,157,153,3,4,3,3,4,3,2,3,49.9,84.2,Tidak,8.8,1,2905000,0.802
+230,Intervensi,Perempuan,52,22.8,Tidak,Kota,Rumah Sakit,2.89,1,Tinggi,176,170,158,4,3,4,4,2,2,4,3,59.0,72.5,Tidak,2.8,1,2354000,0.785
+231,Intervensi,Perempuan,59,20.1,Tidak,Pinggiran,Rumah Sakit,2.16,3,Rendah,149,145,143,3,2,2,3,2,2,1,1,49.1,75.0,Tidak,20.0,0,4518000,0.738
+232,Intervensi,Laki-laki,46,30.6,Tidak,Pinggiran,Puskesmas,2.14,1,Tinggi,133,115,122,5,5,5,4,2,1,3,2,43.1,65.3,Tidak,31.0,1,1415000,0.696
+233,Intervensi,Perempuan,40,28.0,Tidak,Desa,Puskesmas,2.89,5,Tinggi,162,159,157,2,2,2,2,3,3,2,1,58.9,74.4,Tidak,48.9,0,2268000,0.793
+234,Intervensi,Perempuan,57,26.5,Tidak,Pinggiran,Klinik,0.82,0,Sedang,146,151,113,3,4,4,3,4,3,4,4,56.3,64.1,Tidak,23.1,0,2595000,0.949
+235,Kontrol,Laki-laki,65,16.7,Tidak,Pinggiran,Klinik,2.04,2,Tinggi,158,158,161,2,1,3,3,3,3,3,3,61.3,74.8,Tidak,16.2,0,990000,0.648
+236,Kontrol,Laki-laki,49,20.1,Ya,Pinggiran,Rumah Sakit,2.27,0,Rendah,145,141,145,3,1,3,3,5,4,5,5,43.6,64.9,Tidak,5.4,1,2303000,0.76
+237,Intervensi,Perempuan,62,25.4,Ya,Kota,Rumah Sakit,1.46,0,Tinggi,127,129,120,3,1,2,2,1,3,2,1,62.3,82.0,Tidak,12.0,1,2740000,0.769
+238,Intervensi,Perempuan,48,18.9,Tidak,Kota,Rumah Sakit,1.97,4,Sedang,143,139,126,4,4,4,4,2,3,1,1,50.0,80.7,Tidak,36.2,0,708000,0.55
+239,Kontrol,Laki-laki,70,29.8,Ya,Desa,Klinik,1.62,5,Sedang,158,158,166,2,2,3,3,3,3,3,4,50.2,80.7,Ya,15.1,1,2851000,0.663
+240,Kontrol,Perempuan,54,25.6,Tidak,Kota,Klinik,0.67,0,Sedang,133,143,124,2,4,4,3,3,3,4,3,53.5,90.3,Tidak,42.9,0,921000,0.609
+241,Kontrol,Laki-laki,58,25.4,Ya,Pinggiran,Puskesmas,1.46,1,Sedang,175,176,177,3,3,2,2,4,5,4,4,51.0,57.8,Tidak,7.5,1,2302000,0.745
+242,Kontrol,Laki-laki,60,25.7,Ya,Kota,Rumah Sakit,0.5,0,Sedang,119,113,115,4,3,3,2,4,3,4,5,43.7,81.4,Tidak,16.8,1,1914000,0.596
+243,Kontrol,Laki-laki,37,22.2,Ya,Desa,Puskesmas,2.29,1,Rendah,136,130,119,5,4,4,5,3,3,2,3,56.6,77.6,Tidak,31.6,0,1066000,0.749
+244,Kontrol,Perempuan,50,21.8,Ya,Kota,Klinik,2.73,0,Tinggi,154,159,155,5,5,5,4,3,2,3,3,41.2,69.2,Tidak,14.9,0,1363000,0.667
+245,Kontrol,Perempuan,72,18.4,Ya,Pinggiran,Klinik,0.95,0,Sedang,153,141,149,4,4,3,2,4,3,3,4,60.6,75.0,Ya,30.4,0,838000,0.686
+246,Intervensi,Perempuan,52,26.1,Tidak,Pinggiran,Rumah Sakit,2.72,3,Sedang,162,153,145,2,3,3,3,5,5,5,4,39.2,65.9,Tidak,26.9,0,3519000,0.867
+247,Kontrol,Perempuan,67,27.6,Ya,Pinggiran,Klinik,1.12,1,Tinggi,152,146,147,4,2,3,2,4,4,4,4,58.0,79.7,Tidak,5.3,1,3248000,0.875
+248,Intervensi,Perempuan,62,25.0,Tidak,Pinggiran,Klinik,0.57,0,Tinggi,174,175,182,3,2,2,4,3,2,3,2,49.4,75.1,Tidak,56.6,0,4093000,0.669
+249,Kontrol,Laki-laki,32,24.9,Ya,Kota,Puskesmas,1.3,0,Tinggi,143,140,134,2,3,2,3,2,1,3,1,46.2,61.8,Tidak,13.5,1,1483000,0.594
+250,Intervensi,Laki-laki,60,22.2,Tidak,Desa,Puskesmas,1.6,3,Rendah,159,154,154,2,3,1,2,4,2,3,4,40.9,61.5,Tidak,1.6,1,1001000,0.742
+251,Intervensi,Perempuan,40,27.0,Tidak,Desa,Klinik,2.6,1,Tinggi,140,123,127,4,3,5,4,4,4,3,3,53.6,68.2,Tidak,23.8,0,1969000,0.85
+252,Intervensi,Perempuan,55,16.2,Tidak,Pinggiran,Puskesmas,1.94,3,Sedang,168,159,157,5,3,4,3,3,4,2,4,56.6,72.2,Tidak,18.0,0,1446000,0.683
+253,Intervensi,Laki-laki,47,21.6,Tidak,Desa,Klinik,0.71,1,Rendah,147,141,142,5,5,4,3,3,3,2,2,60.6,70.0,Tidak,12.9,1,4750000,0.789
+254,Kontrol,Laki-laki,52,23.4,Tidak,Pinggiran,Klinik,1.03,1,Sedang,145,143,148,4,2,1,2,2,3,3,2,58.5,69.1,Tidak,37.1,0,1535000,0.671
+255,Intervensi,Perempuan,51,24.0,Tidak,Pinggiran,Puskesmas,2.31,6,Sedang,150,144,141,3,3,3,2,4,5,4,5,53.8,82.4,Tidak,42.8,1,1027000,0.627
+256,Kontrol,Laki-laki,55,26.9,Ya,Kota,Puskesmas,1.73,1,Sedang,136,138,125,3,5,5,5,2,2,2,2,50.4,75.8,Tidak,17.5,1,2437000,0.73
+257,Intervensi,Perempuan,47,25.2,Tidak,Pinggiran,Klinik,2.02,6,Sedang,144,140,134,2,2,1,3,3,2,3,4,58.1,74.4,Tidak,49.9,0,1244000,0.614
+258,Intervensi,Laki-laki,37,26.6,Tidak,Kota,Puskesmas,0.86,0,Tinggi,126,128,116,3,3,3,4,4,5,5,4,57.5,71.2,Tidak,45.6,0,2175000,0.659
+259,Intervensi,Perempuan,41,31.0,Ya,Desa,Puskesmas,1.95,0,Tinggi,145,136,129,4,4,4,5,4,4,4,3,66.0,71.3,Ya,41.9,0,5812000,0.761
+260,Kontrol,Laki-laki,62,31.5,Ya,Kota,Klinik,1.3,2,Sedang,149,146,138,3,2,5,3,3,3,3,3,51.8,70.3,Tidak,2.8,1,4607000,0.633
+261,Intervensi,Laki-laki,71,28.6,Ya,Kota,Rumah Sakit,0.62,1,Tinggi,160,151,156,1,1,2,2,2,3,3,3,48.7,58.0,Ya,23.5,0,2413000,0.761
+262,Kontrol,Perempuan,55,31.0,Tidak,Kota,Klinik,1.43,1,Rendah,144,151,132,2,3,2,3,5,5,5,5,54.7,77.2,Tidak,47.1,1,946000,0.698
+263,Kontrol,Perempuan,61,32.9,Tidak,Kota,Rumah Sakit,1.98,0,Sedang,131,136,131,4,5,3,3,4,4,5,4,35.8,61.8,Tidak,41.7,0,1548000,0.729
+264,Kontrol,Laki-laki,63,27.5,Tidak,Kota,Klinik,1.95,1,Tinggi,149,139,140,4,4,4,4,1,3,3,3,40.2,58.1,Tidak,59.9,0,2122000,0.709
+265,Kontrol,Laki-laki,37,20.4,Tidak,Kota,Klinik,1.27,0,Sedang,141,131,142,3,1,2,3,1,2,3,3,48.0,58.5,Tidak,43.1,0,3059000,0.881
+266,Kontrol,Laki-laki,31,30.0,Tidak,Pinggiran,Rumah Sakit,1.64,1,Rendah,136,140,118,2,4,4,2,3,4,3,1,49.3,63.8,Tidak,19.3,0,1151000,0.8
+267,Intervensi,Perempuan,51,22.0,Tidak,Kota,Klinik,1.32,0,Sedang,176,176,170,3,4,4,4,3,3,1,3,65.4,88.4,Tidak,42.8,0,5399000,0.765
+268,Kontrol,Perempuan,31,33.4,Tidak,Kota,Klinik,1.68,1,Rendah,146,148,140,3,4,3,3,2,3,3,1,50.8,75.6,Tidak,20.1,0,1360000,0.75
+269,Intervensi,Laki-laki,49,32.9,Tidak,Desa,Puskesmas,2.47,3,Tinggi,194,179,175,3,4,4,3,3,3,4,4,53.3,75.0,Tidak,17.5,1,2051000,0.756
+270,Intervensi,Perempuan,36,23.9,Ya,Kota,Klinik,2.09,3,Sedang,145,135,146,3,5,4,3,2,1,1,2,61.1,81.1,Tidak,24.1,1,1759000,0.719
+271,Intervensi,Perempuan,45,21.6,Tidak,Desa,Klinik,1.61,0,Rendah,134,124,122,2,1,1,2,3,5,4,4,59.8,80.0,Tidak,20.5,0,1884000,0.761
+272,Kontrol,Perempuan,44,23.2,Tidak,Desa,Klinik,0.95,0,Rendah,146,143,144,5,4,5,5,4,5,3,2,55.1,77.9,Tidak,52.3,0,6208000,0.734
+273,Kontrol,Perempuan,58,25.7,Tidak,Kota,Rumah Sakit,1.07,1,Sedang,138,134,135,3,3,5,4,4,4,3,3,58.4,65.6,Tidak,1.2,1,3730000,0.66
+274,Kontrol,Perempuan,45,31.1,Ya,Pinggiran,Rumah Sakit,2.39,3,Sedang,161,150,163,5,5,5,5,5,3,4,5,56.2,74.7,Tidak,29.3,1,1554000,0.65
+275,Kontrol,Laki-laki,39,21.1,Ya,Kota,Puskesmas,1.22,0,Tinggi,142,136,135,2,4,3,2,2,3,1,4,50.1,68.4,Tidak,8.6,1,3057000,0.743
+276,Kontrol,Perempuan,53,29.5,Tidak,Pinggiran,Klinik,2.25,4,Tinggi,151,145,158,2,2,1,1,2,2,2,2,45.9,70.5,Tidak,46.3,0,1200000,0.656
+277,Kontrol,Laki-laki,85,17.7,Tidak,Pinggiran,Rumah Sakit,0.87,0,Sedang,162,148,153,4,4,5,4,3,2,1,1,39.6,60.1,Tidak,8.5,1,671000,0.638
+278,Intervensi,Perempuan,57,30.9,Ya,Desa,Puskesmas,0.85,1,Tinggi,149,153,133,2,1,1,1,1,1,1,1,60.9,76.8,Tidak,19.1,0,3382000,0.665
+279,Kontrol,Perempuan,31,25.8,Ya,Pinggiran,Klinik,2.61,4,Rendah,153,161,151,3,4,3,2,3,2,2,2,51.1,72.4,Tidak,41.6,0,9960000,0.726
+280,Kontrol,Perempuan,53,26.8,Ya,Desa,Rumah Sakit,2.14,1,Sedang,141,134,152,4,2,3,3,3,2,2,4,57.1,79.4,Ya,25.5,1,1725000,0.668
+281,Kontrol,Laki-laki,80,25.6,Tidak,Pinggiran,Klinik,0.87,1,Tinggi,164,159,157,3,2,2,1,3,3,3,4,49.0,64.1,Tidak,10.1,1,1698000,0.656
+282,Kontrol,Laki-laki,54,29.7,Tidak,Desa,Puskesmas,2.77,0,Sedang,176,171,174,2,3,3,4,3,3,3,2,53.6,75.8,Tidak,12.8,1,802000,0.785
+283,Kontrol,Laki-laki,66,27.5,Tidak,Kota,Rumah Sakit,2.63,1,Sedang,147,141,140,4,3,2,3,2,3,4,2,51.2,69.6,Tidak,23.7,0,876000,0.507
+284,Intervensi,Laki-laki,64,32.8,Tidak,Pinggiran,Klinik,1.88,1,Tinggi,136,133,118,3,3,3,4,3,2,4,2,43.3,62.0,Ya,15.3,0,2609000,0.599
+285,Intervensi,Laki-laki,65,18.9,Ya,Kota,Puskesmas,1.42,1,Rendah,152,140,142,3,5,2,2,4,2,3,3,52.5,75.1,Tidak,2.6,1,2425000,0.778
+286,Intervensi,Perempuan,64,22.4,Tidak,Kota,Puskesmas,1.06,0,Sedang,177,176,175,4,5,3,4,3,2,2,3,38.5,60.6,Tidak,40.6,1,2085000,0.724
+287,Intervensi,Laki-laki,55,20.6,Ya,Desa,Rumah Sakit,1.35,1,Tinggi,147,145,126,3,3,3,4,1,1,2,2,55.5,68.1,Tidak,6.4,1,2144000,0.752
+288,Intervensi,Laki-laki,50,28.9,Tidak,Desa,Puskesmas,2.24,2,Tinggi,173,166,162,3,3,4,5,4,3,4,4,79.2,101.1,Ya,14.4,0,2441000,0.803
+289,Intervensi,Laki-laki,49,19.2,Ya,Kota,Klinik,1.01,1,Tinggi,137,143,129,4,3,4,4,2,3,3,2,64.0,83.3,Tidak,26.8,1,2959000,0.662
+290,Kontrol,Perempuan,53,35.7,Tidak,Pinggiran,Puskesmas,2.38,1,Rendah,148,151,143,2,3,2,3,5,4,3,5,61.2,70.2,Ya,59.5,0,3161000,0.708
+291,Intervensi,Perempuan,57,26.4,Tidak,Kota,Puskesmas,2.93,2,Tinggi,166,158,152,3,2,3,4,2,2,2,3,53.1,79.8,Tidak,24.7,1,4566000,0.754
+292,Intervensi,Laki-laki,38,30.9,Tidak,Desa,Klinik,2.32,0,Rendah,155,148,137,4,4,5,5,3,3,3,2,48.7,73.4,Tidak,25.7,0,3524000,0.66
+293,Intervensi,Laki-laki,49,22.1,Tidak,Kota,Klinik,0.69,0,Tinggi,144,145,129,2,2,1,1,3,4,5,4,51.9,76.2,Tidak,18.5,0,1363000,0.665
+294,Intervensi,Laki-laki,52,26.8,Ya,Kota,Puskesmas,1.13,2,Sedang,177,166,161,5,5,3,5,4,2,1,2,60.9,79.7,Tidak,44.0,0,865000,0.739
+295,Kontrol,Laki-laki,53,28.5,Ya,Desa,Puskesmas,0.8,1,Tinggi,150,142,153,1,1,3,2,3,2,2,1,41.5,56.6,Tidak,17.6,0,4151000,0.764
+296,Intervensi,Laki-laki,49,23.2,Ya,Kota,Puskesmas,1.97,2,Rendah,152,151,136,3,4,3,4,2,3,3,2,74.2,76.6,Tidak,17.8,0,3758000,0.816
+297,Kontrol,Laki-laki,61,25.1,Ya,Kota,Klinik,1.13,1,Rendah,147,149,145,3,2,3,3,4,4,5,4,46.0,67.6,Tidak,9.9,1,2536000,0.72
+298,Intervensi,Perempuan,51,32.2,Ya,Desa,Klinik,1.26,0,Sedang,138,127,135,3,4,3,3,4,2,4,4,52.9,63.9,Tidak,25.6,0,1388000,0.762
+299,Kontrol,Perempuan,48,31.1,Tidak,Kota,Klinik,0.57,1,Tinggi,153,163,143,4,4,4,4,2,3,1,3,59.8,72.7,Tidak,38.9,1,3249000,0.685
+300,Intervensi,Perempuan,38,28.3,Ya,Kota,Puskesmas,2.1,2,Tinggi,170,162,152,4,3,4,3,4,4,2,2,58.6,64.9,Tidak,28.0,1,2878000,0.645

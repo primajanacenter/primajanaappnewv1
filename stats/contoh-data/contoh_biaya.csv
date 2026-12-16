@@ -1,0 +1,11 @@
+item,kategori,aktivitas,unit,jumlah,harga_satuan
+Dokter umum (jam),SDM,Pemeriksaan,Poli Umum,1800,85000
+Perawat (jam),SDM,Pemeriksaan,Poli Umum,3600,45000
+Perawat (jam),SDM,Edukasi,Poli PTM,1200,45000
+Metformin 500 mg (tablet),Obat,Pengobatan,Farmasi,90000,250
+Amlodipin 5 mg (tablet),Obat,Pengobatan,Farmasi,60000,300
+Strip gula darah,Bahan habis pakai,Pemeriksaan,Laboratorium,6000,9000
+Tensimeter digital (penyusutan),Alat,Pemeriksaan,Poli PTM,4,650000
+Listrik & air,Overhead,Pendukung,Umum,12,3500000
+Administrasi (jam),SDM,Pendukung,Umum,2000,35000
+Leaflet edukasi,Bahan habis pakai,Edukasi,Poli PTM,3000,1500

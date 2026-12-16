@@ -1,0 +1,36 @@
+Primajana Q: third-party notices / pemberitahuan pihak ketiga
+
+Libraries loaded on demand from public CDNs (only when the feature is used)
+- PDF.js 4.x (reading and displaying PDF files). Copyright (c) Mozilla Foundation.
+  Apache License 2.0. https://mozilla.github.io/pdf.js/  (cdn.jsdelivr.net)
+- SheetJS Community Edition (Excel import). Copyright (c) SheetJS LLC. Apache License 2.0.
+  https://sheetjs.com  (cdn.sheetjs.com)
+- Transformers.js 3.x (experimental in-browser transcription). Copyright (c) Hugging Face.
+  Apache License 2.0. https://github.com/huggingface/transformers.js  (cdn.jsdelivr.net)
+- Whisper models converted to ONNX (onnx-community/whisper-tiny, -base, -small), downloaded
+  from huggingface.co. Whisper: Copyright (c) OpenAI, MIT License.
+- Google Identity Services (sign-in), loaded from accounts.google.com.
+
+Standards
+- REFI-QDA Project Exchange (.qdpx), REFI-QDA Standard 1.5, https://www.qdasoftware.org
+  (open standard; used for interoperability with other qualitative software).
+
+Reporting checklists (item labels paraphrased; please cite the originals)
+- COREQ: Tong A, Sainsbury P, Craig J. Consolidated criteria for reporting qualitative
+  research (COREQ). Int J Qual Health Care. 2007;19(6):349-57.
+- SRQR: O'Brien BC, Harris IB, Beckman TJ, Reed DA, Cook DA. Standards for reporting
+  qualitative research. Acad Med. 2014;89(9):1245-51.
+
+Embedded content written for Primajana Q
+- Indonesian and English stop-word lists, Indonesian stemming rules and sentiment word
+  lists were written for this application.
+- Sample data (contoh-data/, the sample projects and the audio sample) are synthetic and
+  describe no real person. The audio sample was synthesised with the Flite speech engine
+  (Carnegie Mellon University, BSD-style licence) through FFmpeg.
+
+Optional AI services (used only with the user's own API key, called directly from the browser)
+- Anthropic, OpenAI, Google Gemini or an OpenAI-compatible endpoint chosen by the user.
+  Their own terms of service and data policies apply.
+
+Validation references (used only for testing, not distributed)
+- scikit-learn, krippendorff (Santiago Castro), SciPy, NumPy, R (readr, dplyr, tidyr, stringi).

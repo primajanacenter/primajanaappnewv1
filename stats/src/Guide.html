@@ -1,0 +1,827 @@
+<script>
+/*
+ * Primajana Stats: test guide (description, assumptions, when to use, simple examples, research questions,
+ * variable requirements, how to read results), field tooltips, and the Navigator decision tree.
+ * Every text is a pair [Bahasa Indonesia, English].
+ */
+var PJS = (typeof PJS !== 'undefined') ? PJS : {};
+(function (P) {
+  'use strict';
+  var T = {};
+  // d: what it is, w: when to use, a: assumptions, v: variable requirements, e: simple example, q: research question, r: how to read
+  function G(id, o) { T[id] = o; }
+
+  G('descriptives', {
+    d: ['Statistik deskriptif merangkum data angka menjadi beberapa nilai penting: rata-rata (mean), nilai tengah (median), sebaran data (simpangan baku atau SD), nilai terkecil, nilai terbesar, dan bentuk sebaran data.', 'Descriptive statistics summarise numeric data into a few key values: the average (mean), the middle value (median), the spread (standard deviation, SD), the smallest and largest values, and the shape of the distribution.'],
+    w: ['Dipakai di awal setiap penelitian untuk mengenali data sebelum melakukan uji lain, dan untuk mengisi tabel karakteristik responden.', 'Used at the start of every study to get to know the data before other tests, and to fill in the table of participant characteristics.'],
+    a: [['Tidak ada asumsi khusus.', 'No special assumptions.'], ['Jika data miring (tidak normal), laporkan median dan IQR, bukan rata-rata dan SD.', 'If the data are skewed (not normal), report the median and IQR instead of the mean and SD.']],
+    v: [['Variabel yang dirangkum: numerik (skala interval atau rasio), misalnya umur, berat badan, tekanan darah.', 'Variables to summarise: numeric (interval or ratio scale), e.g. age, weight, blood pressure.'], ['Variabel kelompok (boleh dikosongkan): kategori (nominal atau ordinal), misalnya jenis kelamin.', 'Grouping variable (optional): categorical (nominal or ordinal), e.g. sex.']],
+    e: ['Kamu menimbang 10 temanmu. Rata-rata berat mereka 30 kg, yang paling ringan 25 kg dan yang paling berat 36 kg. Itulah statistik deskriptif: cara singkat menceritakan banyak angka.', 'You weigh 10 friends. Their average weight is 30 kg, the lightest is 25 kg and the heaviest is 36 kg. That is descriptive statistics: a short way to tell the story of many numbers.'],
+    q: ['Berapa rata-rata umur dan indeks massa tubuh (IMT) pasien hipertensi di Puskesmas X?', 'What are the mean age and body mass index (BMI) of hypertensive patients at Health Centre X?'],
+    r: ['Untuk data yang normal, laporkan Mean dan SD. Jika uji Shapiro-Wilk memberi p < 0,05 (data tidak normal), laporkan Median dan IQR (Q1 sampai Q3).', 'For normally distributed data report the Mean and SD. If the Shapiro-Wilk test gives p < .05 (not normal), report the Median and IQR (Q1 to Q3).']
+  });
+  G('frequencies', {
+    d: ['Tabel frekuensi menghitung berapa banyak (n) dan berapa persen (%) data pada setiap kategori.', 'A frequency table counts how many (n) and what percentage (%) of the data fall into each category.'],
+    w: ['Untuk menggambarkan variabel kategori seperti jenis kelamin, pendidikan, atau status merokok.', 'To describe categorical variables such as sex, education or smoking status.'],
+    a: [['Tidak ada asumsi khusus.', 'No special assumptions.'], ['Perhatikan jumlah data kosong (missing).', 'Check the number of missing values.']],
+    v: [['Variabel kategori (nominal atau ordinal). Angka dengan sedikit nilai berbeda juga bisa.', 'Categorical variables (nominal or ordinal). Numbers with only a few distinct values also work.']],
+    e: ['Di kelasmu ada 30 anak: 18 anak suka sepak bola dan 12 anak suka bulu tangkis. Tabel frekuensi menuliskan 18 anak (60%) dan 12 anak (40%).', 'Your class has 30 children: 18 like football and 12 like badminton. A frequency table shows 18 children (60%) and 12 children (40%).'],
+    q: ['Berapa persen responden yang merokok?', 'What percentage of respondents smoke?'],
+    r: ['Kolom n adalah jumlah, % adalah persen dari seluruh data, % valid adalah persen tanpa data kosong, dan % kumulatif dipakai untuk kategori berurutan.', 'n is the count, % is the share of all records, valid % excludes missing values, and cumulative % is used for ordered categories.']
+  });
+  G('ttestInd', {
+    d: ['Uji t independen membandingkan rata-rata satu variabel angka antara dua kelompok yang orangnya berbeda.', 'The independent t-test compares the mean of a numeric variable between two groups made up of different people.'],
+    w: ['Ketika ada tepat dua kelompok terpisah (misalnya intervensi dan kontrol, laki-laki dan perempuan) dan kamu ingin tahu apakah rata-ratanya berbeda.', 'When there are exactly two separate groups (e.g. intervention and control, men and women) and you want to know whether their means differ.'],
+    a: [['Data di setiap kelompok kira-kira berdistribusi normal (cek Shapiro-Wilk). Bila tiap kelompok berisi lebih dari 30 orang, asumsi ini lebih longgar.', 'Data in each group are roughly normal (check Shapiro-Wilk). With more than 30 per group this matters less.'], ['Kedua kelompok saling bebas (orangnya berbeda).', 'The two groups are independent (different people).'], ['Varians kedua kelompok sama (uji Levene). Jika tidak sama, baca baris Welch.', 'Equal variances (Levene test). If unequal, read the Welch row.'], ['Jika data tidak normal dan sampel kecil, gunakan Mann-Whitney U.', 'If data are not normal and the sample is small, use Mann-Whitney U.']],
+    v: [['Variabel terikat: numerik (interval atau rasio), misalnya tekanan darah.', 'Dependent variable: numeric (interval or ratio), e.g. blood pressure.'], ['Variabel kelompok: kategori (nominal) dengan tepat 2 kategori.', 'Grouping variable: categorical (nominal) with exactly 2 categories.']],
+    e: ['Kelas A dan kelas B ikut ulangan matematika. Rata-rata kelas A 80 dan kelas B 75. Apakah selisih 5 ini benar-benar berbeda, atau hanya kebetulan? Uji t yang menjawabnya.', 'Class A and class B take the same maths test. Class A averages 80 and class B 75. Is this 5-point gap a real difference or just luck? The t-test answers that.'],
+    q: ['Apakah rata-rata tekanan darah sistolik akhir berbeda antara kelompok intervensi dan kelompok kontrol?', 'Does the mean final systolic blood pressure differ between the intervention and control groups?'],
+    r: ['Lihat nilai p. Jika p < 0,05, rata-rata kedua kelompok berbeda secara bermakna. Beda rerata dan IK 95% menunjukkan besar selisihnya, dan d Cohen menunjukkan besar efek (0,2 kecil, 0,5 sedang, 0,8 besar).', 'Look at the p value. If p < .05 the group means differ significantly. The mean difference and 95% CI show the size of the gap, and Cohen\'s d the effect size (0.2 small, 0.5 medium, 0.8 large).']
+  });
+  G('ttestPaired', {
+    d: ['Uji t berpasangan membandingkan dua pengukuran pada orang yang sama, misalnya sebelum dan sesudah perlakuan.', 'The paired t-test compares two measurements taken on the same people, for example before and after treatment.'],
+    w: ['Desain sebelum-sesudah (pre-post), pengukuran kiri dan kanan, atau pasangan yang dicocokkan.', 'Before-after (pre-post) designs, left and right measurements, or matched pairs.'],
+    a: [['Selisih setiap pasangan kira-kira berdistribusi normal.', 'The differences between pairs are roughly normal.'], ['Setiap pasangan berasal dari orang yang sama atau dipasangkan dengan sengaja.', 'Each pair comes from the same person or a deliberately matched pair.'], ['Jika selisih tidak normal dan sampel kecil, gunakan uji Wilcoxon.', 'If the differences are not normal and the sample is small, use the Wilcoxon test.']],
+    v: [['Dua variabel numerik (interval atau rasio) pada baris yang sama: pengukuran pertama dan pengukuran kedua.', 'Two numeric variables (interval or ratio) on the same row: the first and the second measurement.']],
+    e: ['Kamu mengukur tinggi 10 tanaman kacang pada hari Senin, lalu mengukurnya lagi hari Jumat. Karena tanamannya sama, kita lihat selisih setiap tanaman: apakah benar-benar bertambah tinggi?', 'You measure 10 bean plants on Monday and again on Friday. Because they are the same plants, we look at how much each one changed: did they really grow?'],
+    q: ['Apakah tekanan darah sistolik pasien turun setelah 3 bulan mengikuti program senam?', 'Does patients\' systolic blood pressure fall after 3 months of an exercise programme?'],
+    r: ['p < 0,05 berarti ada perubahan yang bermakna. Rerata selisih menunjukkan arah dan besar perubahan; nilai negatif berarti turun.', 'p < .05 means a significant change. The mean difference shows direction and size; a negative value means a decrease.']
+  });
+  G('ttestOne', {
+    d: ['Uji t satu sampel membandingkan rata-rata satu kelompok dengan satu angka patokan.', 'The one-sample t-test compares the mean of one group with a fixed reference value.'],
+    w: ['Ketika ada nilai standar atau target, misalnya IMT normal 25 atau target kadar Hb 12.', 'When there is a standard or target value, e.g. a normal BMI of 25 or a haemoglobin target of 12.'],
+    a: [['Data kira-kira normal, atau jumlah sampel cukup besar.', 'Data are roughly normal, or the sample is reasonably large.'], ['Setiap pengamatan saling bebas.', 'Observations are independent.']],
+    v: [['Satu variabel numerik (interval atau rasio). Nilai patokan diisi sendiri.', 'One numeric variable (interval or ratio). You type the reference value.']],
+    e: ['Guru bilang anak kelas 4 rata-rata bisa lompat tali 50 kali. Kamu menghitung lompatan 12 temanmu. Apakah rata-rata kelasmu berbeda dari 50?', 'The teacher says 4th graders can skip rope 50 times on average. You count 12 friends\' skips. Is your class average different from 50?'],
+    q: ['Apakah rata-rata IMT pegawai kantor X berbeda dari batas normal 25 kg/m²?', 'Does the mean BMI of office workers at X differ from the normal limit of 25 kg/m²?'],
+    r: ['p < 0,05 berarti rata-rata berbeda dari patokan. Beda rerata positif berarti di atas patokan.', 'p < .05 means the mean differs from the reference. A positive mean difference means above the reference.']
+  });
+  G('anova', {
+    d: ['ANOVA satu arah membandingkan rata-rata satu variabel angka di antara tiga kelompok atau lebih.', 'One-way ANOVA compares the mean of a numeric variable across three or more groups.'],
+    w: ['Ketika kelompoknya lebih dari dua, misalnya tingkat pendidikan SD, SMP, SMA, dan perguruan tinggi.', 'When there are more than two groups, e.g. primary, junior, senior school and university education.'],
+    a: [['Data di setiap kelompok kira-kira normal.', 'Data in each group are roughly normal.'], ['Varians antar kelompok sama (uji Levene). Jika tidak, gunakan Welch ANOVA.', 'Equal variances (Levene test). If not, use Welch ANOVA.'], ['Kelompok saling bebas.', 'Groups are independent.'], ['Jika data tidak normal dan sampel kecil, gunakan Kruskal-Wallis.', 'If data are not normal and samples are small, use Kruskal-Wallis.']],
+    v: [['Variabel terikat: numerik (interval atau rasio).', 'Dependent variable: numeric (interval or ratio).'], ['Variabel kelompok: kategori dengan 3 kategori atau lebih.', 'Grouping variable: categorical with 3 or more categories.']],
+    e: ['Kelas A, B, dan C berlomba mengumpulkan sampah plastik. ANOVA memeriksa apakah rata-rata sampah yang dikumpulkan setiap kelas berbeda. Kalau berbeda, uji lanjut (post hoc) memberi tahu kelas mana yang berbeda.', 'Classes A, B and C compete to collect plastic waste. ANOVA checks whether the average amount differs between classes. If it does, post hoc tests tell you which classes differ.'],
+    q: ['Apakah rata-rata kadar gula darah berbeda menurut tingkat pendidikan?', 'Does mean blood glucose differ by education level?'],
+    r: ['Lihat p pada uji F. p < 0,05 berarti minimal ada satu kelompok yang berbeda. Tabel post hoc menunjukkan pasangan mana yang berbeda (p terkoreksi < 0,05). η² menunjukkan besar efek.', 'Look at the p value of the F test. p < .05 means at least one group differs. The post hoc table shows which pairs differ (adjusted p < .05). η² shows the effect size.']
+  });
+  G('chisq', {
+    d: ['Uji chi-square memeriksa apakah ada hubungan antara dua variabel kategori menggunakan tabel silang.', 'The chi-square test checks whether two categorical variables are related, using a cross-table.'],
+    w: ['Untuk dua variabel kategori, misalnya merokok (ya atau tidak) dan diabetes (ya atau tidak).', 'For two categorical variables, e.g. smoking (yes or no) and diabetes (yes or no).'],
+    a: [['Setiap orang hanya masuk ke satu sel tabel.', 'Each person falls into only one cell.'], ['Nilai harapan setiap sel minimal 5. Untuk tabel 2×2 yang tidak memenuhi, gunakan uji Fisher.', 'Expected count in each cell is at least 5. For 2×2 tables that fail this, use Fisher\'s test.'], ['Pengamatan saling bebas.', 'Observations are independent.']],
+    v: [['Dua variabel kategori (nominal atau ordinal).', 'Two categorical variables (nominal or ordinal).']],
+    e: ['Kamu bertanya kepada teman: laki-laki atau perempuan, dan lebih suka es krim cokelat atau vanila? Chi-square memeriksa apakah pilihan rasa ada hubungannya dengan jenis kelamin, atau hanya acak.', 'You ask friends whether they are boys or girls and whether they prefer chocolate or vanilla ice cream. Chi-square checks whether flavour choice is related to sex, or just random.'],
+    q: ['Apakah ada hubungan antara kebiasaan merokok dan kejadian diabetes?', 'Is smoking associated with diabetes?'],
+    r: ['p < 0,05 berarti ada hubungan. Persen baris atau kolom menunjukkan arah hubungan, dan Cramér\'s V menunjukkan kekuatannya.', 'p < .05 means there is an association. Row or column percentages show its direction and Cramér\'s V its strength.']
+  });
+  G('epi2x2', {
+    d: ['Menghitung ukuran hubungan epidemiologi dari tabel 2×2: odds ratio (OR), risiko relatif (RR) atau rasio prevalens (PR), beda risiko (RD), dan jumlah yang perlu diobati (NNT).', 'Computes epidemiological measures from a 2×2 table: odds ratio (OR), relative risk (RR) or prevalence ratio (PR), risk difference (RD) and number needed to treat (NNT).'],
+    w: ['Ketika paparan dan penyakit masing-masing punya 2 kategori. Kohort memakai RR, kasus-kontrol memakai OR, potong lintang memakai PR atau OR.', 'When both exposure and disease have 2 categories. Cohort studies use RR, case-control studies use OR, cross-sectional studies use PR or OR.'],
+    a: [['Desain penelitian dipilih dengan benar.', 'The study design is chosen correctly.'], ['Pengamatan saling bebas.', 'Observations are independent.'], ['Jika ada sel bernilai nol, hasil memakai koreksi.', 'If a cell is zero, a correction is applied.']],
+    v: [['Paparan: kategori dengan 2 tingkat (ya atau tidak).', 'Exposure: categorical with 2 levels (yes or no).'], ['Hasil (outcome): kategori dengan 2 tingkat (sakit atau tidak). Bisa juga langsung mengisi angka a, b, c, d.', 'Outcome: categorical with 2 levels (ill or not). You can also type the counts a, b, c, d directly.']],
+    e: ['Dari 20 anak yang jajan sembarangan, 8 anak sakit perut. Dari 20 anak yang membawa bekal, 2 anak sakit perut. Risiko sakit perut pada anak yang jajan 4 kali lebih besar. Itulah risiko relatif (RR = 4).', 'Of 20 children who buy street snacks, 8 get a stomach ache. Of 20 who bring lunch from home, 2 do. The risk is 4 times higher among snack buyers. That is the relative risk (RR = 4).'],
+    q: ['Apakah perokok berisiko lebih tinggi mengalami diabetes dibanding bukan perokok?', 'Do smokers have a higher risk of diabetes than non-smokers?'],
+    r: ['OR atau RR lebih dari 1 berarti paparan meningkatkan risiko; kurang dari 1 berarti melindungi. Hasil bermakna jika IK 95% tidak mencakup angka 1.', 'An OR or RR above 1 means the exposure increases risk; below 1 means it is protective. The result is significant if the 95% CI does not include 1.']
+  });
+  G('diagnostic', {
+    d: ['Menilai seberapa baik sebuah tes (misalnya tes cepat) dibanding tes baku emas: sensitivitas, spesifisitas, nilai prediksi positif dan negatif, serta rasio kemungkinan.', 'Assesses how well a test (e.g. a rapid test) performs against a gold standard: sensitivity, specificity, positive and negative predictive values, and likelihood ratios.'],
+    w: ['Untuk validasi alat skrining atau tes diagnostik.', 'To validate a screening tool or diagnostic test.'],
+    a: [['Ada baku emas yang dapat dipercaya.', 'A trustworthy gold standard exists.'], ['Tes dan baku emas dilakukan pada orang yang sama.', 'Both tests are done on the same people.'], ['Nilai prediksi (PPV dan NPV) bergantung pada prevalensi penyakit.', 'Predictive values (PPV and NPV) depend on disease prevalence.']],
+    v: [['Hasil tes: kategori dengan 2 tingkat (positif atau negatif).', 'Test result: categorical with 2 levels (positive or negative).'], ['Baku emas: kategori dengan 2 tingkat (sakit atau tidak). Bisa juga mengisi angka TP, FP, FN, TN.', 'Gold standard: categorical with 2 levels (diseased or not). You can also type TP, FP, FN, TN counts.']],
+    e: ['Ada alat yang katanya bisa menebak apakah buah mangga manis. Kamu mencoba alat itu pada 100 mangga, lalu mencicipi semuanya. Berapa mangga manis yang berhasil ditebak manis (sensitivitas), dan berapa mangga asam yang benar ditebak asam (spesifisitas)?', 'A gadget claims it can tell whether a mango is sweet. You try it on 100 mangoes and then taste them all. How many sweet mangoes did it call sweet (sensitivity), and how many sour ones did it correctly call sour (specificity)?'],
+    q: ['Seberapa akurat tes gula darah cepat untuk mendeteksi diabetes dibanding pemeriksaan laboratorium?', 'How accurate is a rapid glucose test for detecting diabetes compared with laboratory testing?'],
+    r: ['Sensitivitas tinggi berarti jarang melewatkan orang sakit (baik untuk skrining). Spesifisitas tinggi berarti jarang salah menyebut orang sehat sebagai sakit. LR+ di atas 10 dan LR− di bawah 0,1 menunjukkan tes sangat berguna.', 'High sensitivity means few sick people are missed (good for screening). High specificity means few healthy people are wrongly labelled. LR+ above 10 and LR− below 0.1 indicate a very useful test.']
+  });
+  G('roc', {
+    d: ['Kurva ROC dan AUC mengukur kemampuan sebuah nilai angka (misalnya kadar gula) membedakan orang sakit dan tidak sakit, sekaligus mencari titik potong terbaik.', 'The ROC curve and AUC measure how well a numeric value (e.g. glucose level) separates ill from healthy people, and find the best cut-off.'],
+    w: ['Untuk menentukan titik potong (cut-off) sebuah pemeriksaan atau skor.', 'To choose the cut-off of a test or score.'],
+    a: [['Status penyakit (2 kategori) diketahui dengan benar.', 'Disease status (2 categories) is known correctly.'], ['Nilai prediktor berupa angka atau kategori berurutan.', 'The predictor is numeric or ordered.']],
+    v: [['Prediktor: numerik.', 'Predictor: numeric.'], ['Status: kategori dengan 2 tingkat.', 'Status: categorical with 2 levels.']],
+    e: ['Guru ingin memakai tinggi badan untuk menebak siapa yang bisa meraih ring basket. Kurva ROC mencoba semua batas tinggi (130 cm, 135 cm, dan seterusnya) dan memberi tahu batas mana yang tebakannya paling tepat.', 'A teacher wants to use height to guess who can reach the basketball hoop. The ROC curve tries every height limit (130 cm, 135 cm and so on) and shows which limit guesses best.'],
+    q: ['Berapa titik potong kadar gula darah terbaik untuk mendeteksi diabetes?', 'What is the best blood glucose cut-off for detecting diabetes?'],
+    r: ['AUC 0,5 sama seperti menebak dengan melempar koin; 0,7 sampai 0,8 cukup; 0,8 sampai 0,9 baik; di atas 0,9 sangat baik. Titik potong Youden menyeimbangkan sensitivitas dan spesifisitas.', 'An AUC of 0.5 is no better than tossing a coin; 0.7 to 0.8 is fair; 0.8 to 0.9 good; above 0.9 excellent. The Youden cut-off balances sensitivity and specificity.']
+  });
+  G('correlation', {
+    d: ['Korelasi mengukur kekuatan dan arah hubungan dua variabel angka, dengan nilai r dari −1 sampai 1.', 'Correlation measures the strength and direction of the relationship between two numeric variables, with r from −1 to 1.'],
+    w: ['Untuk melihat apakah dua hal cenderung naik atau turun bersama.', 'To see whether two things tend to rise or fall together.'],
+    a: [['Pearson: hubungan linear, data kira-kira normal, tanpa pencilan ekstrem.', 'Pearson: linear relationship, roughly normal data, no extreme outliers.'], ['Spearman: untuk data ordinal atau data yang tidak normal.', 'Spearman: for ordinal or non-normal data.']],
+    v: [['Dua atau lebih variabel numerik (atau ordinal untuk Spearman).', 'Two or more numeric variables (or ordinal for Spearman).']],
+    e: ['Semakin lama kamu belajar, biasanya nilai ulanganmu makin tinggi. Korelasi mengukur seberapa kuat hubungan antara lama belajar dan nilai itu.', 'The longer you study, the higher your test score usually is. Correlation measures how strong that link between study time and score is.'],
+    q: ['Apakah ada hubungan antara IMT dan kadar gula darah?', 'Is BMI related to blood glucose?'],
+    r: ['Tanda r menunjukkan arah: positif berarti searah, negatif berarti berlawanan. Besarnya: di bawah 0,3 lemah, 0,3 sampai 0,5 sedang, di atas 0,5 kuat. p < 0,05 berarti hubungan bermakna. Korelasi bukan bukti sebab-akibat.', 'The sign of r gives the direction: positive means same direction, negative means opposite. Size: below 0.3 weak, 0.3 to 0.5 moderate, above 0.5 strong. p < .05 means significant. Correlation does not prove cause and effect.']
+  });
+  G('linreg', {
+    d: ['Regresi linear memperkirakan nilai variabel angka (hasil) dari satu atau beberapa variabel lain (prediktor), dan menunjukkan besar perubahan hasil untuk setiap kenaikan prediktor.', 'Linear regression predicts a numeric outcome from one or more other variables (predictors) and shows how much the outcome changes for each increase in a predictor.'],
+    w: ['Untuk menjelaskan atau memprediksi hasil berupa angka dengan beberapa faktor sekaligus, sambil mengendalikan variabel pengganggu.', 'To explain or predict a numeric outcome from several factors at once while controlling for confounders.'],
+    a: [['Hubungan prediktor dan hasil berbentuk garis lurus (linear).', 'The relationship between predictors and outcome is linear.'], ['Residual normal dan variansnya tetap (lihat plot residual).', 'Residuals are normal with constant variance (see the residual plot).'], ['Tidak ada multikolinearitas (VIF di bawah 10).', 'No multicollinearity (VIF below 10).'], ['Pengamatan saling bebas.', 'Observations are independent.']],
+    v: [['Variabel terikat: numerik (interval atau rasio).', 'Dependent variable: numeric (interval or ratio).'], ['Prediktor: numerik dan/atau kategori (kategori otomatis dijadikan variabel dummy).', 'Predictors: numeric and/or categorical (categories become dummy variables automatically).']],
+    e: ['Tanaman yang lebih sering disiram biasanya lebih tinggi. Regresi menghitung: setiap tambahan 1 kali siram per minggu, tanaman bertambah tinggi berapa sentimeter.', 'Plants watered more often are usually taller. Regression works out how many centimetres taller a plant grows for each extra watering per week.'],
+    q: ['Faktor apa saja (umur, IMT, merokok) yang memengaruhi tekanan darah sistolik?', 'Which factors (age, BMI, smoking) affect systolic blood pressure?'],
+    r: ['R² menunjukkan persen variasi hasil yang dapat dijelaskan model. Koefisien B adalah perubahan hasil untuk kenaikan 1 satuan prediktor. Prediktor bermakna jika p < 0,05.', 'R² is the share of outcome variation explained by the model. B is the change in outcome for a 1-unit increase in the predictor. A predictor is significant if p < .05.']
+  });
+  G('logreg', {
+    d: ['Regresi logistik biner memperkirakan peluang terjadinya suatu kejadian (ya atau tidak) dari beberapa faktor. Hasilnya berupa odds ratio yang sudah disesuaikan.', 'Binary logistic regression estimates the chance of a yes/no event from several factors. The results are adjusted odds ratios.'],
+    w: ['Ketika hasil hanya punya 2 kategori dan kamu ingin mencari faktor risikonya secara bersamaan.', 'When the outcome has only 2 categories and you want to study several risk factors together.'],
+    a: [['Hasil memiliki 2 kategori.', 'The outcome has 2 categories.'], ['Pengamatan saling bebas.', 'Observations are independent.'], ['Tidak ada multikolinearitas.', 'No multicollinearity.'], ['Minimal sekitar 10 kejadian untuk setiap prediktor.', 'At least about 10 events per predictor.']],
+    v: [['Variabel terikat: kategori dengan 2 tingkat.', 'Dependent variable: categorical with 2 levels.'], ['Prediktor: numerik dan/atau kategori.', 'Predictors: numeric and/or categorical.']],
+    e: ['Kamu ingin menebak apakah besok hujan (ya atau tidak) dari mendungnya langit dan lembapnya udara. Regresi logistik menghitung seberapa besar setiap tanda menaikkan peluang hujan.', 'You want to guess whether it will rain tomorrow (yes or no) from how cloudy and humid it is. Logistic regression works out how much each sign raises the chance of rain.'],
+    q: ['Faktor apa yang berhubungan dengan kejadian diabetes setelah memperhitungkan umur dan IMT?', 'Which factors are associated with diabetes after accounting for age and BMI?'],
+    r: ['OR di atas 1 menaikkan peluang kejadian, di bawah 1 menurunkan. Bermakna jika p < 0,05 dan IK 95% tidak mencakup 1. R² Nagelkerke dan uji Hosmer-Lemeshow (p > 0,05 berarti model cocok) menilai kualitas model.', 'An OR above 1 raises the odds of the event, below 1 lowers them. Significant if p < .05 and the 95% CI excludes 1. Nagelkerke R² and the Hosmer-Lemeshow test (p > .05 means good fit) assess the model.']
+  });
+  G('km', {
+    d: ['Kaplan-Meier menggambarkan peluang bertahan (belum mengalami kejadian) dari waktu ke waktu. Uji log-rank membandingkan kurva antar kelompok.', 'Kaplan-Meier shows the probability of remaining event-free over time. The log-rank test compares the curves between groups.'],
+    w: ['Untuk data waktu sampai kejadian (meninggal, kambuh, sembuh) ketika sebagian subjek belum mengalami kejadian sampai akhir pengamatan (tersensor).', 'For time-to-event data (death, relapse, recovery) when some subjects have not had the event by the end of follow-up (censored).'],
+    a: [['Sensor tidak berhubungan dengan peluang terjadinya kejadian.', 'Censoring is unrelated to the chance of the event.'], ['Titik awal waktu sama artinya bagi semua subjek.', 'The starting point means the same for every subject.'], ['Uji log-rank paling tepat bila kurva tidak saling bersilangan.', 'The log-rank test works best when curves do not cross.']],
+    v: [['Waktu: numerik (hari, bulan, atau tahun).', 'Time: numeric (days, months or years).'], ['Status kejadian: kategori (misalnya 1 = kejadian, 0 = tersensor).', 'Event status: categorical (e.g. 1 = event, 0 = censored).'], ['Kelompok (boleh dikosongkan): kategori.', 'Group (optional): categorical.']],
+    e: ['Kamu menanam 20 bibit dan setiap minggu mencatat berapa yang masih hidup. Kurva Kaplan-Meier menggambar berapa persen bibit yang masih hidup setiap minggu. Bibit yang dibawa pulang temanmu sebelum percobaan selesai disebut tersensor.', 'You plant 20 seedlings and count every week how many are still alive. The Kaplan-Meier curve shows the percentage still alive each week. Seedlings a friend takes home before the end are called censored.'],
+    q: ['Apakah ketahanan hidup pasien dengan diabetes berbeda dengan pasien tanpa diabetes?', 'Does survival differ between patients with and without diabetes?'],
+    r: ['Kurva yang lebih tinggi berarti ketahanan lebih baik. Median survival adalah waktu ketika separuh subjek sudah mengalami kejadian. Log-rank p < 0,05 berarti kurva antar kelompok berbeda.', 'A higher curve means better survival. Median survival is the time by which half the subjects have had the event. Log-rank p < .05 means the curves differ.']
+  });
+  G('anovaFact', {
+    d: ['ANOVA faktorial menguji pengaruh dua atau tiga faktor kategori sekaligus terhadap satu variabel angka, termasuk interaksi antar faktor. Jika ditambah kovariat angka, disebut ANCOVA.', 'Factorial ANOVA tests the effects of two or three categorical factors on one numeric variable at the same time, including interactions. Adding a numeric covariate makes it ANCOVA.'],
+    w: ['Untuk desain dengan beberapa faktor (misalnya kelompok perlakuan dan jenis kelamin), atau untuk membandingkan kelompok sambil mengendalikan nilai awal atau umur.', 'For designs with several factors (e.g. treatment group and sex), or to compare groups while controlling for baseline values or age.'],
+    a: [['Residual berdistribusi normal.', 'Residuals are normal.'], ['Varians antar sel sama (uji Levene).', 'Equal variances across cells (Levene test).'], ['Pengamatan saling bebas.', 'Observations are independent.'], ['Untuk ANCOVA: hubungan kovariat dan hasil linear dan sama di setiap kelompok.', 'For ANCOVA: the covariate relates linearly to the outcome, equally in every group.']],
+    v: [['Variabel terikat: numerik.', 'Dependent variable: numeric.'], ['Faktor: 1 sampai 3 variabel kategori.', 'Factors: 1 to 3 categorical variables.'], ['Kovariat (boleh dikosongkan): numerik.', 'Covariates (optional): numeric.']],
+    e: ['Kamu menguji apakah pupuk (dipakai atau tidak) dan sinar matahari (banyak atau sedikit) membuat tanaman lebih tinggi. ANOVA faktorial juga melihat apakah pupuk bekerja lebih baik kalau sinarnya banyak. Itulah yang disebut interaksi.', 'You test whether fertiliser (used or not) and sunlight (plenty or little) make plants taller. Factorial ANOVA also checks whether fertiliser works better with plenty of sun. That is called an interaction.'],
+    q: ['Apakah pengaruh program edukasi terhadap kepatuhan minum obat berbeda antara laki-laki dan perempuan, setelah dikendalikan umur?', 'Does the effect of an education programme on medication adherence differ between men and women, after controlling for age?'],
+    r: ['Lihat p setiap baris (efek utama dan interaksi). Jika interaksi bermakna, baca plot interaksi lebih dulu. η² parsial menunjukkan besar efek (0,01 kecil, 0,06 sedang, 0,14 besar).', 'Check the p value of each row (main effects and interactions). If an interaction is significant, read the interaction plot first. Partial η² shows effect size (0.01 small, 0.06 medium, 0.14 large).']
+  });
+  G('rmAnova', {
+    d: ['ANOVA pengukuran berulang membandingkan rata-rata tiga pengukuran atau lebih pada orang yang sama, misalnya pada bulan 0, 3, dan 6.', 'Repeated-measures ANOVA compares the means of three or more measurements on the same people, e.g. at months 0, 3 and 6.'],
+    w: ['Untuk data yang diukur berkali-kali pada subjek yang sama (longitudinal).', 'For data measured several times on the same subjects (longitudinal).'],
+    a: [['Data kira-kira normal pada setiap waktu.', 'Data are roughly normal at each time point.'], ['Sferisitas (uji Mauchly). Jika dilanggar, pakai koreksi Greenhouse-Geisser atau Huynh-Feldt.', 'Sphericity (Mauchly test). If violated, use the Greenhouse-Geisser or Huynh-Feldt correction.'], ['Data lengkap pada semua waktu pengukuran.', 'Complete data at every time point.'], ['Alternatif nonparametrik: uji Friedman.', 'Non-parametric alternative: the Friedman test.']],
+    v: [['Tiga atau lebih variabel numerik, satu variabel untuk setiap waktu pengukuran, dipilih sesuai urutan waktu.', 'Three or more numeric variables, one per time point, selected in time order.']],
+    e: ['Kamu menimbang anak kucingmu setiap bulan selama 3 bulan. ANOVA berulang menjawab: apakah berat kucing benar-benar berubah dari bulan ke bulan?', 'You weigh your kitten every month for 3 months. Repeated-measures ANOVA answers: does its weight really change from month to month?'],
+    q: ['Apakah tekanan darah pasien berubah bermakna pada bulan 0, 3, dan 6 selama program?', 'Does patients\' blood pressure change significantly at months 0, 3 and 6 of the programme?'],
+    r: ['Cek uji Mauchly dulu. Jika p Mauchly < 0,05, baca baris Greenhouse-Geisser. p < 0,05 berarti ada perubahan, dan tabel post hoc menunjukkan waktu mana yang berbeda.', 'Check Mauchly\'s test first. If its p < .05, read the Greenhouse-Geisser row. p < .05 means a change occurred, and the post hoc table shows which times differ.']
+  });
+  G('poisson', {
+    d: ['Regresi Poisson memodelkan data hitungan (0, 1, 2, dan seterusnya) seperti jumlah kunjungan atau jumlah kasus. Hasilnya berupa rasio angka kejadian (IRR).', 'Poisson regression models count data (0, 1, 2 and so on) such as numbers of visits or cases. Results are incidence rate ratios (IRR).'],
+    w: ['Ketika hasil berupa jumlah kejadian, termasuk bila lama pengamatan setiap orang berbeda (gunakan offset).', 'When the outcome is a number of events, including when follow-up time differs between people (use an offset).'],
+    a: [['Hasil berupa bilangan bulat 0 atau lebih.', 'The outcome is a whole number of 0 or more.'], ['Rata-rata kira-kira sama dengan varians. Jika dispersi lebih dari 1,5, gunakan binomial negatif.', 'Mean roughly equals variance. If dispersion exceeds 1.5, use negative binomial.'], ['Pengamatan saling bebas.', 'Observations are independent.']],
+    v: [['Variabel terikat: hitungan (bilangan bulat).', 'Dependent variable: a count (whole numbers).'], ['Prediktor: numerik dan/atau kategori.', 'Predictors: numeric and/or categorical.'], ['Waktu paparan (boleh dikosongkan): numerik lebih dari 0.', 'Exposure time (optional): numeric above 0.']],
+    e: ['Kamu menghitung berapa kali setiap teman lupa membawa PR dalam sebulan. Regresi Poisson melihat apakah anak yang tidur larut lebih sering lupa, misalnya 2 kali lebih sering (IRR = 2).', 'You count how many times each friend forgets homework in a month. Poisson regression checks whether children who sleep late forget more often, say twice as often (IRR = 2).'],
+    q: ['Apakah perokok lebih sering berkunjung ke Puskesmas per tahun dibanding bukan perokok?', 'Do smokers visit the health centre more often per year than non-smokers?'],
+    r: ['IRR lebih dari 1 berarti jumlah kejadian lebih banyak, kurang dari 1 berarti lebih sedikit. Bermakna jika IK 95% tidak mencakup 1. Periksa juga nilai dispersi.', 'An IRR above 1 means more events, below 1 fewer. Significant if the 95% CI excludes 1. Also check the dispersion.']
+  });
+  G('negbin', {
+    d: ['Regresi binomial negatif mirip regresi Poisson, tetapi untuk data hitungan yang sebarannya sangat bervariasi (overdispersi).', 'Negative binomial regression is like Poisson regression, but for counts that vary much more than expected (overdispersion).'],
+    w: ['Ketika varians jauh lebih besar daripada rata-rata, misalnya banyak orang tidak pernah berkunjung dan sedikit orang sangat sering berkunjung.', 'When the variance is much larger than the mean, e.g. many people never visit and a few visit very often.'],
+    a: [['Hasil berupa bilangan bulat 0 atau lebih.', 'The outcome is a whole number of 0 or more.'], ['Pengamatan saling bebas.', 'Observations are independent.']],
+    v: [['Variabel terikat: hitungan (bilangan bulat).', 'Dependent variable: a count (whole numbers).'], ['Prediktor: numerik dan/atau kategori; waktu paparan boleh ditambahkan.', 'Predictors: numeric and/or categorical; exposure time may be added.']],
+    e: ['Kebanyakan temanmu tidak pernah terlambat, tetapi ada satu atau dua anak yang sering sekali terlambat. Data seperti ini sangat melebar, dan binomial negatif menghitungnya lebih adil daripada Poisson.', 'Most of your friends are never late, but one or two are late very often. Data like this are very spread out, and negative binomial handles them more fairly than Poisson.'],
+    q: ['Faktor apa yang berhubungan dengan jumlah kunjungan rawat jalan pasien penyakit tidak menular?', 'Which factors are associated with the number of outpatient visits of patients with chronic disease?'],
+    r: ['Baca IRR seperti pada regresi Poisson. Jika parameter dispersi α bermakna, model ini lebih tepat daripada Poisson.', 'Read the IRRs as in Poisson regression. If the dispersion parameter α is significant, this model fits better than Poisson.']
+  });
+  G('ordinal', {
+    d: ['Regresi logistik ordinal memodelkan hasil kategori yang berurutan, misalnya rendah, sedang, tinggi.', 'Ordinal logistic regression models ordered categorical outcomes, e.g. low, medium, high.'],
+    w: ['Untuk hasil berupa skala Likert, tingkat kepuasan, atau derajat keparahan.', 'For outcomes such as Likert scales, satisfaction levels or severity grades.'],
+    a: [['Kategori hasil memiliki urutan.', 'Outcome categories are ordered.'], ['Odds proporsional: pengaruh prediktor sama di setiap batas kategori.', 'Proportional odds: each predictor has the same effect at every category threshold.'], ['Pengamatan saling bebas.', 'Observations are independent.']],
+    v: [['Variabel terikat: ordinal dengan 3 kategori atau lebih (atur urutannya di menu Atur variabel).', 'Dependent variable: ordinal with 3 or more categories (set their order in Variables).'], ['Prediktor: numerik dan/atau kategori.', 'Predictors: numeric and/or categorical.']],
+    e: ['Setelah makan di kantin, teman-teman memberi nilai rasa: tidak enak, biasa, atau enak. Regresi ordinal melihat apakah anak yang sedang lapar cenderung memberi nilai lebih tinggi.', 'After lunch at the canteen, friends rate the taste: bad, okay or tasty. Ordinal regression checks whether hungry children tend to give higher ratings.'],
+    q: ['Apakah kelompok intervensi cenderung memiliki tingkat kepuasan layanan yang lebih tinggi?', 'Does the intervention group tend to report higher satisfaction with services?'],
+    r: ['OR lebih dari 1 berarti cenderung berada di kategori yang lebih tinggi. Bermakna jika p < 0,05.', 'An OR above 1 means a tendency towards higher categories. Significant if p < .05.']
+  });
+  G('multinom', {
+    d: ['Regresi logistik multinomial memodelkan hasil kategori tanpa urutan dengan tiga kategori atau lebih. Setiap kategori dibandingkan dengan satu kategori referensi.', 'Multinomial logistic regression models unordered categorical outcomes with three or more categories. Each category is compared with a reference category.'],
+    w: ['Untuk hasil berupa pilihan, misalnya jenis fasilitas kesehatan atau metode kontrasepsi.', 'For choice outcomes, e.g. type of health facility or contraceptive method.'],
+    a: [['Kategori hasil saling lepas.', 'Outcome categories are mutually exclusive.'], ['Pilihan antar dua kategori tidak dipengaruhi oleh kategori lain (asumsi IIA).', 'The choice between two categories is not affected by other categories (IIA assumption).'], ['Jumlah data cukup di setiap kategori.', 'Enough data in every category.']],
+    v: [['Variabel terikat: nominal dengan 3 kategori atau lebih.', 'Dependent variable: nominal with 3 or more categories.'], ['Prediktor: numerik dan/atau kategori.', 'Predictors: numeric and/or categorical.']],
+    e: ['Saat istirahat, teman-teman memilih bermain bola, lompat tali, atau membaca. Regresi multinomial melihat apakah umur membuat anak lebih memilih bola dibanding membaca.', 'At break time, friends choose football, skipping or reading. Multinomial regression checks whether age makes children more likely to choose football rather than reading.'],
+    q: ['Faktor apa yang memengaruhi pilihan fasilitas kesehatan (Puskesmas, klinik, rumah sakit)?', 'Which factors influence the choice of health facility (health centre, clinic, hospital)?'],
+    r: ['Setiap tabel membandingkan satu kategori dengan kategori referensi. OR lebih dari 1 berarti lebih mungkin memilih kategori tersebut daripada referensi.', 'Each table compares one category with the reference. An OR above 1 means more likely to choose that category than the reference.']
+  });
+  G('cox', {
+    d: ['Regresi Cox memodelkan waktu sampai kejadian dengan beberapa faktor sekaligus. Hasilnya berupa hazard ratio (HR).', 'Cox regression models time to event using several factors at once. Results are hazard ratios (HR).'],
+    w: ['Untuk analisis survival dengan banyak faktor (multivariabel).', 'For survival analysis with several factors (multivariable).'],
+    a: [['Hazard proporsional: perbandingan risiko antar kelompok tetap sepanjang waktu.', 'Proportional hazards: the risk ratio between groups stays constant over time.'], ['Sensor tidak berhubungan dengan peluang kejadian.', 'Censoring is unrelated to the chance of the event.'], ['Minimal sekitar 10 kejadian untuk setiap prediktor.', 'At least about 10 events per predictor.']],
+    v: [['Waktu: numerik.', 'Time: numeric.'], ['Status kejadian: kategori.', 'Event status: categorical.'], ['Prediktor: numerik dan/atau kategori.', 'Predictors: numeric and/or categorical.']],
+    e: ['Kembali ke cerita bibit: ada bibit yang disiram setiap hari dan ada yang jarang disiram. Regresi Cox menghitung berapa kali lebih cepat bibit yang jarang disiram mati, sambil memperhitungkan jenis tanahnya.', 'Back to the seedlings: some are watered daily and some rarely. Cox regression works out how many times faster the rarely watered ones die, while accounting for soil type.'],
+    q: ['Apakah merokok meningkatkan risiko kematian setelah dikendalikan umur dan kelompok perlakuan?', 'Does smoking increase the risk of death after controlling for age and treatment group?'],
+    r: ['HR lebih dari 1 berarti risiko kejadian lebih tinggi, kurang dari 1 lebih rendah. Bermakna jika IK tidak mencakup 1. C-index di atas 0,7 menunjukkan model cukup baik.', 'An HR above 1 means higher risk, below 1 lower risk. Significant if the CI excludes 1. A C-index above 0.7 indicates a reasonable model.']
+  });
+  G('lifeTable', {
+    d: ['Tabel kehidupan aktuarial membagi waktu pengamatan menjadi beberapa interval dan menghitung peluang bertahan di setiap interval.', 'An actuarial life table splits follow-up time into intervals and computes the probability of surviving each interval.'],
+    w: ['Untuk data survival yang banyak atau waktunya dikelompokkan (misalnya per tahun).', 'For large survival datasets or grouped times (e.g. per year).'],
+    a: [['Sensor tidak berhubungan dengan peluang kejadian.', 'Censoring is unrelated to the chance of the event.'], ['Kejadian tersebar merata di dalam setiap interval.', 'Events are spread evenly within each interval.']],
+    v: [['Waktu: numerik.', 'Time: numeric.'], ['Status kejadian: kategori.', 'Event status: categorical.'], ['Kelompok (boleh dikosongkan): kategori.', 'Group (optional): categorical.']],
+    e: ['Perpustakaan mencatat setiap tahun berapa buku yang masih bagus dan berapa yang rusak. Tabel kehidupan menghitung peluang buku tetap bagus sampai tahun ke-1, ke-2, dan seterusnya.', 'A library records every year how many books are still in good shape and how many are damaged. A life table computes the chance a book stays good until year 1, year 2 and so on.'],
+    q: ['Berapa peluang pasien bertahan hidup sampai 1, 2, dan 3 tahun setelah diagnosis?', 'What is the probability of surviving 1, 2 and 3 years after diagnosis?'],
+    r: ['Kolom survival kumulatif adalah peluang bertahan sampai akhir interval. Median adalah waktu ketika survival mencapai 50%.', 'Cumulative survival is the probability of surviving to the end of the interval. The median is when survival reaches 50%.']
+  });
+  G('sampleSize', {
+    d: ['Kalkulator besar sampel menghitung jumlah responden minimal agar penelitian mampu mendeteksi perbedaan atau hubungan yang diharapkan, atau menghitung power dari jumlah sampel yang ada.', 'The sample size calculator finds the minimum number of participants needed to detect an expected difference or association, or the power of an existing sample size.'],
+    w: ['Saat menyusun proposal, sebelum mengumpulkan data.', 'When writing a protocol, before collecting data.'],
+    a: [['Nilai asumsi (SD, proporsi, besar efek) berasal dari penelitian sebelumnya atau studi pendahuluan.', 'Assumed values (SD, proportions, effect size) come from previous studies or a pilot.'], ['Jenis perhitungan sesuai desain penelitian.', 'The calculation matches the study design.'], ['α biasanya 5% dan power 80% atau 90%.', 'α is usually 5% and power 80% or 90%.']],
+    v: [['Tidak membutuhkan dataset; cukup isi angka asumsi.', 'No dataset needed; just type the assumed values.']],
+    e: ['Kamu ingin tahu apakah permen di toples A lebih manis daripada toples B. Kalau hanya mencicipi 1 permen, kamu belum yakin. Kalkulator ini menghitung berapa permen yang perlu dicicipi agar jawabanmu meyakinkan.', 'You want to know whether sweets in jar A are sweeter than in jar B. Tasting one sweet is not enough. This calculator tells you how many to taste so your answer is convincing.'],
+    q: ['Berapa sampel yang dibutuhkan untuk membuktikan penurunan tekanan darah 5 mmHg karena senam?', 'How many participants are needed to show a 5 mmHg fall in blood pressure from exercise?'],
+    r: ['Gunakan angka n setelah antisipasi drop out. Kurva power menunjukkan peluang menemukan efek pada berbagai jumlah sampel; targetnya minimal 80%.', 'Use the n after the drop-out adjustment. The power curve shows the chance of finding the effect at different sample sizes; aim for at least 80%.']
+  });
+  G('factor', {
+    d: ['Analisis faktor (PCA) mengelompokkan banyak pertanyaan (item) yang saling berhubungan menjadi beberapa komponen.', 'Factor analysis (PCA) groups many related questions (items) into a few components.'],
+    w: ['Untuk menguji validitas konstruk kuesioner atau meringkas banyak variabel.', 'To check the construct validity of a questionnaire or summarise many variables.'],
+    a: [['Sampel cukup, minimal 5 sampai 10 orang untuk setiap item.', 'Enough participants, at least 5 to 10 per item.'], ['Item saling berkorelasi: KMO minimal 0,5 dan uji Bartlett p < 0,05.', 'Items are correlated: KMO at least 0.5 and Bartlett p < .05.'], ['Hubungan antar item linear.', 'Relationships between items are linear.']],
+    v: [['Tiga atau lebih variabel numerik atau skor Likert (atur tipenya menjadi numerik).', 'Three or more numeric variables or Likert scores (set their type to numeric).']],
+    e: ['Di kotak mainanmu ada 20 barang. Kamu mengelompokkannya: yang bisa menggelinding (bola, kelereng, mobil-mobilan) dan yang bisa disusun (balok, lego). Analisis faktor melakukan pengelompokan seperti itu untuk pertanyaan kuesioner.', 'Your toy box has 20 things. You sort them into things that roll (balls, marbles, toy cars) and things that stack (blocks, bricks). Factor analysis does the same kind of sorting for questionnaire items.'],
+    q: ['Apakah 8 item kuesioner perilaku sehat membentuk dua dimensi, yaitu pengetahuan dan sikap?', 'Do 8 items of a health behaviour questionnaire form two dimensions, knowledge and attitude?'],
+    r: ['Periksa KMO dan Bartlett lebih dulu. Jumlah komponen ditentukan dari eigenvalue di atas 1 (lihat scree plot). Pada matriks terotasi, setiap item masuk ke komponen dengan loading terbesar (minimal 0,4).', 'Check KMO and Bartlett first. The number of components comes from eigenvalues above 1 (see the scree plot). In the rotated matrix each item belongs to the component with its largest loading (at least 0.4).']
+  });
+  G('kmeans', {
+    d: ['Analisis klaster K-means membagi subjek menjadi beberapa kelompok (klaster) yang anggotanya saling mirip.', 'K-means cluster analysis splits subjects into groups (clusters) whose members are similar to each other.'],
+    w: ['Untuk membuat segmentasi pasien atau wilayah ketika kelompoknya belum diketahui.', 'To segment patients or areas when the groups are not known in advance.'],
+    a: [['Variabel numerik; standardisasi bila satuannya berbeda.', 'Numeric variables; standardise if units differ.'], ['Klaster kira-kira berbentuk bulat dan ukurannya tidak terlalu timpang.', 'Clusters are roughly round and not too unequal in size.'], ['Jumlah klaster ditentukan oleh peneliti.', 'The researcher chooses the number of clusters.']],
+    v: [['Dua atau lebih variabel numerik.', 'Two or more numeric variables.']],
+    e: ['Guru olahraga membagi kelas menjadi 3 tim berdasarkan tinggi badan dan kecepatan lari, supaya anak yang mirip berada di tim yang sama. Itulah klaster.', 'The PE teacher splits the class into 3 teams by height and running speed so that similar children are in the same team. Those teams are clusters.'],
+    q: ['Dapatkah pasien dikelompokkan menjadi beberapa profil risiko berdasarkan umur, IMT, tekanan darah, dan kepatuhan?', 'Can patients be grouped into risk profiles by age, BMI, blood pressure and adherence?'],
+    r: ['Lihat ukuran klaster dan pusat klaster. Profil skor z menunjukkan ciri setiap klaster: tinggi atau rendah pada variabel apa.', 'Look at cluster sizes and centres. The z-score profile shows what each cluster is high or low on.']
+  });
+  G('discrim', {
+    d: ['Analisis diskriminan mencari kombinasi variabel angka yang paling membedakan beberapa kelompok, lalu memakainya untuk menebak kelompok seseorang.', 'Discriminant analysis finds the combination of numeric variables that best separates groups, then uses it to predict a person\'s group.'],
+    w: ['Untuk klasifikasi subjek ke dalam kelompok yang sudah diketahui.', 'To classify subjects into known groups.'],
+    a: [['Data di setiap kelompok kira-kira normal multivariat.', 'Data in each group are roughly multivariate normal.'], ['Matriks kovarians antar kelompok sama.', 'Covariance matrices are equal across groups.'], ['Tidak ada multikolinearitas.', 'No multicollinearity.']],
+    v: [['Kelompok: kategori dengan 2 kategori atau lebih.', 'Group: categorical with 2 or more categories.'], ['Prediktor: satu atau lebih variabel numerik.', 'Predictors: one or more numeric variables.']],
+    e: ['Dari panjang dan lebar daun, kamu ingin menebak apakah daun itu daun mangga atau daun jambu. Analisis diskriminan mencari rumus terbaik untuk menebaknya.', 'From leaf length and width, you want to guess whether a leaf is from a mango or a guava tree. Discriminant analysis finds the best formula to guess it.'],
+    q: ['Variabel apa yang paling membedakan pasien yang memilih Puskesmas, klinik, dan rumah sakit?', 'Which variables best distinguish patients who choose a health centre, a clinic or a hospital?'],
+    r: ['Wilks\' Lambda p < 0,05 berarti fungsi mampu membedakan kelompok. Koefisien terstandar terbesar menunjukkan variabel paling penting. Ketepatan klasifikasi sebaiknya lebih dari 1,25 kali peluang acak.', 'Wilks\' Lambda p < .05 means the functions separate the groups. The largest standardised coefficients mark the most important variables. Accuracy should exceed 1.25 times chance.']
+  });
+  G('mediation', {
+    d: ['Analisis mediasi menguji apakah pengaruh X terhadap Y bekerja melalui variabel perantara M.', 'Mediation analysis tests whether the effect of X on Y works through an intermediate variable M.'],
+    w: ['Untuk menjelaskan mekanisme atau jalur sebuah pengaruh.', 'To explain the mechanism or pathway of an effect.'],
+    a: [['Urutan X, lalu M, lalu Y masuk akal secara waktu dan teori.', 'The order X, then M, then Y makes sense in time and theory.'], ['Hubungan antar variabel linear.', 'Relationships are linear.'], ['Tidak ada variabel pengganggu penting yang terlewat.', 'No important confounders are missing.']],
+    v: [['X, M, dan Y: numerik.', 'X, M and Y: numeric.'], ['Kovariat (boleh dikosongkan): numerik.', 'Covariates (optional): numeric.']],
+    e: ['Sarapan (X) membuat badan berenergi (M), lalu badan yang berenergi membuat nilai ujian bagus (Y). Analisis mediasi memeriksa apakah sarapan meningkatkan nilai melalui energi tadi.', 'Breakfast (X) gives you energy (M), and energy helps you score well (Y). Mediation analysis checks whether breakfast improves scores by way of that energy.'],
+    q: ['Apakah dukungan keluarga menurunkan tekanan darah melalui peningkatan kepatuhan minum obat?', 'Does family support lower blood pressure by improving medication adherence?'],
+    r: ['Lihat efek tidak langsung (a × b). Bermakna jika IK bootstrap tidak mencakup 0. Jika efek langsung c\' masih bermakna, mediasi bersifat parsial; jika tidak, mediasi penuh.', 'Look at the indirect effect (a × b). It is significant if the bootstrap CI excludes 0. If the direct effect c\' is still significant, mediation is partial; otherwise it is full.']
+  });
+  G('mh', {
+    d: ['Mantel-Haenszel menghitung OR atau RR gabungan dari beberapa strata untuk mengendalikan variabel pengganggu, dan memeriksa apakah pengaruhnya berbeda antar strata.', 'Mantel-Haenszel combines ORs or RRs across strata to control for a confounder, and checks whether the effect differs between strata.'],
+    w: ['Untuk memeriksa pengganggu (confounding) dan efek modifikasi pada data 2×2.', 'To check confounding and effect modification in 2×2 data.'],
+    a: [['Paparan dan hasil masing-masing punya 2 kategori.', 'Exposure and outcome each have 2 categories.'], ['Strata saling lepas.', 'Strata do not overlap.'], ['Untuk OR gabungan: OR antar strata homogen (Breslow-Day p > 0,05).', 'For a pooled OR: stratum ORs are homogeneous (Breslow-Day p > .05).']],
+    v: [['Paparan: kategori 2 tingkat.', 'Exposure: categorical, 2 levels.'], ['Hasil: kategori 2 tingkat.', 'Outcome: categorical, 2 levels.'], ['Strata: kategori (misalnya wilayah atau kelompok umur).', 'Stratum: categorical (e.g. area or age group).']],
+    e: ['Anak yang sering jajan tampaknya sering sakit perut. Tetapi mungkin itu karena mereka tinggal di daerah yang airnya kurang bersih. Mantel-Haenszel menghitung pengaruh jajan di setiap daerah secara terpisah, lalu menggabungkannya dengan adil.', 'Children who buy snacks seem to get more stomach aches. But maybe they live where the water is less clean. Mantel-Haenszel measures the effect of snacks in each area separately and then combines them fairly.'],
+    q: ['Apakah hubungan merokok dan stroke tetap ada setelah dikendalikan wilayah tempat tinggal?', 'Does the association between smoking and stroke remain after controlling for area of residence?'],
+    r: ['Bandingkan OR kasar dengan OR Mantel-Haenszel: beda 10% atau lebih berarti strata adalah pengganggu. Breslow-Day p < 0,05 berarti efek berbeda antar strata, sehingga laporkan per strata.', 'Compare the crude OR with the Mantel-Haenszel OR: a change of 10% or more means the stratum variable is a confounder. Breslow-Day p < .05 means the effect differs between strata, so report each stratum.']
+  });
+  G('incRate', {
+    d: ['Menghitung angka insidensi per orang-waktu (misalnya per 1.000 orang-tahun) dan membandingkannya antar kelompok dengan rasio angka insidensi (IRR).', 'Computes incidence rates per person-time (e.g. per 1,000 person-years) and compares groups with incidence rate ratios (IRR).'],
+    w: ['Untuk studi kohort ketika lama pengamatan setiap orang berbeda.', 'For cohort studies when people are followed for different lengths of time.'],
+    a: [['Kejadian mengikuti distribusi Poisson.', 'Events follow a Poisson distribution.'], ['Angka kejadian kira-kira tetap selama pengamatan.', 'The event rate is roughly constant during follow-up.']],
+    v: [['Status kejadian: kategori.', 'Event status: categorical.'], ['Orang-waktu: numerik (tahun atau bulan pengamatan).', 'Person-time: numeric (years or months of follow-up).'], ['Kelompok (boleh dikosongkan): kategori. Bisa juga mengisi ringkasan per kelompok.', 'Group (optional): categorical. You can also type a summary per group.']],
+    e: ['Kelas A diamati 10 hari dan ada 5 kali anak bersin. Kelas B diamati 20 hari dan ada 6 kali. Karena lama pengamatannya berbeda, kita hitung bersin per hari: 0,5 untuk kelas A dan 0,3 untuk kelas B.', 'Class A was watched for 10 days with 5 sneezes; class B for 20 days with 6. Because the watching time differs, we count sneezes per day: 0.5 for class A and 0.3 for class B.'],
+    q: ['Berapa angka kematian per 1.000 orang-tahun pada perokok dibanding bukan perokok?', 'What is the death rate per 1,000 person-years among smokers compared with non-smokers?'],
+    r: ['Angka = jumlah kejadian dibagi orang-waktu, dikali pengali. IRR lebih dari 1 berarti angka lebih tinggi. Bermakna jika p < 0,05 dan IK tidak mencakup 1.', 'Rate = events divided by person-time, times the multiplier. An IRR above 1 means a higher rate. Significant if p < .05 and the CI excludes 1.']
+  });
+  G('standardize', {
+    d: ['Standardisasi membuat angka kematian atau kesakitan antar wilayah dapat dibandingkan secara adil walaupun susunan umurnya berbeda. Cara langsung menghasilkan angka terstandar umur; cara tidak langsung menghasilkan SMR.', 'Standardisation makes death or disease rates comparable between areas with different age structures. The direct method gives age-standardised rates; the indirect method gives SMRs.'],
+    w: ['Untuk membandingkan wilayah atau tahun yang struktur umurnya berbeda.', 'To compare areas or years with different age structures.'],
+    a: [['Data setiap kelompok umur lengkap.', 'Data for every age group are complete.'], ['Penduduk standar sama untuk semua wilayah yang dibandingkan.', 'The same standard population is used for every area compared.']],
+    v: [['Satu baris adalah satu kelompok umur.', 'One row is one age group.'], ['Kasus dan penduduk: numerik.', 'Cases and population: numeric.'], ['Penduduk standar (cara langsung) atau angka standar (cara tidak langsung): numerik.', 'Standard population (direct) or standard rates (indirect): numeric.'], ['Wilayah (boleh dikosongkan): kategori.', 'Area (optional): categorical.']],
+    e: ['Desa A banyak kakek dan nenek, desa B banyak anak muda. Wajar kalau desa A punya lebih banyak orang sakit. Standardisasi membuat seolah-olah kedua desa punya susunan umur yang sama, sehingga perbandingannya adil.', 'Village A has many grandparents and village B many young people, so village A naturally has more illness. Standardisation pretends both villages have the same age mix so the comparison is fair.'],
+    q: ['Apakah angka kematian Kabupaten B lebih tinggi daripada Kabupaten A setelah memperhitungkan perbedaan struktur umur?', 'Is mortality in District B higher than in District A after accounting for age structure?'],
+    r: ['Bandingkan angka terstandar, bukan angka kasar. SMR lebih dari 1 berarti kejadian lebih banyak daripada yang diharapkan.', 'Compare standardised rates, not crude rates. An SMR above 1 means more events than expected.']
+  });
+  G('seir', {
+    d: ['Model SIR/SEIR mensimulasikan penyebaran penyakit menular dengan membagi penduduk menjadi kelompok Rentan (S), Terpapar (E), Infeksius (I), dan Sembuh (R).', 'The SIR/SEIR model simulates the spread of an infectious disease by dividing the population into Susceptible (S), Exposed (E), Infectious (I) and Recovered (R) groups.'],
+    w: ['Untuk perencanaan dan membandingkan skenario vaksinasi atau intervensi.', 'For planning and comparing vaccination or intervention scenarios.'],
+    a: [['Populasi tertutup (tidak ada yang masuk atau keluar).', 'Closed population (nobody enters or leaves).'], ['Setiap orang bercampur secara merata.', 'Everyone mixes evenly.'], ['Kekebalan setelah sembuh bersifat permanen.', 'Immunity after recovery is permanent.'], ['Parameter tetap selama simulasi.', 'Parameters stay fixed during the simulation.']],
+    v: [['Tidak membutuhkan dataset; cukup isi parameter.', 'No dataset needed; just type the parameters.']],
+    e: ['Satu anak yang flu masuk kelas. Ia menularkan ke 2 teman, setiap teman menularkan ke 2 teman lagi, dan seterusnya. Model ini menghitung kapan paling banyak anak sakit bersamaan dan berapa yang akhirnya tertular. Jika separuh kelas sudah divaksin, penularannya melambat.', 'One child with flu comes to class. They infect 2 friends, each of whom infects 2 more, and so on. The model works out when the most children are ill at once and how many catch it in the end. If half the class is vaccinated, spread slows down.'],
+    q: ['Berapa kasus yang dapat dicegah jika cakupan vaksinasi 20% dan pembatasan kontak 30% dimulai pada hari ke-40?', 'How many cases are prevented with 20% vaccination coverage and a 30% contact reduction from day 40?'],
+    r: ['Lihat hari puncak, jumlah orang infeksius saat puncak, dan attack rate. Bandingkan kurva dengan dan tanpa intervensi.', 'Look at the peak day, the number infectious at the peak and the attack rate. Compare the curves with and without intervention.']
+  });
+  G('r0', {
+    d: ['Memperkirakan laju pertumbuhan kasus harian, waktu penggandaan, dan angka reproduksi dasar (R0) dari data awal wabah.', 'Estimates the daily growth rate of cases, the doubling time and the basic reproduction number (R0) from early outbreak data.'],
+    w: ['Pada fase awal epidemi, ketika kasus masih bertambah cepat.', 'In the early phase of an epidemic, while cases are still rising quickly.'],
+    a: [['Data diambil dari fase pertumbuhan awal.', 'Data come from the early growth phase.'], ['Pelaporan kasus konsisten dari hari ke hari.', 'Case reporting is consistent from day to day.'], ['Lama masa infeksius diketahui dari literatur.', 'The infectious period is known from the literature.']],
+    v: [['Hari: numerik.', 'Day: numeric.'], ['Kasus baru per hari: numerik (bilangan bulat).', 'New cases per day: numeric (whole numbers).']],
+    e: ['Hari pertama ada 2 anak cacar air, hari ketiga 4 anak, hari kelima 8 anak. Kasusnya berlipat dua setiap 2 hari. Dari situ kita bisa memperkirakan satu anak menularkan ke berapa anak lain (R0).', 'On day 1 there are 2 children with chickenpox, on day 3 there are 4, on day 5 there are 8. Cases double every 2 days. From this we can estimate how many others one child infects (R0).'],
+    q: ['Berapa R0 wabah demam berdarah di Kecamatan X pada 4 minggu pertama?', 'What was the R0 of the dengue outbreak in Subdistrict X in its first 4 weeks?'],
+    r: ['R0 lebih dari 1 berarti wabah berkembang; kurang dari 1 berarti mereda. Waktu penggandaan menunjukkan seberapa cepat kasus berlipat dua.', 'R0 above 1 means the outbreak is growing; below 1 means it is fading. The doubling time shows how fast cases double.']
+  });
+  G('lifeExp', {
+    d: ['Menyusun tabel kehidupan ringkas dari jumlah penduduk dan kematian per kelompok umur untuk menghitung angka harapan hidup.', 'Builds an abridged life table from population and deaths by age group to compute life expectancy.'],
+    w: ['Untuk indikator derajat kesehatan suatu wilayah.', 'As a health indicator for an area.'],
+    a: [['Pencatatan kematian lengkap.', 'Death registration is complete.'], ['Kelompok umur dimulai dari 0 dan kelompok terakhir terbuka (misalnya 85 tahun ke atas).', 'Age groups start at 0 and the last group is open-ended (e.g. 85 and over).']],
+    v: [['Satu baris adalah satu kelompok umur.', 'One row is one age group.'], ['Umur awal, penduduk, dan kematian: numerik.', 'Starting age, population and deaths: numeric.'], ['Wilayah (boleh dikosongkan): kategori.', 'Area (optional): categorical.']],
+    e: ['Bayangkan ada 100.000 bayi yang lahir pada tahun yang sama. Dengan melihat berapa yang meninggal di setiap umur, kita bisa menghitung rata-rata berapa tahun mereka akan hidup. Itulah angka harapan hidup.', 'Imagine 100,000 babies born in the same year. By looking at how many die at each age, we can work out how many years they live on average. That is life expectancy.'],
+    q: ['Berapa angka harapan hidup saat lahir di Kabupaten A dibanding Kabupaten B?', 'What is life expectancy at birth in District A compared with District B?'],
+    r: ['e0 adalah harapan hidup saat lahir. Nilai ex pada setiap baris adalah rata-rata sisa tahun hidup pada umur tersebut.', 'e0 is life expectancy at birth. The ex value in each row is the average remaining years of life at that age.']
+  });
+  G('daly', {
+    d: ['DALY mengukur beban penyakit dalam satuan tahun hidup sehat yang hilang: YLL (karena meninggal lebih cepat) ditambah YLD (karena hidup dengan sakit atau disabilitas).', 'DALYs measure disease burden in healthy years of life lost: YLL (dying early) plus YLD (living with illness or disability).'],
+    w: ['Untuk menentukan prioritas program kesehatan.', 'To set health programme priorities.'],
+    a: [['Bobot disabilitas dan sisa harapan hidup memakai sumber standar (misalnya GBD).', 'Disability weights and remaining life expectancy come from a standard source (e.g. GBD).'], ['Data kematian dan kasus mewakili populasi.', 'Death and case data represent the population.']],
+    v: [['Penyakit: kategori atau teks.', 'Disease: categorical or text.'], ['Kematian, sisa harapan hidup, kasus, bobot disabilitas, lama sakit: numerik.', 'Deaths, remaining life expectancy, cases, disability weight, duration: numeric.']],
+    e: ['Anak yang flu selama 1 minggu kehilangan sedikit hari bermain, sedangkan anak yang patah kaki selama 2 bulan kehilangan jauh lebih banyak. DALY menjumlahkan semua hari sehat yang hilang supaya kita tahu penyakit mana yang paling merugikan.', 'A child with flu for a week loses a few days of play, while a child with a broken leg for 2 months loses many more. DALYs add up all the healthy time lost so we can see which disease costs the most.'],
+    q: ['Penyakit tidak menular mana yang memberikan beban DALY terbesar di Kabupaten X?', 'Which non-communicable disease causes the largest DALY burden in District X?'],
+    r: ['Penyakit dengan DALY terbesar menjadi prioritas. Bandingkan porsi YLL (kematian dini) dan YLD (disabilitas) untuk menentukan jenis program.', 'The disease with the most DALYs is the priority. Compare the YLL (early death) and YLD (disability) shares to choose the type of programme.']
+  });
+  G('predModel', {
+    d: ['Membangun dan menilai model prediksi risiko berbasis regresi logistik: kemampuan membedakan (AUC), kalibrasi, validasi internal bootstrap, dan skor poin sederhana.', 'Builds and evaluates a risk prediction model based on logistic regression: discrimination (AUC), calibration, bootstrap internal validation and a simple points score.'],
+    w: ['Untuk membuat skor risiko klinis.', 'To create a clinical risk score.'],
+    a: [['Minimal 10 kejadian untuk setiap prediktor.', 'At least 10 events per predictor.'], ['Prediktor diukur sebelum hasil terjadi.', 'Predictors are measured before the outcome occurs.'], ['Perlu validasi eksternal sebelum dipakai secara luas.', 'External validation is needed before wide use.']],
+    v: [['Hasil: kategori 2 tingkat.', 'Outcome: categorical, 2 levels.'], ['Prediktor: numerik dan/atau kategori.', 'Predictors: numeric and/or categorical.']],
+    e: ['Dokter ingin membuat kartu skor sederhana: umur tua mendapat 2 poin, merokok 3 poin, gemuk 2 poin. Jika total poinnya besar, risiko stroke tinggi. Analisis ini membuat kartu skor itu dan mengecek apakah tebakannya akurat.', 'A doctor wants a simple score card: older age scores 2 points, smoking 3 points, overweight 2 points. A high total means a high stroke risk. This analysis builds the card and checks how accurate it is.'],
+    q: ['Dapatkah umur, IMT, dan merokok dipakai untuk memprediksi risiko stroke?', 'Can age, BMI and smoking predict stroke risk?'],
+    r: ['AUC terkoreksi 0,7 atau lebih tergolong cukup baik. Slope kalibrasi yang mendekati 1 berarti prediksi tidak berlebihan. Gunakan tabel konversi poin untuk membaca risiko pasien.', 'A corrected AUC of 0.7 or more is acceptable. A calibration slope close to 1 means predictions are not overconfident. Use the points table to read a patient\'s risk.']
+  });
+  G('cea', {
+    d: ['Analisis efektivitas biaya membandingkan biaya dan hasil kesehatan beberapa pilihan intervensi. Hasil utamanya adalah ICER: biaya tambahan untuk setiap tambahan satu unit efek (misalnya per QALY).', 'Cost-effectiveness analysis compares the costs and health outcomes of several options. The key result is the ICER: the extra cost for each extra unit of effect (e.g. per QALY).'],
+    w: ['Untuk memilih intervensi yang paling efisien.', 'To choose the most efficient intervention.'],
+    a: [['Biaya dan efek diukur dengan perspektif dan horizon waktu yang sama.', 'Costs and effects use the same perspective and time horizon.'], ['Ambang kesediaan membayar (WTP) sudah ditetapkan.', 'A willingness-to-pay (WTP) threshold is set.'], ['Ketidakpastian diuji dengan simulasi atau bootstrap.', 'Uncertainty is tested with simulation or bootstrap.']],
+    v: [['Ringkasan per strategi (biaya dan efek), atau data per pasien: strategi (kategori), biaya (numerik), efek (numerik).', 'A summary per strategy (cost and effect), or patient-level data: strategy (categorical), cost (numeric), effect (numeric).']],
+    e: ['Ada dua pupuk: pupuk A seharga Rp 5.000 membuat tanaman tumbuh 10 cm, pupuk B seharga Rp 15.000 membuat tanaman tumbuh 12 cm. Pupuk B lebih mahal Rp 10.000 untuk tambahan 2 cm, berarti Rp 5.000 per cm. Itulah ICER. Kalau kamu hanya mau membayar Rp 3.000 per cm, pilih pupuk A.', 'Fertiliser A costs Rp 5,000 and plants grow 10 cm; fertiliser B costs Rp 15,000 and plants grow 12 cm. B costs Rp 10,000 more for 2 extra cm, so Rp 5,000 per cm. That is the ICER. If you only want to pay Rp 3,000 per cm, choose A.'],
+    q: ['Apakah intervensi A cost-effective dibanding perawatan standar pada ambang Rp 50 juta per QALY?', 'Is intervention A cost-effective compared with standard care at a threshold of Rp 50 million per QALY?'],
+    r: ['Strategi yang didominasi tidak dipilih. ICER di bawah WTP berarti cost-effective. Strategi dengan NMB tertinggi adalah pilihan optimal. CEAC menunjukkan peluang setiap strategi menjadi pilihan terbaik.', 'Dominated strategies are excluded. An ICER below the WTP means cost-effective. The strategy with the highest NMB is optimal. The CEAC shows each strategy\'s chance of being the best choice.']
+  });
+  G('dtree', {
+    d: ['Pohon keputusan menghitung biaya dan efek harapan setiap strategi dari cabang-cabang kemungkinan yang dapat terjadi.', 'A decision tree computes the expected cost and effect of each strategy from the possible branches.'],
+    w: ['Untuk keputusan jangka pendek, misalnya skrining atau pemilihan tes.', 'For short-term decisions, e.g. screening or choosing a test.'],
+    a: [['Probabilitas cabang setiap strategi berjumlah 1.', 'Branch probabilities within each strategy add up to 1.'], ['Cabang mencakup semua kemungkinan.', 'The branches cover every possibility.'], ['Nilai probabilitas, biaya, dan efek berasal dari sumber yang dapat dipercaya.', 'Probabilities, costs and effects come from reliable sources.']],
+    v: [['Tidak membutuhkan dataset; isi tabel cabang.', 'No dataset needed; fill in the branch table.']],
+    e: ['Kamu memilih jalan ke sekolah: lewat taman (lebih cepat tetapi 1 dari 10 kali becek) atau lewat jalan raya (lebih lama tetapi selalu kering). Pohon keputusan menghitung pilihan mana yang paling menguntungkan secara rata-rata.', 'You choose a route to school: through the park (faster but muddy 1 time in 10) or along the main road (slower but always dry). A decision tree works out which choice is best on average.'],
+    q: ['Apakah skrining diabetes lebih hemat biaya dibanding tanpa skrining?', 'Is diabetes screening more cost-effective than no screening?'],
+    r: ['Baca hasil efektivitas biaya seperti pada CEA. Diagram tornado menunjukkan parameter yang paling memengaruhi keputusan. Jika keputusan tidak berubah dalam rentang yang diuji, hasilnya kuat (robust).', 'Read the cost-effectiveness results as in CEA. The tornado diagram shows which parameters matter most. If the decision does not change across the tested ranges, the result is robust.']
+  });
+  G('markov', {
+    d: ['Model Markov mensimulasikan sekelompok orang (kohort) yang berpindah antar status kesehatan (misalnya sehat, sakit, meninggal) pada setiap siklus waktu, lalu menghitung total biaya dan QALY.', 'A Markov model simulates a group of people (cohort) moving between health states (e.g. well, ill, dead) every cycle, then totals costs and QALYs.'],
+    w: ['Untuk penyakit kronis atau keputusan jangka panjang.', 'For chronic diseases or long-term decisions.'],
+    a: [['Peluang pindah hanya bergantung pada status saat ini.', 'The chance of moving depends only on the current state.'], ['Setiap baris matriks transisi berjumlah 1.', 'Each row of the transition matrix adds up to 1.'], ['Panjang siklus sesuai dengan perjalanan penyakit.', 'The cycle length suits the course of the disease.']],
+    v: [['Tidak membutuhkan dataset; tuliskan status, matriks transisi, biaya, dan utilitas.', 'No dataset needed; write the states, transition matrix, costs and utilities.']],
+    e: ['Bayangkan permainan papan dengan 3 kotak: Sehat, Sakit, dan Selesai. Setiap giliran, pemain bisa tetap di kotaknya atau pindah dengan peluang tertentu. Model Markov memainkan permainan ini berkali-kali untuk menghitung rata-rata berapa lama pemain berada di kotak Sehat.', 'Imagine a board game with 3 squares: Well, Ill and Finished. Each turn a player may stay or move with a set chance. A Markov model plays the game many times to work out how long players spend on the Well square on average.'],
+    q: ['Berapa biaya dan QALY selama 20 tahun dari intervensi baru dibanding perawatan standar pada pasien hipertensi?', 'What are the 20-year costs and QALYs of a new intervention compared with standard care for hypertension?'],
+    r: ['Bandingkan total biaya dan QALY antar strategi, lalu lihat ICER. Markov trace menunjukkan persen kohort pada setiap status dari waktu ke waktu.', 'Compare total costs and QALYs between strategies, then the ICER. The Markov trace shows the share of the cohort in each state over time.']
+  });
+  G('costing', {
+    d: ['Penghitungan biaya (costing) menjumlahkan semua biaya, menunjukkan komposisinya per kategori atau aktivitas, dan menghitung biaya satuan (unit cost) layanan.', 'Costing adds up all costs, shows their breakdown by category or activity, and computes the unit cost of a service.'],
+    w: ['Untuk menghitung unit cost, menyusun tarif, atau anggaran layanan.', 'To compute unit costs, set tariffs or prepare a service budget.'],
+    a: [['Semua sumber daya tercatat, termasuk penyusutan alat dan biaya umum (overhead).', 'All resources are recorded, including equipment depreciation and overheads.'], ['Harga satuan berasal dari tahun yang sama.', 'Unit prices come from the same year.']],
+    v: [['Item biaya: teks atau kategori.', 'Cost item: text or categorical.'], ['Harga satuan: numerik. Jumlah (boleh dikosongkan): numerik.', 'Unit price: numeric. Quantity (optional): numeric.'], ['Kategori, aktivitas, dan unit (boleh dikosongkan): kategori.', 'Category, activity and cost centre (optional): categorical.']],
+    e: ['Untuk membuat 10 gelas es teh, kamu membeli teh Rp 5.000, gula Rp 10.000, dan es Rp 5.000. Totalnya Rp 20.000, jadi biaya setiap gelas Rp 2.000. Itulah unit cost.', 'To make 10 glasses of iced tea you buy tea for Rp 5,000, sugar for Rp 10,000 and ice for Rp 5,000. The total is Rp 20,000, so each glass costs Rp 2,000. That is the unit cost.'],
+    q: ['Berapa unit cost pelayanan pasien penyakit tidak menular per kunjungan di Puskesmas X?', 'What is the unit cost per visit of chronic disease care at Health Centre X?'],
+    r: ['Lihat total biaya dan komponen biaya terbesar. Unit cost adalah total biaya dibagi jumlah luaran.', 'Look at the total cost and the largest components. The unit cost is the total cost divided by the number of outputs.']
+  });
+  G('costCompare', {
+    d: ['Membandingkan rata-rata biaya per pasien antara dua kelompok dengan interval kepercayaan bootstrap, karena data biaya biasanya miring.', 'Compares the mean cost per patient between two groups with a bootstrap confidence interval, because cost data are usually skewed.'],
+    w: ['Untuk membandingkan biaya dua kelompok pasien.', 'To compare costs between two patient groups.'],
+    a: [['Kedua kelompok saling bebas.', 'The two groups are independent.'], ['Data biaya boleh miring; IK bootstrap tidak memerlukan asumsi normal.', 'Costs may be skewed; the bootstrap CI does not assume normality.']],
+    v: [['Biaya: numerik.', 'Cost: numeric.'], ['Kelompok: kategori dengan 2 kategori.', 'Group: categorical with 2 categories.']],
+    e: ['Kamu membandingkan uang jajan teman di kelas A dan kelas B. Ada satu anak yang uang jajannya sangat besar sehingga rata-ratanya menjadi miring. Bootstrap mengambil sampel ulang ribuan kali agar perbandingannya tetap adil.', 'You compare pocket money in class A and class B. One child has a huge amount, which skews the average. The bootstrap re-samples thousands of times to keep the comparison fair.'],
+    q: ['Apakah rata-rata biaya perawatan per pasien kelompok intervensi lebih tinggi daripada kelompok kontrol?', 'Is the mean cost of care per patient higher in the intervention group than in the control group?'],
+    r: ['Lihat beda rerata dan IK bootstrap. Jika IK tidak mencakup 0, biaya kedua kelompok berbeda bermakna.', 'Look at the mean difference and the bootstrap CI. If the CI excludes 0, costs differ significantly.']
+  });
+  G('bia', {
+    d: ['Analisis dampak anggaran (BIA) memperkirakan tambahan atau penghematan anggaran selama beberapa tahun jika intervensi baru diadopsi secara bertahap.', 'Budget impact analysis (BIA) estimates the extra cost or savings over several years when a new intervention is adopted gradually.'],
+    w: ['Untuk perencanaan anggaran dan pengajuan program baru.', 'For budget planning and new programme proposals.'],
+    a: [['Jumlah pasien, serapan, dan biaya diproyeksikan secara realistis.', 'Patient numbers, uptake and costs are projected realistically.'], ['Horizon waktu 3 sampai 5 tahun lazim dipakai.', 'A 3 to 5 year horizon is usual.']],
+    v: [['Tidak membutuhkan dataset; cukup isi angka proyeksi.', 'No dataset needed; just type the projection values.']],
+    e: ['Sekolah ingin mengganti pensil biasa dengan pensil mekanik yang lebih mahal. Tahun pertama baru 10 anak yang memakainya, tahun berikutnya makin banyak. BIA menghitung berapa tambahan uang yang perlu disiapkan sekolah setiap tahun.', 'A school wants to replace ordinary pencils with more expensive mechanical pencils. In year one only 10 children use them, then more each year. BIA works out how much extra money the school needs each year.'],
+    q: ['Berapa tambahan anggaran daerah selama 5 tahun jika obat hipertensi baru diadopsi secara bertahap?', 'How much extra regional budget is needed over 5 years if a new antihypertensive is adopted gradually?'],
+    r: ['Lihat dampak anggaran per tahun dan totalnya. Nilai positif berarti tambahan biaya; nilai negatif berarti penghematan.', 'Look at the yearly and total budget impact. A positive value means extra cost; a negative value means savings.']
+  });
+
+  G('mapChoro', {
+    d: ['Peta tematik (choropleth) mewarnai setiap wilayah menurut nilainya: makin gelap warnanya, makin tinggi nilainya. Ini jenis peta yang paling sering dipakai dalam laporan kesehatan.', 'A choropleth map colours each region by its value: the darker the colour, the higher the value. It is the most common map in health reports.'],
+    w: ['Untuk membandingkan angka kesehatan antarwilayah, misalnya prevalensi stunting per kabupaten atau angka kejadian DBD per provinsi.', 'To compare health indicators between regions, e.g. stunting prevalence by district or dengue incidence by province.'],
+    a: [['Gunakan angka (rate atau persen), bukan jumlah mentah, agar wilayah berpenduduk besar tidak selalu tampak tinggi.', 'Map rates or percentages rather than raw counts, so populous regions do not always look high.'], ['Nama atau kode wilayah di data harus sesuai dengan peta; nama yang tidak cocok akan ditampilkan sebagai peringatan.', 'Region names or codes must match the map; unmatched names are listed as a warning.'], ['Wilayah dengan penduduk sangat kecil dapat memiliki angka yang tidak stabil.', 'Regions with very small populations can have unstable rates.']],
+    v: [['Wilayah: nama atau kode provinsi/kabupaten/kota (teks atau kode, skala nominal).', 'Region: province or district name or code (text or code, nominal scale).'], ['Nilai: numerik (rasio), misalnya jumlah kasus; penyebut numerik, misalnya jumlah penduduk.', 'Value: numeric (ratio), e.g. cases; denominator numeric, e.g. population.']],
+    e: ['Guru mewarnai denah kelas: meja yang paling banyak sampahnya diberi warna merah tua, yang sedikit diberi warna kuning. Dengan sekali lihat, semua tahu meja mana yang perlu dibersihkan dulu.', 'A teacher colours a classroom plan: desks with the most litter are dark red, those with little are yellow. At a glance everyone knows which desks to clean first.'],
+    q: ['Kabupaten/kota mana yang memiliki prevalensi stunting tertinggi di Indonesia?', 'Which districts in Indonesia have the highest stunting prevalence?'],
+    r: ['Baca legenda untuk mengetahui rentang nilai setiap warna. Wilayah abu-abu tidak memiliki data. Tabel di bawah peta mengurutkan wilayah dari nilai tertinggi.', 'Read the legend for the value range of each colour. Grey regions have no data. The table below lists regions from highest to lowest.']
+  });
+  G('mapBubble', {
+    d: ['Peta simbol proporsional menampilkan lingkaran di setiap wilayah; luas lingkaran sebanding dengan jumlahnya.', 'A proportional symbol map draws a circle in each region; circle area is proportional to the amount.'],
+    w: ['Untuk menampilkan jumlah absolut, misalnya jumlah kasus atau jumlah tenaga kesehatan per provinsi.', 'To show absolute totals, e.g. number of cases or health workers per province.'],
+    a: [['Lingkaran menggambarkan jumlah, bukan risiko; wilayah berpenduduk banyak wajar memiliki lingkaran besar.', 'Circles show totals, not risk; populous regions naturally have big circles.'], ['Nama atau kode wilayah harus sesuai dengan peta.', 'Region names or codes must match the map.']],
+    v: [['Wilayah: nama atau kode (nominal).', 'Region: name or code (nominal).'], ['Nilai: numerik (jumlah).', 'Value: numeric (count).']],
+    e: ['Di peta sekolah, setiap kelas diberi bola. Kelas dengan murid paling banyak mendapat bola paling besar. Kamu langsung tahu kelas mana yang paling ramai.', 'On a school map, each class gets a ball. The class with the most pupils gets the biggest ball, so you instantly see the busiest class.'],
+    q: ['Provinsi mana yang menyumbang jumlah kasus DBD terbanyak?', 'Which provinces contribute the most dengue cases?'],
+    r: ['Bandingkan ukuran lingkaran dengan legenda ukuran. Lingkaran besar berarti jumlah besar.', 'Compare circle sizes with the size legend. Large circles mean large totals.']
+  });
+  G('mapPoint', {
+    d: ['Peta titik menampilkan setiap lokasi dari koordinat lintang dan bujur sebagai titik berwarna di peta.', 'A point map shows each location from latitude and longitude as a coloured dot.'],
+    w: ['Untuk melihat sebaran kasus, rumah responden, atau fasilitas kesehatan.', 'To see where cases, respondents\' homes or health facilities are.'],
+    a: [['Koordinat dalam derajat desimal (misalnya lintang −8,65 dan bujur 115,22).', 'Coordinates are decimal degrees (e.g. latitude −8.65, longitude 115.22).'], ['Lokasi rumah termasuk data pribadi; jangan publikasikan titik yang dapat mengenali seseorang.', 'Home locations are personal data; do not publish points that identify people.']],
+    v: [['Lintang dan bujur: numerik.', 'Latitude and longitude: numeric.'], ['Warna (boleh kosong): kategori; ukuran (boleh kosong): numerik.', 'Colour (optional): categorical; size (optional): numeric.']],
+    e: ['Kamu menempelkan stiker di peta kampung setiap kali menemukan genangan air. Stiker biru untuk genangan kecil, merah untuk genangan besar. Itulah peta titik.', 'You put a sticker on a village map every time you find standing water: blue for small puddles, red for big ones. That is a point map.'],
+    q: ['Di mana saja lokasi rumah pasien DBD selama tahun 2026?', 'Where were the homes of dengue patients in 2026?'],
+    r: ['Perhatikan daerah yang titiknya rapat. Klik tombol Peta interaktif untuk memperbesar dan melihat keterangan setiap titik.', 'Look for areas where points are dense. Use the interactive map to zoom in and see details of each point.']
+  });
+  G('mapHeat', {
+    d: ['Peta kepadatan (heatmap) menghaluskan titik-titik lokasi menjadi warna yang makin pekat di tempat yang titiknya rapat.', 'A heat map smooths point locations into colours that intensify where points are dense.'],
+    w: ['Untuk menemukan daerah dengan konsentrasi kejadian tertinggi tanpa menampilkan lokasi pribadi satu per satu.', 'To find where events concentrate without showing individual private locations.'],
+    a: [['Koordinat lintang dan bujur benar.', 'Coordinates are correct.'], ['Radius penghalusan memengaruhi hasil; coba beberapa nilai.', 'The smoothing radius affects the result; try several values.'], ['Kepadatan menunjukkan jumlah kejadian, bukan risiko per penduduk.', 'Density shows event counts, not risk per population.']],
+    v: [['Lintang dan bujur: numerik. Bobot (boleh kosong): numerik.', 'Latitude and longitude: numeric. Weight (optional): numeric.']],
+    e: ['Bayangkan menaburkan tepung di setiap tempat kamu melihat nyamuk. Di tempat yang paling banyak nyamuknya, tumpukan tepung paling tebal. Peta kepadatan menggambar tumpukan tepung itu dengan warna.', 'Imagine sprinkling flour wherever you see a mosquito. Where there are most mosquitoes, the flour piles up thickest. A heat map draws those piles with colour.'],
+    q: ['Di bagian mana kasus diare paling terkonsentrasi?', 'Where are diarrhoea cases most concentrated?'],
+    r: ['Warna merah tua menandai kepadatan tertinggi. Tabel menunjukkan koordinat titik kepadatan tertinggi dan wilayahnya.', 'Dark red marks the highest density. The table gives the coordinates and region of the peak.']
+  });
+  G('mapCluster', {
+    d: ['Peta klaster menggabungkan titik yang berdekatan menjadi lingkaran berangka, lalu menguji apakah titik-titik cenderung mengumpul dengan indeks tetangga terdekat (Clark-Evans).', 'A cluster map merges nearby points into numbered circles, then tests whether points tend to cluster using the nearest-neighbour index (Clark-Evans).'],
+    w: ['Ketika titiknya sangat banyak sehingga saling menumpuk, atau untuk menguji apakah kejadian mengelompok.', 'When there are so many points that they overlap, or to test whether events cluster.'],
+    a: [['Titik-titik merupakan kejadian yang saling bebas.', 'Points are independent events.'], ['Uji Clark-Evans memakai luas kotak pembatas titik; batas area yang berbeda memberi hasil berbeda.', 'The Clark-Evans test uses the bounding box area; a different study area gives a different result.']],
+    v: [['Lintang dan bujur: numerik.', 'Latitude and longitude: numeric.']],
+    e: ['Di halaman sekolah, anak-anak bermain berkelompok. Daripada menghitung satu per satu, kita menulis angka di setiap kelompok: "12 anak di sini, 5 anak di sana".', 'In the schoolyard children play in groups. Instead of counting each child, we write a number on each group: "12 here, 5 there".'],
+    q: ['Apakah kasus ISPA di Bali mengelompok di daerah tertentu?', 'Do respiratory infection cases in Bali cluster in particular areas?'],
+    r: ['Angka di lingkaran adalah jumlah titik. R < 1 dengan p < 0,05 berarti titik mengelompok secara signifikan.', 'Numbers in circles are point counts. R < 1 with p < .05 means significant clustering.']
+  });
+  G('mapDot', {
+    d: ['Peta sebaran titik (dot density) menaburkan titik acak di dalam setiap wilayah; satu titik mewakili sejumlah kasus atau orang.', 'A dot density map scatters random dots inside each region; one dot represents a number of cases or people.'],
+    w: ['Untuk menampilkan jumlah per wilayah dengan kesan sebaran yang mudah dipahami, termasuk beberapa kelompok sekaligus dengan warna berbeda.', 'To show totals per region with an intuitive sense of spread, including several groups in different colours.'],
+    a: [['Posisi titik di dalam wilayah acak, bukan lokasi sebenarnya.', 'Dot positions within regions are random, not true locations.'], ['Nama atau kode wilayah harus sesuai dengan peta.', 'Region names or codes must match the map.']],
+    v: [['Wilayah: nama atau kode (nominal).', 'Region: name or code (nominal).'], ['Jumlah: numerik. Kelompok (boleh kosong): kategori.', 'Count: numeric. Group (optional): categorical.']],
+    e: ['Setiap 10 murid di sebuah kelas digambar sebagai satu titik di denah sekolah. Kelas dengan 30 murid mendapat 3 titik, kelas dengan 50 murid mendapat 5 titik.', 'Every 10 pupils in a class are drawn as one dot on the school plan. A class of 30 gets 3 dots, a class of 50 gets 5 dots.'],
+    q: ['Bagaimana sebaran jumlah kasus DBD antarprovinsi di Indonesia?', 'How are dengue cases distributed across Indonesian provinces?'],
+    r: ['Daerah yang titiknya rapat memiliki jumlah tinggi. Lihat keterangan legenda: 1 titik mewakili berapa kasus.', 'Areas with dense dots have high totals. The legend tells how many cases one dot represents.']
+  });
+  G('moran', {
+    d: ["Moran's I mengukur apakah wilayah yang bertetangga cenderung memiliki nilai yang mirip (mengelompok). LISA kemudian menunjukkan di mana klaster lokal tinggi-tinggi dan rendah-rendah berada.", "Moran's I measures whether neighbouring regions tend to have similar values (clustering). LISA then shows where local high-high and low-low clusters are."],
+    w: ['Untuk menguji apakah suatu masalah kesehatan mengelompok secara geografis dan menemukan wilayah prioritas.', 'To test whether a health problem clusters geographically and to find priority areas.'],
+    a: [['Definisi tetangga dipilih dengan masuk akal (bersinggungan atau k terdekat).', 'The neighbour definition is sensible (contiguity or k nearest).'], ['Jumlah wilayah cukup, sebaiknya minimal 30.', 'Enough regions, preferably at least 30.'], ['Nilai berupa angka yang sebanding antarwilayah (rate), bukan jumlah mentah.', 'Values are comparable rates, not raw counts.']],
+    v: [['Wilayah: nama atau kode (nominal).', 'Region: name or code (nominal).'], ['Nilai: numerik (rasio), sebaiknya angka per penduduk.', 'Value: numeric (ratio), preferably a rate per population.']],
+    e: ['Di sebuah kompleks perumahan, rumah yang halamannya kotor ternyata berdampingan dengan rumah lain yang juga kotor. Moran mengukur apakah "kotor berdampingan dengan kotor" itu kebetulan atau memang mengelompok.', 'In a housing estate, houses with messy yards turn out to be next to other messy houses. Moran tests whether "messy next to messy" is chance or real clustering.'],
+    q: ['Apakah angka kejadian DBD antarkabupaten/kota di Indonesia mengelompok secara spasial?', 'Is dengue incidence across Indonesian districts spatially clustered?'],
+    r: ["Moran's I positif dengan p < 0,05 berarti ada pengelompokan. Pada peta LISA, merah adalah klaster tinggi-tinggi (prioritas), biru tua klaster rendah-rendah, warna muda adalah pencilan.", "A positive Moran's I with p < .05 means clustering. On the LISA map red marks high-high clusters (priority), dark blue low-low clusters, light colours outliers."]
+  });
+  G('hotspot', {
+    d: ['Analisis hotspot Getis-Ord Gi* menemukan kelompok wilayah yang nilainya tinggi bersama tetangganya (hotspot) atau rendah bersama tetangganya (coldspot) secara statistik.', 'Getis-Ord Gi* hot spot analysis finds groups of regions that are high together with their neighbours (hot spots) or low together (cold spots), statistically.'],
+    w: ['Untuk menentukan wilayah prioritas program, misalnya fokus pengendalian vektor atau penanganan stunting.', 'To choose priority areas for programmes, e.g. vector control or stunting interventions.'],
+    a: [['Definisi tetangga masuk akal.', 'A sensible neighbour definition.'], ['Jumlah wilayah cukup (minimal sekitar 30).', 'Enough regions (about 30 or more).'], ['Karena banyak wilayah diuji sekaligus, pertimbangkan koreksi FDR.', 'With many regions tested at once, consider FDR correction.']],
+    v: [['Wilayah: nama atau kode (nominal).', 'Region: name or code (nominal).'], ['Nilai: numerik (rasio), sebaiknya angka per penduduk.', 'Value: numeric (ratio), preferably a rate.']],
+    e: ['Satu rumah yang ramai belum tentu "kampung ramai". Tetapi kalau rumah itu dan semua tetangganya ramai, itulah kampung ramai (hotspot).', 'One busy house does not make a busy neighbourhood. But if the house and all its neighbours are busy, that is a busy neighbourhood (hot spot).'],
+    q: ['Kabupaten/kota mana yang menjadi hotspot angka kejadian DBD?', 'Which districts are hot spots of dengue incidence?'],
+    r: ['Merah tua adalah hotspot dengan kepercayaan 99%, merah muda 95%, dan seterusnya; biru adalah coldspot. Abu-abu tidak signifikan.', 'Dark red is a hot spot at 99% confidence, lighter red 95% and so on; blue marks cold spots. Grey is not significant.']
+  });
+
+  // ------------------------------------------------------------------
+  // Field tooltips. Lookup order: '<analysis>.<key>', '<key>', then a generic text by field type.
+  // ------------------------------------------------------------------
+  var TIP = {
+    geo: ['Pilih peta batas wilayah: 38 provinsi, 514 kabupaten/kota, atau batas yang kamu unggah sendiri (GeoJSON, TopoJSON, Shapefile .zip).', 'Choose the boundary map: 38 provinces, 514 districts, or your own upload (GeoJSON, TopoJSON, zipped Shapefile).'],
+    outline: ['Batas wilayah yang digambar sebagai latar di bawah titik. Pilih Tidak ada bila tidak diperlukan.', 'Boundaries drawn as a background under the points. Choose None if not needed.'],
+    region: ['Pilih kolom berisi nama atau kode wilayah, misalnya "Bali", "Kab. Gianyar", "Kota Denpasar", atau kode "51.71". Huruf besar-kecil dan awalan Kab./Kota dikenali otomatis.', 'Choose the column with region names or codes, e.g. "Bali", "Kab. Gianyar", "Kota Denpasar" or code "51.71". Case and Kab./Kota prefixes are recognised automatically.'],
+    measure: ['Pilih yang dipetakan: jumlah baris, total, rata-rata, atau angka (misalnya kasus per 100.000 penduduk). Untuk membandingkan risiko, pilih angka.', 'Choose what to map: record count, total, mean, or a rate (e.g. cases per 100,000). To compare risk, choose a rate.'],
+    value: ['Pilih variabel angka yang dipetakan, misalnya jumlah kasus.', 'Choose the numeric variable to map, e.g. number of cases.'],
+    denom: ['Pilih variabel penyebut untuk angka, biasanya jumlah penduduk atau jumlah sasaran.', 'Choose the denominator for the rate, usually population or target group size.'],
+    method: ['Cara membagi nilai menjadi kelas warna. Kuantil membuat jumlah wilayah per warna seimbang; Jenks mengikuti pengelompokan alami data.', 'How values are split into colour classes. Quantile balances regions per colour; Jenks follows natural groupings in the data.'],
+    classes: ['Banyaknya warna pada legenda, biasanya 4 sampai 6.', 'Number of colours in the legend, usually 4 to 6.'],
+    breaks: ['Ketik batas antar kelas, misalnya 10; 20; 30 untuk kelas di bawah 10, 10 sampai 20, dan seterusnya.', 'Type the class boundaries, e.g. 10; 20; 30.'],
+    scheme: ['Pilih warna peta. Warna satu arah (biru, merah) untuk nilai rendah ke tinggi; warna divergen untuk nilai di sekitar titik tengah.', 'Choose the map colours. Sequential schemes for low to high values; diverging schemes for values around a midpoint.'],
+    reverse: ['Balik urutan warna bila nilai rendah justru yang buruk, misalnya cakupan imunisasi.', 'Reverse the colours when low values are bad, e.g. immunisation coverage.'],
+    labelMode: ['Tampilkan nama wilayah di peta: hanya yang tertinggi dan terendah, semua, atau tanpa label.', 'Show region names on the map: highest and lowest only, all, or none.'],
+    rtable: ['Tampilkan tabel nilai setiap wilayah di bawah peta.', 'Show a table of values for every region below the map.'],
+    lat: ['Pilih kolom lintang (latitude) dalam derajat desimal, misalnya −8,65. Di Indonesia nilainya sekitar −11 sampai 6.', 'Choose the latitude column in decimal degrees, e.g. −8.65. In Indonesia it ranges about −11 to 6.'],
+    lon: ['Pilih kolom bujur (longitude) dalam derajat desimal, misalnya 115,22. Di Indonesia nilainya sekitar 95 sampai 141.', 'Choose the longitude column in decimal degrees, e.g. 115.22. In Indonesia it ranges about 95 to 141.'],
+    color: ['Pilih variabel kategori untuk mewarnai titik, misalnya jenis penyakit.', 'Choose a categorical variable to colour the points, e.g. disease type.'],
+    size: ['Pilih variabel angka untuk mengatur besar titik. Boleh dikosongkan.', 'Choose a numeric variable to size the points. Optional.'],
+    'mapPoint.label': ['Pilih variabel nama yang ditampilkan di samping titik (hanya bila titik tidak lebih dari 40).', 'Choose a name variable shown next to points (only when there are 40 points or fewer).'],
+    weight: ['Pilih variabel angka sebagai bobot setiap titik, misalnya jumlah kasus di lokasi itu. Boleh dikosongkan.', 'Choose a numeric weight for each point, e.g. cases at that location. Optional.'],
+    radius: ['Jarak penghalusan dalam kilometer. Kosongkan agar dihitung otomatis dari luas area.', 'Smoothing distance in kilometres. Leave blank to choose automatically from the area size.'],
+    perDot: ['Berapa kasus atau orang yang diwakili satu titik. Kosongkan agar ditentukan otomatis.', 'How many cases or people one dot represents. Leave blank for automatic.'],
+    'mapDot.value': ['Pilih variabel jumlah kasus atau orang per wilayah.', 'Choose the number of cases or people per region.'],
+    'mapDot.group': ['Pilih variabel kategori bila ingin titik berwarna menurut kelompok (misalnya jenis kelamin). Boleh dikosongkan.', 'Choose a categorical variable to colour dots by group (e.g. sex). Optional.'],
+    weights: ['Cara menentukan tetangga setiap wilayah. Pilihan pertama paling umum untuk peta Indonesia karena menghubungkan pulau ke wilayah terdekat.', 'How neighbours are defined. The first option suits Indonesian maps because it links islands to their nearest region.'],
+    'moran.k': ['Jumlah wilayah terdekat yang dianggap tetangga, biasanya 4 sampai 8.', 'Number of nearest regions treated as neighbours, usually 4 to 8.'],
+    'hotspot.k': ['Jumlah wilayah terdekat yang dianggap tetangga, biasanya 4 sampai 8.', 'Number of nearest regions treated as neighbours, usually 4 to 8.'],
+    perms: ['Jumlah pengacakan untuk menghitung nilai p. 999 sudah memadai; lebih besar lebih stabil tetapi lebih lama.', 'Number of random shuffles for p-values. 999 is adequate; more is more stable but slower.'],
+    'moran.scatter': ["Tampilkan diagram sebar Moran: nilai wilayah dibandingkan dengan rata-rata tetangganya.", "Show the Moran scatter plot: each region's value against its neighbours' average."],
+    lisaMap: ['Tampilkan peta klaster lokal (tinggi-tinggi, rendah-rendah, dan pencilan).', 'Show the local cluster map (high-high, low-low and outliers).'],
+    fdr: ['Mengoreksi nilai p karena banyak wilayah diuji sekaligus, sehingga hotspot palsu berkurang.', 'Adjusts p-values because many regions are tested at once, reducing false hot spots.'],
+    vars: ['Centang satu atau beberapa variabel yang ingin dianalisis.', 'Tick one or more variables to analyse.'],
+    group: ['Pilih variabel kategori yang membagi responden ke dalam kelompok, misalnya kelompok perlakuan atau jenis kelamin.', 'Choose the categorical variable that splits respondents into groups, e.g. treatment group or sex.'],
+    dep: ['Pilih variabel hasil (variabel terikat), yaitu hal yang ingin dijelaskan atau diprediksi.', 'Choose the outcome (dependent) variable, the thing you want to explain or predict.'],
+    covs: ['Centang prediktor berupa angka (umur, IMT, dan sebagainya). Boleh dikosongkan.', 'Tick numeric predictors (age, BMI and so on). Optional.'],
+    facs: ['Centang prediktor berupa kategori (jenis kelamin, merokok). Kategori pertama menjadi pembanding (referensi).', 'Tick categorical predictors (sex, smoking). The first category is the reference.'],
+    factors: ['Centang 1 sampai 3 variabel kategori yang menjadi faktor perlakuan atau kelompok.', 'Tick 1 to 3 categorical variables that act as treatment or grouping factors.'],
+    quartiles: ['Tampilkan kuartil (Q1, median, Q3) dan IQR, berguna untuk data yang miring.', 'Show quartiles (Q1, median, Q3) and the IQR, useful for skewed data.'],
+    shape: ['Tampilkan skewness (kemiringan) dan kurtosis (keruncingan) sebaran data.', 'Show skewness and kurtosis of the distribution.'],
+    normality: ['Uji Shapiro-Wilk untuk memeriksa apakah data berdistribusi normal (p > 0,05 berarti normal).', 'Shapiro-Wilk test to check whether data are normal (p > .05 means normal).'],
+    hist: ['Tampilkan histogram, yaitu gambar batang yang menunjukkan bentuk sebaran data.', 'Show a histogram, a bar picture of the shape of the data.'],
+    box: ['Tampilkan box plot untuk melihat median, sebaran, dan pencilan.', 'Show a box plot to see the median, spread and outliers.'],
+    bar: ['Tampilkan diagram batang.', 'Show a bar chart.'],
+    student: ['Uji t Student, dipakai bila varians kedua kelompok sama.', 'Student\'s t-test, used when the two variances are equal.'],
+    welch: ['Versi Welch, aman dipakai walaupun varians kelompok berbeda.', 'Welch version, safe even when group variances differ.'],
+    mannWhitney: ['Uji Mann-Whitney U, pengganti uji t bila data tidak normal.', 'Mann-Whitney U test, the alternative when data are not normal.'],
+    effectSize: ['Tampilkan besar efek (d Cohen) untuk mengetahui seberapa besar perbedaannya.', 'Show the effect size (Cohen\'s d) to see how large the difference is.'],
+    desc: ['Tampilkan tabel ringkasan (n, rata-rata, SD) setiap kelompok.', 'Show a summary table (n, mean, SD) for each group.'],
+    assumptions: ['Tampilkan uji asumsi: normalitas dan kesamaan varians.', 'Show assumption checks: normality and equal variances.'],
+    var1: ['Pilih pengukuran pertama, misalnya nilai sebelum perlakuan.', 'Choose the first measurement, e.g. the value before treatment.'],
+    var2: ['Pilih pengukuran kedua, misalnya nilai sesudah perlakuan.', 'Choose the second measurement, e.g. the value after treatment.'],
+    wilcoxon: ['Uji Wilcoxon, pengganti uji t bila data tidak normal.', 'Wilcoxon test, the alternative when data are not normal.'],
+    mu: ['Ketik angka patokan untuk dibandingkan, misalnya 25 untuk batas IMT normal.', 'Type the reference value to compare with, e.g. 25 for the normal BMI limit.'],
+    fisher: ['Hitung uji yang tepat (Fisher) bila jumlah data per sel kecil.', 'Compute the exact (Fisher) test when cell counts are small.'],
+    kruskal: ['Uji Kruskal-Wallis, pengganti ANOVA bila data tidak normal.', 'Kruskal-Wallis test, the alternative to ANOVA when data are not normal.'],
+    posthoc: ['Pilih cara koreksi untuk uji lanjut antar pasangan kelompok. Holm lebih disarankan.', 'Choose the correction for pairwise follow-up tests. Holm is recommended.'],
+    rows: ['Pilih variabel kategori untuk baris tabel, biasanya variabel paparan.', 'Choose the categorical variable for table rows, usually the exposure.'],
+    cols: ['Pilih variabel kategori untuk kolom tabel, biasanya variabel hasil.', 'Choose the categorical variable for table columns, usually the outcome.'],
+    yates: ['Koreksi Yates untuk tabel 2×2 dengan data sedikit.', 'Yates correction for 2×2 tables with small counts.'],
+    expected: ['Tampilkan nilai harapan setiap sel untuk memeriksa syarat uji (minimal 5).', 'Show expected counts to check the test requirement (at least 5).'],
+    rowPct: ['Tampilkan persen per baris.', 'Show row percentages.'],
+    colPct: ['Tampilkan persen per kolom.', 'Show column percentages.'],
+    mode: ['Pilih sumber data: dari variabel dataset, atau ketik angka ringkas secara langsung.', 'Choose the data source: dataset variables, or type summary numbers directly.'],
+    exposure: ['Pilih variabel paparan atau faktor risiko (2 kategori), misalnya merokok.', 'Choose the exposure or risk factor variable (2 categories), e.g. smoking.'],
+    exposureLevel: ['Pilih kategori yang berarti terpapar, misalnya Ya.', 'Choose the category meaning exposed, e.g. Yes.'],
+    outcome: ['Pilih variabel hasil atau penyakit (2 kategori).', 'Choose the outcome or disease variable (2 categories).'],
+    outcomeLevel: ['Pilih kategori yang berarti sakit atau mengalami kejadian.', 'Choose the category meaning ill or having the event.'],
+    a: ['Jumlah orang terpapar yang sakit (sel a).', 'Number exposed and ill (cell a).'],
+    b: ['Jumlah orang terpapar yang tidak sakit (sel b).', 'Number exposed and not ill (cell b).'],
+    c: ['Jumlah orang tidak terpapar yang sakit (sel c).', 'Number unexposed and ill (cell c).'],
+    'epi2x2.d': ['Jumlah orang tidak terpapar yang tidak sakit (sel d).', 'Number unexposed and not ill (cell d).'],
+    design: ['Pilih desain penelitian. Ini menentukan ukuran utama: kohort (RR), kasus-kontrol (OR), potong lintang (PR).', 'Choose the study design. It sets the main measure: cohort (RR), case-control (OR), cross-sectional (PR).'],
+    conf: ['Tingkat kepercayaan interval, biasanya 95.', 'Confidence level of intervals, usually 95.'],
+    test: ['Pilih variabel hasil tes yang dinilai (positif atau negatif).', 'Choose the test result variable being assessed (positive or negative).'],
+    testPos: ['Pilih kategori yang berarti hasil tes positif.', 'Choose the category meaning a positive test.'],
+    ref: ['Pilih variabel baku emas (pemeriksaan paling dipercaya).', 'Choose the gold standard variable (the most trusted test).'],
+    refPos: ['Pilih kategori yang berarti benar-benar sakit menurut baku emas.', 'Choose the category meaning truly diseased by the gold standard.'],
+    tp: ['Positif benar: tes positif dan memang sakit.', 'True positives: test positive and truly ill.'],
+    fp: ['Positif palsu: tes positif tetapi sebenarnya sehat.', 'False positives: test positive but actually healthy.'],
+    fn: ['Negatif palsu: tes negatif tetapi sebenarnya sakit.', 'False negatives: test negative but actually ill.'],
+    tn: ['Negatif benar: tes negatif dan memang sehat.', 'True negatives: test negative and truly healthy.'],
+    prev: ['Prevalensi penyakit di populasi sasaran (%), untuk menghitung ulang PPV dan NPV. Boleh dikosongkan.', 'Disease prevalence in the target population (%), to recompute PPV and NPV. Optional.'],
+    direction: ['Pilih arah: apakah nilai yang lebih tinggi menandakan sakit.', 'Choose the direction: whether higher values indicate disease.'],
+    coords: ['Tampilkan tabel sensitivitas dan spesifisitas pada berbagai titik potong.', 'Show a table of sensitivity and specificity at different cut-offs.'],
+    plot: ['Tampilkan grafik hasil analisis.', 'Show the result chart.'],
+    pearson: ['Korelasi Pearson, untuk data angka yang normal.', 'Pearson correlation, for normal numeric data.'],
+    spearman: ['Korelasi Spearman, untuk data ordinal atau tidak normal.', 'Spearman correlation, for ordinal or non-normal data.'],
+    ci: ['Tampilkan interval kepercayaan 95% untuk koefisien korelasi.', 'Show 95% confidence intervals for the correlations.'],
+    scatter: ['Tampilkan diagram tebar (titik-titik) antar variabel.', 'Show a scatter plot between variables.'],
+    stdBeta: ['Tampilkan koefisien terstandar (beta) untuk membandingkan kekuatan prediktor.', 'Show standardised coefficients (beta) to compare predictor strength.'],
+    vif: ['Tampilkan VIF untuk memeriksa multikolinearitas (VIF di atas 10 bermasalah).', 'Show VIF to check multicollinearity (VIF above 10 is a problem).'],
+    residPlot: ['Tampilkan plot residual untuk memeriksa asumsi model.', 'Show the residual plot to check model assumptions.'],
+    event: ['Pilih kategori yang berarti kejadian terjadi, misalnya Ya.', 'Choose the category meaning the event happened, e.g. Yes.'],
+    'km.event': ['Pilih variabel status kejadian (misalnya meninggal: 1 = ya, 0 = tersensor).', 'Choose the event status variable (e.g. died: 1 = yes, 0 = censored).'],
+    'cox.event': ['Pilih variabel status kejadian (misalnya meninggal: 1 = ya, 0 = tersensor).', 'Choose the event status variable (e.g. died: 1 = yes, 0 = censored).'],
+    'lifeTable.event': ['Pilih variabel status kejadian (misalnya meninggal: 1 = ya, 0 = tersensor).', 'Choose the event status variable (e.g. died: 1 = yes, 0 = censored).'],
+    'incRate.event': ['Pilih variabel status kejadian.', 'Choose the event status variable.'],
+    hl: ['Uji Hosmer-Lemeshow untuk kecocokan model (p > 0,05 berarti model cocok).', 'Hosmer-Lemeshow goodness-of-fit test (p > .05 means good fit).'],
+    classTable: ['Tampilkan tabel klasifikasi: berapa persen tebakan model yang benar.', 'Show the classification table: how often the model guesses right.'],
+    time: ['Pilih variabel lama waktu sampai kejadian atau sampai akhir pengamatan.', 'Choose the time to event or to end of follow-up.'],
+    'r0.time': ['Pilih variabel hari ke- (1, 2, 3, dan seterusnya).', 'Choose the day number variable (1, 2, 3 and so on).'],
+    eventLevel: ['Pilih kategori yang berarti kejadian terjadi (misalnya 1 atau Meninggal).', 'Choose the category meaning the event occurred (e.g. 1 or Died).'],
+    table: ['Tampilkan tabel survival pada setiap waktu kejadian.', 'Show the survival table at each event time.'],
+    logrank: ['Uji log-rank untuk membandingkan kurva antar kelompok.', 'Log-rank test to compare curves between groups.'],
+    ciPlot: ['Tampilkan pita interval kepercayaan di sekitar kurva.', 'Show confidence bands around the curves.'],
+    interactions: ['Sertakan interaksi antar faktor, yaitu apakah pengaruh satu faktor bergantung pada faktor lain.', 'Include interactions: whether the effect of one factor depends on another.'],
+    emm: ['Tampilkan rata-rata yang sudah disesuaikan untuk setiap kategori faktor.', 'Show adjusted means for each factor level.'],
+    levene: ['Uji Levene untuk kesamaan varians antar sel.', 'Levene test for equal variances across cells.'],
+    friedman: ['Uji Friedman, pengganti nonparametrik bila data tidak normal.', 'Friedman test, the non-parametric alternative.'],
+    'rmAnova.vars': ['Centang 3 atau lebih variabel pengukuran sesuai urutan waktu (misalnya bulan 0, 3, 6).', 'Tick 3 or more measurement variables in time order (e.g. months 0, 3, 6).'],
+    'rmAnova.posthoc': ['Pilih koreksi untuk perbandingan antar waktu.', 'Choose the correction for comparisons between time points.'],
+    offset: ['Pilih lama pengamatan setiap orang (orang-waktu) bila berbeda-beda. Boleh dikosongkan.', 'Choose each person\'s follow-up time (person-time) if it varies. Optional.'],
+    forest: ['Tampilkan forest plot: titik dan garis interval untuk setiap prediktor.', 'Show a forest plot: a point and interval line for each predictor.'],
+    refLevel: ['Pilih kategori pembanding. Semua kategori lain dibandingkan dengan kategori ini.', 'Choose the reference category. All other categories are compared with it.'],
+    width: ['Lebar setiap interval waktu. Kosongkan agar dipilih otomatis.', 'Width of each time interval. Leave blank for automatic.'],
+    type: ['Pilih jenis perhitungan sesuai desain penelitianmu.', 'Choose the calculation that matches your study design.'],
+    diff: ['Selisih rata-rata terkecil yang dianggap penting secara klinis (misalnya 5 mmHg).', 'The smallest mean difference considered clinically important (e.g. 5 mmHg).'],
+    sd: ['Simpangan baku dari penelitian sebelumnya atau studi pendahuluan.', 'Standard deviation from previous studies or a pilot.'],
+    p1: ['Perkiraan persen kejadian pada kelompok 1.', 'Expected percentage with the outcome in group 1.'],
+    p2: ['Perkiraan persen kejadian pada kelompok 2.', 'Expected percentage with the outcome in group 2.'],
+    p0: ['Persen orang terpapar pada kelompok kontrol.', 'Percentage exposed among controls.'],
+    or: ['Odds ratio terkecil yang ingin dibuktikan.', 'The smallest odds ratio you want to detect.'],
+    p: ['Perkiraan persen kejadian di populasi. Jika tidak tahu, isi 50.', 'Expected percentage in the population. If unknown, type 50.'],
+    'sampleSize.d': ['Presisi atau batas kesalahan yang diterima, misalnya 5 berarti plus minus 5%.', 'Accepted precision or margin of error, e.g. 5 means plus or minus 5%.'],
+    dMean: ['Batas kesalahan yang diterima dalam satuan variabel.', 'Accepted margin of error in the variable\'s units.'],
+    N: ['Jumlah populasi bila diketahui (untuk koreksi populasi terbatas). Boleh dikosongkan.', 'Population size if known (finite population correction). Optional.'],
+    deff: ['Efek desain: 1 untuk acak sederhana, 1,5 sampai 2 untuk sampel klaster.', 'Design effect: 1 for simple random sampling, 1.5 to 2 for cluster samples.'],
+    r: ['Perkiraan koefisien korelasi yang ingin dideteksi.', 'Expected correlation coefficient to detect.'],
+    hr: ['Hazard ratio yang ingin dibuktikan.', 'The hazard ratio you want to detect.'],
+    pEvent: ['Perkiraan persen subjek yang akan mengalami kejadian selama penelitian.', 'Expected percentage of subjects who will have the event during the study.'],
+    ratio: ['Perbandingan jumlah kelompok 2 terhadap kelompok 1. Isi 1 untuk jumlah yang sama.', 'Ratio of group 2 size to group 1 size. Type 1 for equal groups.'],
+    n1: ['Jumlah sampel kelompok 1 yang tersedia.', 'Available sample size in group 1.'],
+    n2: ['Jumlah sampel kelompok 2 yang tersedia.', 'Available sample size in group 2.'],
+    alpha: ['Batas kesalahan tipe I, biasanya 5.', 'Type I error level, usually 5.'],
+    power: ['Peluang menemukan efek yang memang ada, biasanya 80 atau 90.', 'Chance of finding an effect that truly exists, usually 80 or 90.'],
+    dropout: ['Perkiraan persen responden yang akan keluar atau datanya hilang.', 'Expected percentage of participants who drop out or have missing data.'],
+    nFactors: ['Jumlah komponen yang diinginkan. Kosongkan agar ditentukan otomatis (eigenvalue di atas 1).', 'Number of components. Leave blank to choose automatically (eigenvalue above 1).'],
+    rotate: ['Rotasi varimax membuat pengelompokan item lebih mudah dibaca.', 'Varimax rotation makes the item grouping easier to read.'],
+    suppress: ['Sembunyikan loading kecil agar tabel lebih bersih.', 'Hide small loadings for a cleaner table.'],
+    sortLoad: ['Urutkan item berdasarkan komponen dan besar loading.', 'Sort items by component and loading size.'],
+    scree: ['Tampilkan scree plot untuk membantu menentukan jumlah komponen.', 'Show the scree plot to help choose the number of components.'],
+    k: ['Jumlah kelompok (klaster) yang ingin dibentuk, antara 2 dan 12.', 'Number of clusters to form, between 2 and 12.'],
+    standardize: ['Samakan satuan semua variabel (skor z) agar adil, sangat disarankan.', 'Put all variables on the same scale (z-scores), strongly recommended.'],
+    priors: ['Pilih peluang awal setiap kelompok: sama rata, atau sesuai ukuran kelompok.', 'Choose prior probabilities: equal, or proportional to group size.'],
+    x: ['Pilih variabel penyebab (X).', 'Choose the cause variable (X).'],
+    m: ['Pilih variabel perantara (mediator, M).', 'Choose the intermediate variable (mediator, M).'],
+    y: ['Pilih variabel hasil akhir (Y).', 'Choose the final outcome variable (Y).'],
+    nBoot: ['Jumlah pengambilan sampel ulang. Makin banyak makin stabil, tetapi lebih lama. 2.000 sudah memadai.', 'Number of re-samples. More is more stable but slower. 2,000 is adequate.'],
+    stratum: ['Pilih variabel yang diduga mengganggu hubungan, misalnya wilayah atau kelompok umur.', 'Choose the suspected confounder, e.g. area or age group.'],
+    ptime: ['Pilih variabel lama pengamatan setiap orang (orang-waktu).', 'Choose each person\'s follow-up time (person-time).'],
+    counts: ['Ketik satu baris per kelompok: nama; jumlah kejadian; orang-waktu.', 'Type one line per group: name; events; person-time.'],
+    per: ['Pilih pengali angka, misalnya per 1.000 orang-tahun.', 'Choose the rate multiplier, e.g. per 1,000 person-years.'],
+    cases: ['Pilih variabel jumlah kasus atau kematian di setiap kelompok umur.', 'Choose the number of cases or deaths in each age group.'],
+    'r0.cases': ['Pilih variabel jumlah kasus baru setiap hari.', 'Choose the number of new cases per day.'],
+    pop: ['Pilih variabel jumlah penduduk di setiap kelompok umur.', 'Choose the population in each age group.'],
+    stdPop: ['Pilih penduduk standar (misalnya WHO) untuk standardisasi langsung.', 'Choose the standard population (e.g. WHO) for direct standardisation.'],
+    stdRate: ['Pilih angka standar per kelompok umur untuk menghitung SMR.', 'Choose the standard rate per age group to compute the SMR.'],
+    stdRatePer: ['Satuan angka standar: 1 bila berupa proporsi, 100000 bila per 100.000.', 'Unit of the standard rates: 1 for proportions, 100000 for per 100,000.'],
+    model: ['Pilih SEIR bila penyakit punya masa inkubasi (laten); pilih SIR bila tidak.', 'Choose SEIR if the disease has a latent (incubation) period; SIR if not.'],
+    'markov.model': ['Tulis model: STATES (nama status), START (sebaran awal), DEAD (status meninggal), lalu untuk setiap strategi tulis "== nama strategi", baris P, COST, dan UTIL.', 'Write the model: STATES (state names), START (initial distribution), DEAD (death state), then for each strategy "== strategy name" followed by P, COST and UTIL lines.'],
+    I0: ['Jumlah orang yang sudah infeksius di hari pertama.', 'Number infectious on day one.'],
+    R0: ['Rata-rata jumlah orang yang ditulari satu penderita di populasi yang semuanya rentan.', 'Average number infected by one case in a fully susceptible population.'],
+    infDays: ['Rata-rata lama seseorang dapat menularkan (hari).', 'Average number of days a person is infectious.'],
+    latDays: ['Rata-rata lama dari tertular sampai mampu menularkan (hari).', 'Average days from infection to becoming infectious.'],
+    days: ['Lama simulasi dalam hari.', 'Simulation length in days.'],
+    vacc: ['Persen penduduk yang sudah kebal karena vaksinasi di awal.', 'Percentage of the population immune from vaccination at the start.'],
+    intDay: ['Hari ke berapa intervensi (misalnya pembatasan kontak) dimulai. Kosongkan bila tanpa intervensi.', 'Day the intervention (e.g. contact restriction) starts. Leave blank for none.'],
+    intReduce: ['Persen penurunan kontak karena intervensi.', 'Percentage reduction in contacts from the intervention.'],
+    every: ['Jarak hari antar baris pada tabel hasil.', 'Number of days between rows in the result table.'],
+    from: ['Hari pertama yang dipakai menghitung (fase pertumbuhan awal). Boleh dikosongkan.', 'First day used in the fit (early growth phase). Optional.'],
+    to: ['Hari terakhir yang dipakai menghitung. Boleh dikosongkan.', 'Last day used in the fit. Optional.'],
+    age: ['Pilih variabel umur awal setiap kelompok (0, 1, 5, 10, dan seterusnya).', 'Choose the starting age of each group (0, 1, 5, 10 and so on).'],
+    deaths: ['Pilih variabel jumlah kematian.', 'Choose the number of deaths.'],
+    label: ['Pilih variabel nama penyakit atau penyebab.', 'Choose the disease or cause name variable.'],
+    lifeExp: ['Pilih variabel sisa harapan hidup pada umur saat meninggal (tahun).', 'Choose the remaining life expectancy at the age of death (years).'],
+    dw: ['Pilih variabel bobot disabilitas (0 = sehat penuh, 1 = setara meninggal).', 'Choose the disability weight (0 = full health, 1 = equivalent to death).'],
+    duration: ['Pilih variabel rata-rata lama sakit (tahun).', 'Choose the average duration of illness (years).'],
+    discount: ['Persen diskonto per tahun, biasanya 3. Isi 0 bila tanpa diskonto.', 'Annual discount rate in percent, usually 3. Type 0 for none.'],
+    population: ['Jumlah penduduk total untuk menghitung angka per 100.000. Boleh dikosongkan.', 'Total population to compute rates per 100,000. Optional.'],
+    'bia.population': ['Jumlah penduduk wilayah pada tahun pertama.', 'Population of the area in year one.'],
+    summary: ['Ketik satu baris per strategi: nama; biaya; efek; lalu boleh tambahkan SE biaya; SE efek.', 'Type one line per strategy: name; cost; effect; optionally SE of cost; SE of effect.'],
+    cost: ['Pilih variabel biaya per pasien.', 'Choose the cost per patient variable.'],
+    effect: ['Pilih variabel efek kesehatan per pasien, misalnya QALY.', 'Choose the health effect per patient, e.g. QALYs.'],
+    wtp: ['Batas biaya yang bersedia dibayar untuk setiap 1 unit efek (misalnya per QALY).', 'The most you are willing to pay for one unit of effect (e.g. per QALY).'],
+    effLabel: ['Nama satuan efek yang muncul di tabel, misalnya QALY atau kasus tercegah.', 'Name of the effect unit shown in tables, e.g. QALY or cases prevented.'],
+    currency: ['Simbol mata uang yang ditampilkan, misalnya Rp.', 'Currency symbol shown, e.g. Rp.'],
+    nSim: ['Jumlah simulasi untuk kurva penerimaan (CEAC).', 'Number of simulations for the acceptability curve (CEAC).'],
+    'cea.group': ['Pilih variabel strategi atau kelompok perlakuan.', 'Choose the strategy or treatment group variable.'],
+    tree: ['Ketik satu baris per cabang: strategi; nama cabang; probabilitas; biaya; efek.', 'Type one line per branch: strategy; branch name; probability; cost; effect.'],
+    range: ['Seberapa jauh setiap angka dinaikkan dan diturunkan untuk diagram tornado.', 'How far each value is raised and lowered for the tornado diagram.'],
+    cycles: ['Jumlah siklus (misalnya 20 siklus tahunan = 20 tahun).', 'Number of cycles (e.g. 20 yearly cycles = 20 years).'],
+    cycleLen: ['Panjang satu siklus dalam tahun.', 'Length of one cycle in years.'],
+    dc: ['Persen diskonto biaya per tahun.', 'Annual discount rate for costs (%).'],
+    de: ['Persen diskonto efek (QALY) per tahun.', 'Annual discount rate for effects (QALYs) (%).'],
+    halfCycle: ['Koreksi setengah siklus agar perhitungan lebih tepat.', 'Half-cycle correction for a more accurate estimate.'],
+    item: ['Pilih variabel nama item biaya.', 'Choose the cost item name variable.'],
+    category: ['Pilih variabel kategori biaya, misalnya SDM, obat, alat.', 'Choose the cost category, e.g. staff, drugs, equipment.'],
+    qty: ['Pilih variabel jumlah atau kuantitas. Kosongkan bila setiap baris dihitung 1.', 'Choose the quantity variable. Leave blank to count each row as 1.'],
+    price: ['Pilih variabel harga satuan.', 'Choose the unit price variable.'],
+    activity: ['Pilih variabel aktivitas untuk activity-based costing. Boleh dikosongkan.', 'Choose the activity for activity-based costing. Optional.'],
+    'costing.group': ['Pilih variabel unit atau pusat biaya. Boleh dikosongkan.', 'Choose the cost centre. Optional.'],
+    outputs: ['Jumlah luaran layanan (misalnya pasien dilayani) untuk menghitung unit cost.', 'Number of service outputs (e.g. patients served) to compute the unit cost.'],
+    'costCompare.group': ['Pilih variabel kelompok dengan 2 kategori.', 'Choose the group variable with 2 categories.'],
+    eligible: ['Persen penduduk yang memenuhi syarat menerima intervensi.', 'Percentage of the population eligible for the intervention.'],
+    growth: ['Persen pertumbuhan penduduk setiap tahun.', 'Annual population growth (%).'],
+    years: ['Lama proyeksi dalam tahun, biasanya 3 sampai 5.', 'Projection length in years, usually 3 to 5.'],
+    uptake: ['Persen pasien yang memakai intervensi baru setiap tahun, dipisahkan titik koma.', 'Percentage of patients using the new intervention each year, separated by semicolons.'],
+    costCurrent: ['Biaya per pasien per tahun dengan perawatan saat ini.', 'Cost per patient per year with current care.'],
+    costNew: ['Biaya per pasien per tahun dengan intervensi baru.', 'Cost per patient per year with the new intervention.']
+  };
+  var TIP_TYPE = {
+    var: ['Pilih satu variabel dari daftar.', 'Choose one variable from the list.'],
+    vars: ['Centang satu atau beberapa variabel.', 'Tick one or more variables.'],
+    level: ['Pilih kategori yang dimaksud.', 'Choose the relevant category.'],
+    check: ['Centang untuk menampilkan bagian ini pada hasil.', 'Tick to include this in the results.'],
+    number: ['Ketik sebuah angka. Desimal boleh memakai koma atau titik.', 'Type a number. Decimals may use a comma or a point.'],
+    select: ['Pilih salah satu pilihan.', 'Choose one option.'],
+    text: ['Ketik sesuai format pada keterangan.', 'Type following the format described.']
+  };
+  var FILTER_NOTE = {
+    continuous: [' Hanya variabel numerik yang muncul di daftar.', ' Only numeric variables are listed.'],
+    factor: [' Hanya variabel kategori (nominal atau ordinal) yang muncul di daftar.', ' Only categorical (nominal or ordinal) variables are listed.'],
+    any: ['', '']
+  };
+
+  // ------------------------------------------------------------------
+  // Navigator decision tree
+  // ------------------------------------------------------------------
+  var TREE = {
+    root: { q: ['Apa yang ingin kamu ketahui?', 'What do you want to find out?'], opts: [
+      { l: ['Menggambarkan data', 'Describe my data'], s: ['Berapa rata-rata, berapa persen, berapa banyak', 'Averages, percentages, counts'], go: 'describe' },
+      { l: ['Membandingkan kelompok', 'Compare groups'], s: ['Apakah kelompok A berbeda dengan kelompok B?', 'Is group A different from group B?'], go: 'compare' },
+      { l: ['Melihat hubungan', 'Look at a relationship'], s: ['Apakah dua hal saling berkaitan?', 'Are two things related?'], go: 'relate' },
+      { l: ['Mencari faktor penyebab atau memprediksi', 'Find risk factors or predict'], s: ['Faktor apa yang memengaruhi hasil?', 'Which factors affect an outcome?'], go: 'predict' },
+      { l: ['Waktu sampai kejadian', 'Time until an event'], s: ['Berapa lama sampai sembuh, kambuh, atau meninggal?', 'How long until recovery, relapse or death?'], go: 'time' },
+      { l: ['Menilai tes atau kuesioner', 'Evaluate a test or questionnaire'], s: ['Seberapa tepat sebuah tes atau alat ukur?', 'How accurate is a test or tool?'], go: 'tool' },
+      { l: ['Menghitung besar sampel', 'Calculate sample size'], s: ['Sebelum penelitian dimulai', 'Before the study starts'], an: 'sampleSize' },
+      { l: ['Kesehatan masyarakat dan epidemiologi', 'Public health and epidemiology'], s: ['Angka kejadian, standardisasi, wabah, beban penyakit', 'Rates, standardisation, outbreaks, disease burden'], go: 'public' },
+      { l: ['Membuat peta atau melihat pola wilayah', 'Make a map or look at geographic patterns'], s: ['Peta tematik, titik, kepadatan, hotspot', 'Choropleth, points, density, hot spots'], go: 'map' },
+      { l: ['Biaya dan ekonomi kesehatan', 'Costs and health economics'], s: ['Unit cost, efektivitas biaya, anggaran', 'Unit cost, cost-effectiveness, budgets'], go: 'econ' }] },
+    map: { q: ['Data petamu berupa apa?', 'What kind of map data do you have?'], opts: [
+      { l: ['Nilai per wilayah, ingin diwarnai', 'A value per region, to colour'], s: ['Contoh: prevalensi stunting per kabupaten', 'e.g. stunting prevalence by district'], an: 'mapChoro' },
+      { l: ['Jumlah per wilayah, ingin lingkaran', 'A total per region, as circles'], s: ['Contoh: jumlah kasus per provinsi', 'e.g. cases per province'], an: 'mapBubble' },
+      { l: ['Jumlah per wilayah, ingin titik sebaran', 'A total per region, as scattered dots'], s: ['Satu titik mewakili sejumlah kasus', 'One dot per number of cases'], an: 'mapDot' },
+      { l: ['Koordinat lokasi (lintang dan bujur)', 'Locations (latitude and longitude)'], s: ['Contoh: rumah pasien atau puskesmas', 'e.g. patient homes or health centres'], an: 'mapPoint' },
+      { l: ['Koordinat lokasi, ingin melihat kepadatan', 'Locations, to see density'], s: ['Peta panas (heatmap)', 'Heat map'], an: 'mapHeat' },
+      { l: ['Koordinat lokasi yang sangat banyak', 'Very many locations'], s: ['Titik digabung menjadi klaster berangka', 'Points merged into numbered clusters'], an: 'mapCluster' },
+      { l: ['Menguji apakah wilayah bernilai tinggi saling berdekatan', 'Test whether high-value regions cluster'], s: ["Moran's I dan LISA", "Moran's I and LISA"], an: 'moran' },
+      { l: ['Menemukan wilayah prioritas (hotspot)', 'Find priority areas (hot spots)'], s: ['Getis-Ord Gi*', 'Getis-Ord Gi*'], an: 'hotspot' }] },
+    describe: { q: ['Data yang ingin digambarkan berupa apa?', 'What kind of data do you want to describe?'], opts: [
+      { l: ['Angka', 'Numbers'], s: ['Contoh: umur, berat badan, tekanan darah', 'e.g. age, weight, blood pressure'], an: 'descriptives' },
+      { l: ['Kategori', 'Categories'], s: ['Contoh: jenis kelamin, pendidikan, merokok', 'e.g. sex, education, smoking'], an: 'frequencies' }] },
+    compare: { q: ['Yang dibandingkan berupa apa?', 'What are you comparing?'], opts: [
+      { l: ['Rata-rata sebuah angka', 'The average of a number'], s: ['Contoh: rata-rata tekanan darah', 'e.g. mean blood pressure'], go: 'compareNum' },
+      { l: ['Persen sebuah kategori', 'The percentage in a category'], s: ['Contoh: persen yang sakit', 'e.g. percentage who are ill'], an: 'chisq' },
+      { l: ['Biaya per pasien', 'Cost per patient'], s: ['Dua kelompok pasien', 'Two patient groups'], an: 'costCompare' }] },
+    compareNum: { q: ['Apakah orang yang sama diukur lebih dari sekali?', 'Are the same people measured more than once?'], opts: [
+      { l: ['Tidak, kelompoknya orang yang berbeda', 'No, the groups are different people'], s: ['Contoh: intervensi dan kontrol', 'e.g. intervention and control'], go: 'compareGroups' },
+      { l: ['Ya, diukur 2 kali', 'Yes, measured twice'], s: ['Contoh: sebelum dan sesudah', 'e.g. before and after'], an: 'ttestPaired' },
+      { l: ['Ya, diukur 3 kali atau lebih', 'Yes, measured 3 or more times'], s: ['Contoh: bulan 0, 3, dan 6', 'e.g. months 0, 3 and 6'], an: 'rmAnova' },
+      { l: ['Hanya satu kelompok, dibandingkan dengan angka patokan', 'One group compared with a target value'], s: ['Contoh: apakah rata-rata IMT berbeda dari 25', 'e.g. does mean BMI differ from 25'], an: 'ttestOne' }] },
+    compareGroups: { q: ['Berapa kelompok yang dibandingkan?', 'How many groups are you comparing?'], opts: [
+      { l: ['Dua kelompok', 'Two groups'], s: ['Contoh: laki-laki dan perempuan', 'e.g. men and women'], an: 'ttestInd' },
+      { l: ['Tiga kelompok atau lebih', 'Three or more groups'], s: ['Contoh: SD, SMP, SMA', 'e.g. primary, junior, senior school'], an: 'anova' },
+      { l: ['Dua faktor sekaligus, atau dengan kovariat', 'Two factors at once, or with a covariate'], s: ['Contoh: kelompok dan jenis kelamin', 'e.g. group and sex'], an: 'anovaFact' }] },
+    relate: { q: ['Kedua hal yang ingin dihubungkan berupa apa?', 'What kind are the two things you want to relate?'], opts: [
+      { l: ['Keduanya angka', 'Both are numbers'], s: ['Contoh: IMT dan gula darah', 'e.g. BMI and glucose'], an: 'correlation' },
+      { l: ['Keduanya kategori', 'Both are categories'], s: ['Contoh: merokok dan diabetes', 'e.g. smoking and diabetes'], an: 'chisq' },
+      { l: ['Paparan dan penyakit (ya atau tidak)', 'Exposure and disease (yes or no)'], s: ['Menghitung OR dan RR', 'Compute OR and RR'], an: 'epi2x2' },
+      { l: ['Paparan dan penyakit, dikendalikan variabel ketiga', 'Exposure and disease, controlling for a third variable'], s: ['Contoh: dikendalikan wilayah', 'e.g. controlling for area'], an: 'mh' },
+      { l: ['Melalui variabel perantara', 'Through an intermediate variable'], s: ['X memengaruhi Y melalui M', 'X affects Y through M'], an: 'mediation' }] },
+    predict: { q: ['Variabel hasil yang ingin dijelaskan berupa apa?', 'What kind of outcome do you want to explain?'], opts: [
+      { l: ['Angka', 'A number'], s: ['Contoh: tekanan darah', 'e.g. blood pressure'], an: 'linreg' },
+      { l: ['Ya atau tidak', 'Yes or no'], s: ['Contoh: diabetes atau tidak', 'e.g. diabetes or not'], an: 'logreg' },
+      { l: ['Kategori berurutan', 'Ordered categories'], s: ['Contoh: rendah, sedang, tinggi', 'e.g. low, medium, high'], an: 'ordinal' },
+      { l: ['Kategori tanpa urutan (3 atau lebih)', 'Unordered categories (3 or more)'], s: ['Contoh: Puskesmas, klinik, rumah sakit', 'e.g. health centre, clinic, hospital'], an: 'multinom' },
+      { l: ['Jumlah kejadian (hitungan)', 'A count of events'], s: ['Contoh: jumlah kunjungan', 'e.g. number of visits'], go: 'count' },
+      { l: ['Membuat skor risiko', 'Build a risk score'], s: ['Memprediksi risiko pasien', 'Predict patient risk'], an: 'predModel' },
+      { l: ['Menebak kelompok seseorang', 'Predict which group someone is in'], s: ['Dari beberapa angka', 'From several numbers'], an: 'discrim' }] },
+    count: { q: ['Apakah sebaran hitungannya wajar atau sangat melebar?', 'Is the count spread ordinary or very wide?'], opts: [
+      { l: ['Wajar, atau saya belum tahu', 'Ordinary, or I do not know yet'], s: ['Mulai dengan regresi Poisson', 'Start with Poisson regression'], an: 'poisson' },
+      { l: ['Sangat melebar', 'Very wide'], s: ['Banyak nol dan sedikit nilai sangat besar', 'Many zeros and a few very large values'], an: 'negbin' }] },
+    time: { q: ['Apa yang ingin kamu lakukan dengan data waktu?', 'What do you want to do with the time data?'], opts: [
+      { l: ['Menggambar kurva dan membandingkan kelompok', 'Draw curves and compare groups'], s: ['Kaplan-Meier dan log-rank', 'Kaplan-Meier and log-rank'], an: 'km' },
+      { l: ['Mencari faktor yang memengaruhi', 'Find influencing factors'], s: ['Regresi Cox', 'Cox regression'], an: 'cox' },
+      { l: ['Tabel per interval waktu', 'A table per time interval'], s: ['Tabel kehidupan', 'Life table'], an: 'lifeTable' }] },
+    tool: { q: ['Apa yang ingin dinilai?', 'What do you want to evaluate?'], opts: [
+      { l: ['Tes dengan hasil positif atau negatif', 'A positive or negative test'], s: ['Sensitivitas dan spesifisitas', 'Sensitivity and specificity'], an: 'diagnostic' },
+      { l: ['Mencari titik potong sebuah angka', 'Find a cut-off for a number'], s: ['Kurva ROC', 'ROC curve'], an: 'roc' },
+      { l: ['Pengelompokan item kuesioner', 'Grouping of questionnaire items'], s: ['Analisis faktor', 'Factor analysis'], an: 'factor' },
+      { l: ['Mengelompokkan responden', 'Group respondents'], s: ['Klaster K-means', 'K-means clusters'], an: 'kmeans' }] },
+    public: { q: ['Pilih topik kesehatan masyarakat:', 'Choose a public health topic:'], opts: [
+      { l: ['Angka insidensi per orang-waktu', 'Incidence rate per person-time'], s: ['Per 1.000 orang-tahun', 'Per 1,000 person-years'], an: 'incRate' },
+      { l: ['Membandingkan wilayah secara adil', 'Compare areas fairly'], s: ['Standardisasi umur dan SMR', 'Age standardisation and SMR'], an: 'standardize' },
+      { l: ['Angka harapan hidup', 'Life expectancy'], s: ['Tabel kehidupan', 'Life table'], an: 'lifeExp' },
+      { l: ['Beban penyakit', 'Burden of disease'], s: ['DALY, YLL, YLD', 'DALY, YLL, YLD'], an: 'daly' },
+      { l: ['Simulasi penularan penyakit', 'Simulate disease spread'], s: ['Model SIR/SEIR', 'SIR/SEIR model'], an: 'seir' },
+      { l: ['Kecepatan wabah dari data kasus harian', 'Outbreak speed from daily cases'], s: ['Estimasi R0', 'R0 estimate'], an: 'r0' }] },
+    econ: { q: ['Pilih topik ekonomi kesehatan:', 'Choose a health economics topic:'], opts: [
+      { l: ['Menghitung unit cost layanan', 'Compute service unit cost'], s: ['Dari rincian biaya', 'From itemised costs'], an: 'costing' },
+      { l: ['Membandingkan biaya dan efek beberapa pilihan', 'Compare costs and effects of options'], s: ['ICER dan CEAC', 'ICER and CEAC'], an: 'cea' },
+      { l: ['Keputusan dengan beberapa kemungkinan hasil', 'A decision with several possible outcomes'], s: ['Pohon keputusan', 'Decision tree'], an: 'dtree' },
+      { l: ['Penyakit jangka panjang', 'Long-term disease'], s: ['Model Markov', 'Markov model'], an: 'markov' },
+      { l: ['Tambahan anggaran beberapa tahun', 'Extra budget over several years'], s: ['Dampak anggaran', 'Budget impact'], an: 'bia' }] }
+  };
+
+  // Sample data and example settings used by the Navigator ("use example data")
+  var SAMPLE_OF = { H: ['descriptives', 'frequencies', 'ttestInd', 'ttestPaired', 'ttestOne', 'anova', 'chisq', 'epi2x2', 'diagnostic', 'roc', 'correlation', 'linreg', 'logreg', 'km'],
+    L: ['anovaFact', 'rmAnova', 'poisson', 'negbin', 'ordinal', 'multinom', 'cox', 'lifeTable', 'factor', 'kmeans', 'discrim', 'mediation', 'mh', 'incRate', 'predModel', 'costCompare'],
+    U: ['standardize', 'lifeExp'], D: ['daly'], B: ['costing'], K: ['r0'], M: ['mapChoro', 'mapBubble', 'mapDot'], N: ['moran', 'hotspot'], T: ['mapPoint', 'mapHeat', 'mapCluster'] };
+  var EXAMPLES = {
+    descriptives: { vars: ['usia', 'imt', 'gula_darah'], group: 'kelompok', quartiles: true, normality: true, hist: true, box: true },
+    frequencies: { vars: ['pendidikan', 'merokok'], bar: true },
+    ttestInd: { vars: ['sistolik_akhir'], group: 'kelompok', student: true, welch: true, mannWhitney: true, effectSize: true, desc: true, assumptions: true, box: true },
+    ttestPaired: { var1: 'sistolik_awal', var2: 'sistolik_akhir', student: true, wilcoxon: true, effectSize: true, desc: true, normality: true },
+    ttestOne: { vars: ['imt'], mu: '25', wilcoxon: true, effectSize: true },
+    anova: { dep: 'gula_darah', group: 'pendidikan', fisher: true, welch: true, kruskal: true, posthoc: 'holm', desc: true, assumptions: true, box: true },
+    chisq: { rows: 'merokok', cols: 'diabetes', fisher: true, expected: true, rowPct: true, bar: true },
+    epi2x2: { mode: 'vars', exposure: 'merokok', exposureLevel: 'Ya', outcome: 'diabetes', outcomeLevel: 'Ya', design: 'cross', conf: '95' },
+    diagnostic: { mode: 'vars', test: 'hasil_tes_cepat', testPos: 'Positif', ref: 'diabetes', refPos: 'Ya', prev: '10', conf: '95' },
+    roc: { vars: ['gula_darah'], outcome: 'diabetes', outcomeLevel: 'Ya', direction: 'higher', coords: true, plot: true },
+    correlation: { vars: ['usia', 'imt', 'gula_darah'], pearson: true, spearman: true, ci: true, scatter: true },
+    linreg: { dep: 'sistolik_awal', covs: ['usia', 'imt'], facs: ['merokok'], stdBeta: true, vif: true, residPlot: true },
+    logreg: { dep: 'diabetes', event: 'Ya', covs: ['usia', 'imt'], facs: ['jenis_kelamin'], hl: true, classTable: true },
+    km: { time: 'waktu_bulan', event: 'meninggal', eventLevel: '1', group: 'diabetes', table: true, logrank: true, plot: true },
+    anovaFact: { dep: 'kepatuhan', factors: ['kelompok', 'jenis_kelamin'], covs: ['umur'], interactions: true, emm: true, levene: true, plot: true },
+    rmAnova: { vars: ['td_bulan0', 'td_bulan3', 'td_bulan6'], posthoc: 'holm', friedman: true, plot: true },
+    poisson: { dep: 'kunjungan', covs: ['umur'], facs: ['merokok', 'kelompok'], offset: 'lama_ikut_tahun', forest: true },
+    negbin: { dep: 'kunjungan', covs: ['umur'], facs: ['merokok', 'kelompok'], offset: 'lama_ikut_tahun', forest: true },
+    ordinal: { dep: 'kepuasan', covs: ['umur'], facs: ['kelompok'], forest: true },
+    multinom: { dep: 'fasilitas', refLevel: 'Puskesmas', covs: ['umur'], facs: ['jenis_kelamin'] },
+    cox: { time: 'waktu_bulan', event: 'meninggal', eventLevel: '1', covs: ['umur'], facs: ['merokok', 'kelompok'], forest: true },
+    lifeTable: { time: 'waktu_bulan', event: 'meninggal', eventLevel: '1', group: 'kelompok', plot: true },
+    factor: { vars: ['q1', 'q2', 'q3', 'q4', 'q5', 'q6', 'q7', 'q8'], rotate: true, suppress: true, sortLoad: true, scree: true },
+    kmeans: { vars: ['umur', 'imt', 'td_bulan0', 'kepatuhan'], k: '3', standardize: true, plot: true },
+    discrim: { group: 'fasilitas', vars: ['umur', 'imt', 'kepatuhan'], priors: 'equal' },
+    mediation: { x: 'dukungan_keluarga', m: 'kepatuhan', y: 'td_bulan6', covs: ['umur'], nBoot: '1000', plot: true },
+    mh: { exposure: 'merokok', exposureLevel: 'Ya', outcome: 'stroke', outcomeLevel: 'Ya', stratum: 'wilayah', forest: true },
+    incRate: { mode: 'vars', event: 'meninggal', eventLevel: '1', ptime: 'lama_ikut_tahun', group: 'merokok', per: '1000', conf: '95', plot: true },
+    standardize: { cases: 'kematian', pop: 'penduduk', stdPop: 'penduduk_standar', group: 'wilayah', per: '100000', conf: '95', plot: true },
+    r0: { time: 'hari', cases: 'kasus_baru', from: '1', to: '28', infDays: '7', latDays: '3', plot: true },
+    lifeExp: { age: 'umur_awal', pop: 'penduduk', deaths: 'kematian', group: 'wilayah', plot: true },
+    daly: { label: 'penyakit', deaths: 'kematian', lifeExp: 'sisa_harapan_hidup', cases: 'kasus', dw: 'bobot_disabilitas', duration: 'lama_sakit_tahun', discount: '3', population: '1500000', plot: true },
+    predModel: { dep: 'stroke', event: 'Ya', covs: ['umur', 'imt'], facs: ['merokok'], nBoot: '200', plot: true },
+    costing: { item: 'item', category: 'kategori', qty: 'jumlah', price: 'harga_satuan', activity: 'aktivitas', group: 'unit', outputs: '5000', plot: true },
+    costCompare: { cost: 'biaya_rp', group: 'kelompok', nBoot: '2000', plot: true },
+    mapChoro: { geo: 'idn_prov', region: 'provinsi', measure: 'rate', value: 'stunting', denom: 'balita', per: '100', method: 'quantile', classes: '5', scheme: 'YlOrRd', labelMode: 'top', rtable: true },
+    mapBubble: { geo: 'idn_prov', region: 'provinsi', measure: 'sum', value: 'kasus_dbd', labelMode: 'top', rtable: true },
+    mapDot: { geo: 'idn_prov', region: 'provinsi', value: 'kasus_dbd' },
+    mapPoint: { lat: 'lintang', lon: 'bujur', color: 'penyakit', outline: 'idn_kab', rtable: true },
+    mapHeat: { lat: 'lintang', lon: 'bujur', scheme: 'YlOrRd', outline: 'idn_kab' },
+    mapCluster: { lat: 'lintang', lon: 'bujur', outline: 'idn_kab', rtable: true },
+    moran: { geo: 'idn_kab', region: 'kabupaten_kota', measure: 'rate', value: 'kasus_dbd', denom: 'penduduk', per: '100000', weights: 'queen', perms: '999', scatter: true, lisaMap: true },
+    hotspot: { geo: 'idn_kab', region: 'kode', measure: 'rate', value: 'kasus_dbd', denom: 'penduduk', per: '100000', weights: 'queen' }
+  };
+  function sampleFor(id) { for (var k in SAMPLE_OF) if (SAMPLE_OF[k].indexOf(id) >= 0) return k; return null; }
+
+  P.guide = { tests: T, tips: TIP, tipType: TIP_TYPE, filterNote: FILTER_NOTE, tree: TREE, examples: EXAMPLES, sampleFor: sampleFor,
+    pick: function (pair) { return pair ? pair[P.i18n && P.i18n.lang === 'en' ? 1 : 0] : ''; },
+    tip: function (analysisId, f) {
+      var p = TIP[analysisId + '.' + f.key] || TIP[f.key] || TIP_TYPE[f.type] || TIP_TYPE.select;
+      var s = this.pick(p);
+      if ((f.type === 'var' || f.type === 'vars') && FILTER_NOTE[f.filter]) s += this.pick(FILTER_NOTE[f.filter]);
+      return s;
+    } };
+})(PJS);
+if (typeof module !== 'undefined' && module.exports) module.exports = PJS;
+</script>
