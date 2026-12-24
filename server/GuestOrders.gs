@@ -8,7 +8,8 @@
  *   → biaya disepakati & pembayaran dicatat MANUAL oleh admin (transfer/QRIS/tunai), masuk buku besar
  *   → klien cek status di  #/cek-order  dengan ID order + nomor WA.
  *
- * Kolom tambahan di sheet service_orders: source ('wa' untuk order dari formulir ini), paid_amount.
+ * Kolom tambahan di sheet service_orders: source ('wa' untuk order dari formulir ini), paid_amount,
+ *   client_paid ("Harga yang dibayarkan" isian klien; hanya informasi, tidak mengubah status bayar / buku besar).
  * Jalankan setupSheets() sekali setelah memasang file ini agar kolom baru dibuat (aman dijalankan ulang).
  */
 
@@ -26,8 +27,9 @@ function guestPayState_(price, paid) {
 }
 
 /**
- * guestCreateOrder (optional): { name, whatsapp, serviceCode, serviceName?, details, deadline, files?, hp? }
+ * guestCreateOrder (optional): { name, whatsapp, serviceCode, serviceName?, details, deadline, pricePaid?, files?, hp? }
  *  - serviceCode = kode produk jasa aktif, atau 'LAINNYA' bersama serviceName (isian bebas).
+ *  - pricePaid = harga yang dibayarkan menurut klien (rupiah, bilangan bulat, 0 bila belum membayar).
  *  - hp = isian jebakan bot (harus kosong).
  */
 function handleGuestCreateOrder_(payload, user) {
@@ -42,6 +44,12 @@ function handleGuestCreateOrder_(payload, user) {
   if (details.length < 10) throw new AppError_('BAD_REQUEST', 'Ceritakan kebutuhan Anda minimal 10 karakter.');
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(payload.deadline || ''))) throw new AppError_('BAD_REQUEST', 'Pilih tanggal deadline.');
   if (msOf_(payload.deadline + 'T23:59:59+08:00') < Date.now()) throw new AppError_('BAD_REQUEST', 'Deadline tidak boleh di masa lalu.');
+  // Kosong tetap diterima agar formulir versi lama yang masih terbuka di browser klien tidak gagal.
+  var clientPaid = payload.pricePaid === undefined || payload.pricePaid === null ? '' : String(payload.pricePaid).trim();
+  if (clientPaid !== '') {
+    if (!/^\d{1,10}$/.test(clientPaid)) throw new AppError_('BAD_REQUEST', 'Harga yang dibayarkan harus berupa angka.');
+    clientPaid = Number(clientPaid);
+  }
 
   var code = String(payload.serviceCode || '').trim();
   var p = code && code !== 'LAINNYA' ? productByCode_(code) : null;
@@ -59,13 +67,16 @@ function handleGuestCreateOrder_(payload, user) {
     insert_('service_orders', {
       order_id: id, user_id: user ? user.userId : '', email: user ? user.email : '', name: name, whatsapp: wa,
       service_code: code, service_name: serviceName, details: details, deadline: payload.deadline, price: '',
-      status: 'baru', files_json: JSON.stringify(files), created_at: nowIso_(), updated_at: nowIso_(), source: 'wa', paid_amount: 0
+      status: 'baru', files_json: JSON.stringify(files), created_at: nowIso_(), updated_at: nowIso_(), source: 'wa', paid_amount: 0, client_paid: clientPaid
     });
     startOrderWorkLocked_(findOne_('service_orders', 'order_id', id));
   });
   try { mailGuestOrder_(findOne_('service_orders', 'order_id', id)); } catch (e) { console.warn('email order gagal: ' + e); }
   return { orderId: id, serviceName: serviceName, deadline: payload.deadline, adminWhatsapp: getConfigOptional_('ADMIN_WHATSAPP', '6285935201571') };
 }
+
+/** Apakah klien mengisi "Harga yang dibayarkan" (0 tetap dianggap terisi). */
+function hasClientPaid_(o) { return o.client_paid !== undefined && o.client_paid !== null && String(o.client_paid) !== ''; }
 
 /** Email ke admin setiap ada order dari formulir (ORDER_NOTIFY_EMAIL, atau SUPERADMIN_EMAILS bila kosong). */
 function mailGuestOrder_(o) {
@@ -80,6 +91,7 @@ function mailGuestOrder_(o) {
     'Nama     : ' + o.name,
     'WhatsApp : ' + o.whatsapp + '  (https://wa.me/' + o.whatsapp + ')',
     'Deadline : ' + String(isoOf_(o.deadline)).slice(0, 10),
+    'Harga yang dibayarkan (isian klien): ' + (hasClientPaid_(o) ? rp_(o.client_paid) : '-'),
     '',
     'Detail:',
     o.details,

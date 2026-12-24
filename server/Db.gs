@@ -147,7 +147,7 @@ var SCHEMA = {
   service_orders: [
     'order_id', 'user_id', 'email', 'name', 'whatsapp', 'service_code', 'service_name', 'details', 'deadline', 'price',
     'status', 'trx_id', 'card_id', 'assignee_id', 'files_json', 'result_url', 'internal_note', 'created_at', 'updated_at',
-    'paid_at', 'completed_at', 'source', 'paid_amount'
+    'paid_at', 'completed_at', 'source', 'paid_amount', 'client_paid'
   ],
   // Manajemen proyek ala Trello/Asana.
   boards: ['board_id', 'name', 'module', 'description', 'columns_json', 'members', 'status', 'order', 'created_by', 'created_at'],

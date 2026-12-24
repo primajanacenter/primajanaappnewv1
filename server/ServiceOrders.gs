@@ -25,7 +25,7 @@ function svcOrderView_(o, staffView) {
     resultUrl: o.result_url, createdAt: isoOf_(o.created_at), updatedAt: isoOf_(o.updated_at), paidAt: isoOf_(o.paid_at), completedAt: isoOf_(o.completed_at),
     whatsapp: o.whatsapp, source: o.source || 'app', paidAmount: toNum_(o.paid_amount)
   };
-  if (staffView) Object.assign(v, { email: o.email, name: o.name, userId: o.user_id, cardId: o.card_id, assigneeId: o.assignee_id, internalNote: o.internal_note });
+  if (staffView) Object.assign(v, { email: o.email, name: o.name, userId: o.user_id, cardId: o.card_id, assigneeId: o.assignee_id, internalNote: o.internal_note, clientPaid: hasClientPaid_(o) ? toNum_(o.client_paid) : null });
   return v;
 }
 
@@ -146,7 +146,8 @@ function startOrderWorkLocked_(o) {
     cardId = newId_('card');
     insert_('cards', {
       card_id: cardId, board_id: ORDER_BOARD_ID, column: 'baru', title: o.service_name + ' (' + o.order_id + ')',
-      description: 'Klien: ' + (o.name || '') + ' (' + o.email + ', WA ' + o.whatsapp + ')\nDeadline: ' + String(isoOf_(o.deadline)).slice(0, 10) + '\n\n' + o.details,
+      description: 'Klien: ' + (o.name || '') + ' (' + o.email + ', WA ' + o.whatsapp + ')\nDeadline: ' + String(isoOf_(o.deadline)).slice(0, 10) +
+        (hasClientPaid_(o) ? '\nHarga yang dibayarkan (isian klien): ' + rp_(o.client_paid) : '') + '\n\n' + o.details,
       due: String(isoOf_(o.deadline)).slice(0, 10), labels: 'order', priority: daysUntil_(o.deadline) <= 3 ? 'tinggi' : 'normal', order: Date.now(),
       checklist_json: '[]', link_type: 'order', link_id: o.order_id, status: 'open', created_by: 'system', created_at: nowIso_(), updated_at: nowIso_()
     });

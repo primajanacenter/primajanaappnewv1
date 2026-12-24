@@ -47,6 +47,7 @@ function detail(o, staff, reload) {
   const payMethod = h('select', { class: 'input' }, ['Transfer bank', 'QRIS', 'E-wallet', 'Tunai'].map(x => h('option', { value: x, text: x })));
   const manualBox = manual ? h('div', { class: 'panel stack' },
     h('div', { class: 'row', style: { justifyContent: 'space-between' } }, h('b', { text: 'Pembayaran manual' }), chip(payState(o), { Lunas: 'ok', DP: 'warn' }[payState(o)] || '')),
+    o.clientPaid === null ? null : h('div', null, info('Harga yang dibayarkan (isian klien)', fmt.rp(o.clientPaid)), h('small', { class: 'muted', text: 'Belum diverifikasi. Cek dana masuk, lalu catat di bawah.' })),
     h('div', { class: 'form-grid' }, info('Sudah dibayar', fmt.rp(o.paidAmount)), info('Sisa', fmt.rp(Math.max(0, (o.price || 0) - (o.paidAmount || 0))))),
     h('div', { class: 'form-grid' }, field('Biaya disepakati (Rp)', agreed), field('Catat pembayaran masuk (Rp)', payAmt, 'Ditambahkan ke total & dicatat di Buku Besar'), field('Metode', payMethod))) : null;
   const f = h('form', { class: 'stack' },

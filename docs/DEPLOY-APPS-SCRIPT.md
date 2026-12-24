@@ -26,7 +26,7 @@ Server lalu memakai daftar action lama yang belum punya fitur Portal.
 7. **Deploy versi baru**: Deploy → Manage deployments → ✏️ (Edit) pada deployment yang **sudah ada**
    → Version: **New version** → Deploy. Jangan membuat *New deployment*, karena URL-nya akan berubah.
 8. **Cek di browser**: buka URL `/exec`. Balasannya harus berisi
-   `"build":"2026-12-16.1"` dan `"routes":153`. Kalau `build` tidak muncul atau nilainya beda,
+   `"build":"2026-12-24.1"` dan `"routes":153`. Kalau `build` tidak muncul atau nilainya beda,
    URL itu masih menjalankan versi lama (ulangi langkah 7 pada deployment yang benar).
 9. Di situs, **muat ulang paksa** (Ctrl+Shift+R) atau tutup lalu buka lagi aplikasi PWA-nya.
 

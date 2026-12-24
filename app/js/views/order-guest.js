@@ -33,6 +33,10 @@ async function orderForm(query) {
   const otherField = field('Jenis layanan', other);
   const details = h('textarea', { class: 'input', required: true, rows: '5', placeholder: 'Jelaskan kebutuhan Anda: topik, jumlah halaman/slide, gaya, referensi, dan hal yang sudah disepakati di WhatsApp.' });
   const deadline = h('input', { class: 'input', type: 'date', required: true, min: new Date(Date.now() + 864e5).toISOString().slice(0, 10) });
+  // Diformat 150.000 saat diketik; angka murninya dikirim ke server.
+  const pricePaid = h('input', { class: 'input num', type: 'text', inputmode: 'numeric', required: true, autocomplete: 'off', maxlength: '13', placeholder: 'Contoh: 150.000' });
+  const priceDigits = () => pricePaid.value.replace(/\D/g, '');
+  pricePaid.addEventListener('input', () => { const d = priceDigits(); pricePaid.value = d ? Number(d).toLocaleString('id-ID') : ''; });
   const files = h('input', { class: 'input', type: 'file', multiple: true, accept: '.pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.png,.jpg,.jpeg,.txt,.csv,.zip' });
   // Jebakan bot: disembunyikan dari pengguna dan pembaca layar.
   const hp = h('input', { type: 'text', name: 'website', tabindex: '-1', autocomplete: 'off' });
@@ -50,7 +54,7 @@ async function orderForm(query) {
     h('div', { class: 'form-grid' }, field('Nama', name), field('Nomor WhatsApp', wa, 'Dipakai admin untuk menghubungi Anda dan untuk cek status.')),
     field('Layanan', svc), otherField,
     field('Detail kebutuhan', details),
-    h('div', { class: 'form-grid' }, field('Deadline', deadline)),
+    h('div', { class: 'form-grid' }, field('Deadline', deadline), field('Harga yang dibayarkan (Rp)', pricePaid, 'Total yang sudah Anda bayarkan. Isi 0 bila belum membayar.')),
     field('Lampiran (opsional, maks. 3 file, masing-masing 10 MB)', files),
     hpWrap,
     btn,
@@ -64,19 +68,19 @@ async function orderForm(query) {
       const fl = await Promise.all([...files.files].slice(0, 3).map(x => readFile(x)));
       const r = await api('guestCreateOrder', {
         name: name.value, whatsapp: wa.value, serviceCode: svc.value, serviceName: other.value,
-        details: details.value, deadline: deadline.value, files: fl, hp: hp.value
+        details: details.value, deadline: deadline.value, pricePaid: priceDigits(), files: fl, hp: hp.value
       }, { timeout: 90000 });
       try { localStorage.setItem('pj.lastOrder', JSON.stringify({ id: r.orderId, wa: wa.value })); } catch (err) { /* abaikan */ }
-      fill(page, done(r, name.value));
+      fill(page, done(r, name.value, Number(priceDigits())));
       window.scrollTo({ top: 0, behavior: 'smooth' });
     })();
   });
   return page;
 }
 
-function done(r, nama) {
+function done(r, nama, pricePaid) {
   const adminWa = r.adminWhatsapp || PJ_CONFIG.WHATSAPP;
-  const msg = 'Halo Admin Primajana, saya ' + nama + ' sudah mengisi formulir pesanan.\nID order: ' + r.orderId + '\nLayanan: ' + r.serviceName + '\nDeadline: ' + fmt.date(r.deadline);
+  const msg = 'Halo Admin Primajana, saya ' + nama + ' sudah mengisi formulir pesanan.\nID order: ' + r.orderId + '\nLayanan: ' + r.serviceName + '\nDeadline: ' + fmt.date(r.deadline) + '\nHarga yang dibayarkan: ' + fmt.rp(pricePaid);
   const copy = h('button', { class: 'btn btn-ghost btn-sm', type: 'button', text: 'Salin ID', onclick: async () => {
     try { await navigator.clipboard.writeText(r.orderId); toast('ID order disalin.', 'ok'); } catch (e) { toast('Salin manual: ' + r.orderId); }
   } });

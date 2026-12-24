@@ -18,7 +18,7 @@
  * Dibuat sebagai fungsi (bukan variabel global) agar semua handler di file lain sudah terdefinisi.
  */
 /** Penanda versi server. Buka URL /exec di browser: kolom "build" harus sama dengan nilai ini. */
-var PJ_BUILD = '2026-12-16.1';
+var PJ_BUILD = '2026-12-24.1';
 
 function getRoutes_() {
   return {
@@ -380,7 +380,7 @@ function cekServer() {
   try {
     var so = sheet_('service_orders');
     var head = so.getRange(1, 1, 1, so.getLastColumn()).getValues()[0];
-    if (head.indexOf('paid_amount') < 0) masalah.push('Sheet service_orders belum punya kolom baru (source, paid_amount). Jalankan setupSheets() sekali (aman dijalankan ulang).');
+    if (head.indexOf('paid_amount') < 0 || head.indexOf('client_paid') < 0) masalah.push('Sheet service_orders belum punya kolom baru (source, paid_amount, client_paid). Jalankan setupSheets() sekali (aman dijalankan ulang).');
   } catch (e) { masalah.push('Sheet service_orders belum ada: ' + e.message + '. Jalankan setupSheets().'); }
   if (!routes.guestCreateOrder) masalah.push('File GuestOrders belum diunggah atau Router masih versi lama.');
   var props = PropertiesService.getScriptProperties().getProperties();

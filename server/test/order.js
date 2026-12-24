@@ -73,6 +73,24 @@ test('klien yang sedang login: order ikut masuk akunnya', () => {
   const mine = call('myServiceOrders', {}, ani.session).orders;
   assert(mine.some(o => o.orderId === r.orderId));
 });
+test('harga yang dibayarkan: tersimpan, tampil di kartu/email/admin, tidak mengubah status bayar', () => {
+  const r = call('guestCreateOrder', Object.assign({}, base, { whatsapp: '081277770001', pricePaid: '150000' }));
+  const o = rows('service_orders').find(x => x.order_id === r.orderId);
+  assert.strictEqual(Number(o.client_paid), 150000);
+  assert.strictEqual(Number(o.paid_amount), 0);
+  assert(rows('cards').find(x => x.card_id === o.card_id).description.includes('Rp150.000'));
+  assert(mail.find(x => x.subject.includes(r.orderId)).body.includes('Rp150.000'));
+  assert.strictEqual(call('adminServiceOrders', { q: r.orderId }, owner.session).orders[0].clientPaid, 150000);
+  assert.strictEqual(call('checkOrderStatus', { orderId: r.orderId, whatsapp: '081277770001' }).order.paid, 0);
+  assert.strictEqual(rows('ledger').filter(x => String(x.ref).indexOf(r.orderId) === 0).length, 0);
+});
+test('harga yang dibayarkan: 0 & kosong diterima, bukan angka ditolak', () => {
+  const wa = '081277770002';
+  const zero = call('guestCreateOrder', Object.assign({}, base, { whatsapp: wa, pricePaid: '0' }));
+  assert.strictEqual(call('adminServiceOrders', { q: zero.orderId }, owner.session).orders[0].clientPaid, 0);
+  assert.strictEqual(call('adminServiceOrders', { q: orderId }, owner.session).orders[0].clientPaid, null);
+  ['-5000', 'abc', '1.5'].forEach(v => throws(() => call('guestCreateOrder', Object.assign({}, base, { whatsapp: '08127777000' + (3 + v.length), pricePaid: v })), 'BAD_REQUEST'));
+});
 
 console.log('\nCek status (ID + WA)');
 test('ID + WA benar → status tampil', () => {
